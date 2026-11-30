@@ -1,4 +1,4 @@
-/* Экран загрузки. Цвета берутся из выбранной темы (--tp-*, см. themes.css), а у каждой темы свой «характер»:
+/* Экран загрузки. Цвета берутся из выбранной темы (--tp-*, см. themes/base.css), а у каждой темы свой «характер»:
    символ-логотип, солнце/луна и декор. «Классика» и GTA VI выглядят как закат Вайс-Сити.
    Разметка #splash содержит слои .g6-sky / .g6-sun / .g6-grid / .g6-palms / .g6-vi; какие из них видны, решает тема. */
 
@@ -137,7 +137,7 @@ html[data-tp="aurora"] #splash .g6-sky:after{display:block;opacity:1;background:
 @media (prefers-reduced-motion:reduce){#splash .g6-sun,#splash .g6-grid,#splash .g6-pl,#splash .g6-vi,#splash .g6-sky:after{animation:none!important}}
 
 /* Глобальный стиль h1 (flat.css, !important) красил «ДНЕВНИК» градиентом.
-   Ранний слой tp, объявленный в themes.css, у !important сильнее любых правил вне слоя. */
+   Ранний слой tp, объявленный в themes/base.css, у !important сильнее любых правил вне слоя. */
 @layer tp{
   html body #splash h1{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:var(--sp-ink)!important;color:var(--sp-ink)!important}
 }

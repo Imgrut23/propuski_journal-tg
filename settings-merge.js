@@ -213,17 +213,81 @@
     return rows;
   }
 
-  /* ---------- оформления (themes.js): сетка тем и фазы «Неба» ---------- */
-  function packCard(p) {
-    var TP = window.TP, c = div("tp-card");
-    c.setAttribute("role", "radio"); c.tabIndex = 0; c.dataset.id = p.id;
+  /* ---------- оформления (themes/engine.js): поиск, разделы, сетка тем и фазы «Неба» ---------- */
+  var TP_CAT_KEY = "set:tpcat";
+  function packCard(p, i) {
+    var TP = window.TP, M = window.MODE, c = div("tp-card");
+    c.setAttribute("role", "radio"); c.tabIndex = 0; c.dataset.id = p.id; c.style.setProperty("--i", i || 0);
+    var live = p.live && M && M.fps && M.fps() > 0 ? '<em class="tp-live">LIVE</em>' : "";
     c.innerHTML = '<div class="tp-prev" style="background:linear-gradient(118deg,' + p.sw[0] + ' 0 50%,' + p.sw[2] + ' 50% 100%)">' +
-      '<i style="background:' + p.sw[1] + '"></i><i style="background:' + p.sw[3] + '"></i></div>' +
-      '<div class="tp-nm"><span>' + p.ico + '</span><b>' + p.name + '</b><small>' + p.sub + '</small></div>';
-    var pick = function (e) { TP.set(p.id, e); setTimeout(refresh, 0); };
-    c.onclick = pick;
-    c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = c.getBoundingClientRect(); pick({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } };
+      '<i style="background:' + p.sw[1] + '"></i><i style="background:' + p.sw[3] + '"></i>' + live + '</div>' +
+      '<div class="tp-nm"><span>' + p.ico + '</span><b></b><small></small></div>';
+    c.querySelector("b").textContent = p.name;
+    c.querySelector("small").textContent = p.sub;
+    var pickIt = function (e) { TP.set(p.id, e); setTimeout(refresh, 0); };
+    c.onclick = pickIt;
+    c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = c.getBoundingClientRect(); pickIt({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } };
     return c;
+  }
+  function tpVisible() {
+    var TP = window.TP, M = window.MODE;
+    return TP.packs.filter(function (p) { return !M || p.id !== "sky" || M.allows("sky"); });
+  }
+  function tpGrid(items) {
+    var g = div("tp-grid");
+    items.forEach(function (p, i) { g.appendChild(packCard(p, i)); });
+    return g;
+  }
+  /* список тем под поиском и чипами: все разделы, один раздел или результаты поиска */
+  function renderPacks() {
+    var TP = window.TP, body = ui.tpBody;
+    if (!TP || !body) return;
+    body.textContent = "";
+    var all = tpVisible(), q = (ui.tpQ || "").trim().toLowerCase(), cat = ui.tpCat || "all";
+    if (q) {
+      var found = all.filter(function (p) { return (p.name + " " + p.sub + " " + p.id).toLowerCase().indexOf(q) > -1; });
+      if (!found.length) body.appendChild(div("tp-empty", "Ничего не нашлось. Попробуйте «зима», «неон» или «Claude»."));
+      else body.appendChild(group("Найдено: " + found.length, [tpGrid(found)]));
+    } else {
+      TP.cats.forEach(function (c) {
+        if (cat !== "all" && cat !== c.id) return;
+        var items = all.filter(function (p) { return p.cat === c.id; });
+        if (items.length) body.appendChild(group(c.name + " · " + items.length, [tpGrid(items)]));
+      });
+      var n = all.length - 1; /* «Классика» не считаем */
+      body.appendChild(div("ios-foot", n + " тем. У каждой своя палитра для дня и ночи; «Небо» меняется 7 раз за сутки, «Сезон» сам подбирает тему по дате."));
+    }
+    refreshPacks();
+  }
+  function buildChips() {
+    var TP = window.TP, all = tpVisible(), wrap = ui.tpChips;
+    wrap.textContent = "";
+    var defs = [{ id: "all", name: "Все", n: all.length }];
+    TP.cats.forEach(function (c) { var n = all.filter(function (p) { return p.cat === c.id; }).length; if (n) defs.push({ id: c.id, name: c.name, n: n }); });
+    if (!defs.some(function (d) { return d.id === ui.tpCat; })) ui.tpCat = "all";
+    defs.forEach(function (d) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "tp-chip"; b.dataset.cat = d.id;
+      b.innerHTML = '<span></span><small></small>'; b.firstChild.textContent = d.name; b.lastChild.textContent = d.n;
+      b.onclick = function () {
+        ui.tpCat = d.id; try { localStorage.setItem(TP_CAT_KEY, d.id); } catch (e) {}
+        if (ui.tpInp && ui.tpInp.value) { ui.tpInp.value = ""; ui.tpQ = ""; ui.tpFind.classList.remove("has"); }
+        syncChips(); renderPacks();
+      };
+      wrap.appendChild(b);
+    });
+    var rnd = document.createElement("button"); rnd.type = "button"; rnd.className = "tp-chip rnd"; rnd.textContent = "🎲 Случайная";
+    rnd.onclick = function (e) { TP.random(e); setTimeout(refresh, 0); };
+    wrap.appendChild(rnd);
+    syncChips();
+  }
+  function syncChips() {
+    if (!ui.tpChips) return;
+    var on = ui.tpQ ? "" : ui.tpCat;
+    ui.tpChips.querySelectorAll(".tp-chip[data-cat]").forEach(function (b) { b.classList.toggle("on", b.dataset.cat === on); });
+  }
+  function fpsText() {
+    var M = window.MODE, f = M && M.fps ? M.fps() : 0;
+    return f ? f + " FPS" : "Выкл";
   }
   function buildPacks(page) {
     var TP = window.TP, M = window.MODE;
@@ -232,11 +296,29 @@
       page.appendChild(group("Оформление", [], "В режиме «Лайт» доступна только классическая тема. Другие темы открываются в режимах «Средний» и «Полный»: Настройки → Режим."));
       return;
     }
-    var grid = div("tp-grid");
-    var packs = TP.packs.filter(function (p) { return !M || p.id !== "sky" || M.allows("sky"); });
-    packs.forEach(function (p, i) { var c = packCard(p); c.style.setProperty("--i", i); grid.appendChild(c); });
-    var g1 = group("Оформление", [grid], packs.length + " тем. У каждой своя палитра для дня и ночи, «Небо» меняется 7 раз за сутки.");
-    page.appendChild(g1);
+    /* частота живого фона зависит от режима */
+    var f = M && M.fps ? M.fps() : 0, mode = M ? M.get() : "full";
+    ui.animRow = row({ icon: "🎞", color: "teal", title: "Анимация фона", value: fpsText(), chev: true, onclick: function () { go("mode"); } });
+    page.appendChild(group("", [ui.animRow], f >= 120 ? "Живой фон работает на 120 кадрах в секунду (на экране 60 Гц будет 60). Отключается при экономии заряда и если в системе включено «Уменьшение движения»."
+      : "Живой фон работает на 60 кадрах в секунду. 120 кадров доступны в режиме «Полный»: Настройки → Режим."));
+
+    var bar = div("tp-bar");
+    ui.tpFind = div("tp-find", '<input type="text" inputmode="search" placeholder="Поиск темы" aria-label="Поиск темы" autocomplete="off" enterkeyhint="search"><button type="button" aria-label="Очистить">✕</button>');
+    ui.tpInp = ui.tpFind.querySelector("input");
+    /* inline !important: общие правила полей ввода в слоях сильнее любых наших стилей */
+    ui.tpInp.style.setProperty("padding", "0 34px 0 36px", "important");
+    ui.tpInp.style.setProperty("height", "38px", "important");
+    ui.tpInp.style.setProperty("min-height", "0", "important");
+    var clr = ui.tpFind.querySelector("button");
+    ui.tpInp.oninput = function () { ui.tpQ = ui.tpInp.value; ui.tpFind.classList.toggle("has", !!ui.tpQ); syncChips(); renderPacks(); };
+    clr.onclick = function () { ui.tpInp.value = ""; ui.tpInp.oninput(); ui.tpInp.focus(); };
+    ui.tpChips = div("tp-chips"); ui.tpChips.setAttribute("role", "tablist");
+    bar.appendChild(ui.tpFind); bar.appendChild(ui.tpChips);
+    page.appendChild(bar);
+    ui.tpBody = div("tp-body"); page.appendChild(ui.tpBody);
+    ui.tpQ = "";
+    try { ui.tpCat = localStorage.getItem(TP_CAT_KEY) || "all"; } catch (e) { ui.tpCat = "all"; }
+    buildChips(); renderPacks();
 
     var rows = [{ id: "", name: "По часам" }].concat(TP.phases);
     var ph = rows.map(function (r) {
