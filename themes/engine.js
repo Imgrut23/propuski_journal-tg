@@ -67,12 +67,15 @@
   function swatch(t) { return [t.light.page, t.light.acc, t.dark.page, t.dark.acc]; }
   var PACKS = [CLASSIC, SEASON, SKY].concat(THEMES);
   function pack(t) {
-    var o = { id: t.id, name: t.name, ico: t.ico, sub: t.sub, cat: t.cat, live: !!(t.live || t.auto) };
-    if (t.id === "sky") o.sw = [PH.day.p.page, PH.day.p.acc, PH.night.p.page, PH.night.p.acc];
-    else if (t.auto) { var r = MAP[seasonId()]; o.sw = swatch(r); o.sub = "сейчас: " + r.name; }
-    else o.sw = t.sw || swatch(t);
-    return o;
-  }
+      var o = { id: t.id, name: t.name, ico: t.ico, sub: t.sub, cat: t.cat, live: !!(t.live || t.auto) };
+      /* pv — мини-превью: [страница, карточка, акцент, текст] для дня и для ночи */
+      function pv(l, d) { return [[l.page, l.card, l.acc, l.ink], [d.page, d.card, d.acc, d.ink]]; }
+      if (t.id === "sky") { o.sw = [PH.day.p.page, PH.day.p.acc, PH.night.p.page, PH.night.p.acc]; o.pv = pv(PH.day.p, PH.night.p); }
+      else if (t.auto) { var r = MAP[seasonId()]; o.sw = swatch(r); o.sub = "сейчас: " + r.name; o.pv = pv(r.light, r.dark); }
+      else if (t.light && t.dark) { o.sw = t.sw || swatch(t); o.pv = pv(t.light, t.dark); }
+      else { o.sw = t.sw; o.pv = [["#ffffff", "#f2f2f7", "#175bc4", "#171717"], ["#171717", "#262628", "#3280ff", "#ffffff"]]; }
+      return o;
+    }
   function packs() { return PACKS.map(pack); }
 
   function ls(k, v) {
