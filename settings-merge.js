@@ -215,19 +215,41 @@
 
   /* ---------- оформления (themes/engine.js): поиск, разделы, сетка тем и фазы «Неба» ---------- */
   var TP_CAT_KEY = "set:tpcat";
+  /* мини-экран: слева день, справа ночь (страница, карточка, акцентная кнопка, строка текста) */
+  function pvHTML(p) {
+    var v = p.pv || [[p.sw[0], "#fff", p.sw[1], "#000"], [p.sw[2], "#222", p.sw[3], "#fff"]];
+    return v.map(function (h, k) {
+      return '<div class="tp-h ' + (k ? "d" : "l") + '" style="--pg:' + h[0] + ';--cd:' + h[1] + ';--ac:' + h[2] + ';--ik:' + h[3] + '"><s><u></u><u></u></s><b></b></div>';
+    }).join("");
+  }
+  var TP_REC_KEY = "set:tprecent";
+  function getRecent() { try { var a = JSON.parse(localStorage.getItem(TP_REC_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function pushRecent(id) {
+    try { var a = getRecent().filter(function (x) { return x !== id; }); a.unshift(id); localStorage.setItem(TP_REC_KEY, JSON.stringify(a.slice(0, 8))); } catch (e) {}
+  }
   function packCard(p, i) {
     var TP = window.TP, M = window.MODE, c = div("tp-card");
     c.setAttribute("role", "radio"); c.tabIndex = 0; c.dataset.id = p.id; c.style.setProperty("--i", i || 0);
     var live = p.live && M && M.fps && M.fps() > 0 ? '<em class="tp-live">LIVE</em>' : "";
-    c.innerHTML = '<div class="tp-prev" style="background:linear-gradient(118deg,' + p.sw[0] + ' 0 50%,' + p.sw[2] + ' 50% 100%)">' +
-      '<i style="background:' + p.sw[1] + '"></i><i style="background:' + p.sw[3] + '"></i>' + live + '</div>' +
+    c.innerHTML = '<div class="tp-pv">' + pvHTML(p) + live + '</div>' +
       '<div class="tp-nm"><span>' + p.ico + '</span><b></b><small></small></div>';
     c.querySelector("b").textContent = p.name;
     c.querySelector("small").textContent = p.sub;
-    var pickIt = function (e) { TP.set(p.id, e); setTimeout(refresh, 0); };
+    var pickIt = function (e) { TP.set(p.id, e); pushRecent(p.id); setTimeout(refresh, 0); };
     c.onclick = pickIt;
     c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = c.getBoundingClientRect(); pickIt({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } };
     return c;
+  }
+  /* крупная карточка «Сейчас» сверху экрана тем */
+  function paintHero() {
+    var TP = window.TP, h = ui.tpHero;
+    if (!TP || !h) return;
+    var cur = TP.get(), p = null;
+    TP.packs.forEach(function (x) { if (x.id === cur) p = x; });
+    if (!p) return;
+    h.innerHTML = '<div class="tp-pv big">' + pvHTML(p) + '</div><div class="tp-ht"><small>Сейчас</small><b></b><span></span></div>';
+    h.querySelector("b").textContent = p.ico + " " + p.name;
+    h.querySelector("span").textContent = p.sub;
   }
   function tpVisible() {
     var TP = window.TP, M = window.MODE;
@@ -246,9 +268,19 @@
     var all = tpVisible(), q = (ui.tpQ || "").trim().toLowerCase(), cat = ui.tpCat || "all";
     if (q) {
       var found = all.filter(function (p) { return (p.name + " " + p.sub + " " + p.id).toLowerCase().indexOf(q) > -1; });
-      if (!found.length) body.appendChild(div("tp-empty", "Ничего не нашлось. Попробуйте «зима», «неон» или «Claude»."));
+      if (!found.length) body.appendChild(div("tp-empty", "Ничего не нашлось. Попробуйте «зима», «рубин», «Париж» или «Claude»."));
       else body.appendChild(group("Найдено: " + found.length, [tpGrid(found)]));
     } else {
+      if (cat === "live") {
+        var lv = all.filter(function (p) { return p.live; });
+        body.appendChild(group("Живой фон · " + lv.length, [tpGrid(lv)]));
+        refreshPacks(); return;
+      }
+      var rec = cat === "all" ? getRecent().map(function (id) { return all.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean).slice(0, 6) : [];
+      if (rec.length) {
+        var st = div("tp-strip"); rec.forEach(function (p, i) { st.appendChild(packCard(p, i)); });
+        body.appendChild(group("Недавние", [st]));
+      }
       TP.cats.forEach(function (c) {
         if (cat !== "all" && cat !== c.id) return;
         var items = all.filter(function (p) { return p.cat === c.id; });
@@ -263,6 +295,7 @@
     var TP = window.TP, all = tpVisible(), wrap = ui.tpChips;
     wrap.textContent = "";
     var defs = [{ id: "all", name: "Все", n: all.length }];
+    defs.push({ id: "live", name: "Живые", n: all.filter(function (p) { return p.live; }).length });
     TP.cats.forEach(function (c) { var n = all.filter(function (p) { return p.cat === c.id; }).length; if (n) defs.push({ id: c.id, name: c.name, n: n }); });
     if (!defs.some(function (d) { return d.id === ui.tpCat; })) ui.tpCat = "all";
     defs.forEach(function (d) {
@@ -278,6 +311,13 @@
     var rnd = document.createElement("button"); rnd.type = "button"; rnd.className = "tp-chip rnd"; rnd.textContent = "🎲 Случайная";
     rnd.onclick = function (e) { TP.random(e); setTimeout(refresh, 0); };
     wrap.appendChild(rnd);
+    var dn = document.createElement("button"); dn.type = "button"; dn.className = "tp-chip rnd"; dn.setAttribute("aria-label", "Мелкая сетка");
+    function dnTxt() { dn.textContent = ui.tpDense ? "▦ Крупно" : "▦ Мелко"; }
+    dn.onclick = function () {
+      ui.tpDense = !ui.tpDense; try { localStorage.setItem("set:tpdense", ui.tpDense ? "1" : "0"); } catch (e) {}
+      ui.tpBody.classList.toggle("dense", ui.tpDense); dnTxt();
+    };
+    dnTxt(); wrap.appendChild(dn);
     syncChips();
   }
   function syncChips() {
@@ -302,6 +342,7 @@
     page.appendChild(group("", [ui.animRow], f >= 120 ? "Живой фон работает на 120 кадрах в секунду (на экране 60 Гц будет 60). Отключается при экономии заряда и если в системе включено «Уменьшение движения»."
       : "Живой фон работает на 60 кадрах в секунду. 120 кадров доступны в режиме «Полный»: Настройки → Режим."));
 
+    ui.tpHero = div("tp-hero"); page.appendChild(ui.tpHero); paintHero();
     var bar = div("tp-bar");
     ui.tpFind = div("tp-find", '<input type="text" inputmode="search" placeholder="Поиск темы" aria-label="Поиск темы" autocomplete="off" enterkeyhint="search"><button type="button" aria-label="Очистить">✕</button>');
     ui.tpInp = ui.tpFind.querySelector("input");
@@ -316,6 +357,11 @@
     bar.appendChild(ui.tpFind); bar.appendChild(ui.tpChips);
     page.appendChild(bar);
     ui.tpBody = div("tp-body"); page.appendChild(ui.tpBody);
+    try { ui.tpDense = localStorage.getItem("set:tpdense") === "1"; } catch (e) { ui.tpDense = false; }
+    ui.tpBody.classList.toggle("dense", ui.tpDense);
+    ui.tpBar = bar;
+    /* поиск и разделы прилипают под шапкой настроек */
+    requestAnimationFrame(function () { var nv = ios && ios.querySelector(".ios-nav"); if (nv && nv.offsetHeight) bar.style.top = (nv.offsetHeight - 1) + "px"; });
     ui.tpQ = "";
     try { ui.tpCat = localStorage.getItem(TP_CAT_KEY) || "all"; } catch (e) { ui.tpCat = "all"; }
     buildChips(); renderPacks();
@@ -335,6 +381,7 @@
     var TP = window.TP;
     if (!TP || !ios) return;
     var cur = TP.get();
+    paintHero();
     ios.querySelectorAll(".tp-card").forEach(function (c) {
       var on = c.dataset.id === cur;
       c.classList.toggle("sel", on); c.setAttribute("aria-checked", String(on));
