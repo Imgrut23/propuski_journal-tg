@@ -1,0 +1,140 @@
+:root[data-theme] {
+  --sheet-rim: #ffffff39;
+  --sheet-highlight: #ffffff63;
+  --sheet-reflection: #ffffff0c;
+  --sheet-depth: #07080e58;
+  --sheet-separator: #e7effc23;
+  --sheet-scrollmark: #d6e3f454;
+}
+
+:root[data-theme=light] {
+  --sheet-rim: #67677144;
+  --sheet-highlight: #fffffff2;
+  --sheet-reflection: #f5fbff9e;
+  --sheet-depth: #24232d34;
+  --sheet-separator: #4c668332;
+  --sheet-scrollmark: #516d8a70;
+}
+
+/* Specular edges share the panel tint. The scroll surfaces themselves do not
+   need an additional live backdrop or duplicate content layer. */
+:root[data-theme] :is(.shared-sheet,#datePopover.date-popover,#groupOverlay #groupDialog,#themeOptions,.study-subject-menu) {
+  border-color: var(--sheet-rim);
+  box-shadow: inset 0 1px 0 var(--sheet-highlight),
+    inset 0 0 0 1px var(--sheet-reflection), 0 18px 52px var(--sheet-depth);
+}
+
+/* Sample the background once per open layer. Blur behind a native dialog
+   belongs to ::backdrop, so the glass never reveals a second line of text. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog):not([data-cab-steady])::backdrop,
+  :root[data-theme] #groupOverlay.group-overlay {
+    backdrop-filter:blur(13px) saturate(1.08);
+    -webkit-backdrop-filter:blur(13px) saturate(1.08);
+  }
+  :root[data-theme] :is(#datePopover.date-popover,#themeOptions,.study-subject-menu) {
+    backdrop-filter:blur(16px) saturate(1.10)!important;
+    -webkit-backdrop-filter:blur(16px) saturate(1.10)!important;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog,#datePopover.date-popover,#groupOverlay #groupDialog,#themeOptions,.study-subject-menu) {
+    background-color:var(--glass-sheet-solid);
+  }
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog)::backdrop,
+  :root[data-theme] #groupOverlay.group-overlay {
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+  :root[data-theme] :is(.study-dialog,.install-dialog,.academy-dialog,#datePopover.date-popover,#groupOverlay #groupDialog,#themeOptions,.study-subject-menu) {
+    background-color:var(--glass-sheet-solid);
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+}
+
+:root .study-dialog-top {
+  border-block-end-color: var(--sheet-separator);
+  box-shadow: 0 1px 0 var(--sheet-reflection);
+}
+
+:root :is(.study-body,.study-subject-menu,.cab-attendance-marks,#groupDialog,#datePopover.date-popover) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sheet-scrollmark) transparent;
+  scroll-padding-block: 14px;
+}
+
+.shared-sheet [data-sheet-grab] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shared-sheet [data-sheet-grab]::before,
+.shared-sheet [data-sheet-grab]::after {
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(.2,.85,.28,1.28);
+}
+
+.shared-sheet[data-sheet-dragging] [data-sheet-grab] {
+  cursor: grabbing;
+}
+
+.shared-sheet[data-sheet-dragging] [data-sheet-grab]::before,
+.shared-sheet[data-sheet-dragging] [data-sheet-grab]::after {
+  opacity: .85;
+  scale: 1.16 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root :is(#datePopover.date-popover,#themeOptions,.study-subject-menu):not([hidden]) {
+    animation: glass-menu-reveal 245ms both;
+  }
+
+  @keyframes glass-menu-reveal {
+    0% { opacity: 0; transform: translateY(-5px) scale(.968); animation-timing-function: cubic-bezier(.2,.78,.24,1); }
+    74% { opacity: 1; transform: translateY(0) scale(1.004); animation-timing-function: ease-out; }
+    100% { opacity: 1; transform: none; }
+  }
+}
+
+@supports (animation-timeline: scroll(self block)) {
+  @property --sheet-fade-start {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --sheet-fade-end {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+    .study-body:not(:has(:focus-visible,.study-subject-menu:not([hidden]))) {
+      mask-image: linear-gradient(to bottom, transparent, #000 var(--sheet-fade-start),
+        #000 calc(100% - var(--sheet-fade-end)), transparent);
+      animation: glass-scroll-edges linear both;
+      animation-timeline: scroll(self block);
+    }
+  }
+
+  @keyframes glass-scroll-edges {
+    0% { --sheet-fade-start: 0px; --sheet-fade-end: 7px; }
+    8%, 92% { --sheet-fade-start: 7px; --sheet-fade-end: 7px; }
+    100% { --sheet-fade-start: 7px; --sheet-fade-end: 0px; }
+  }
+}
+
+@media (max-width: 700px) {
+  :root[data-theme] :is(.shared-sheet,#groupOverlay #groupDialog) {
+    box-shadow: inset 0 1px 0 var(--sheet-highlight),
+      inset 0 0 0 1px var(--sheet-reflection), 0 -9px 38px var(--sheet-depth);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shared-sheet [data-sheet-grab]::before,
+  .shared-sheet [data-sheet-grab]::after { transition: none; }
+}
