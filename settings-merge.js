@@ -62,6 +62,8 @@
 
   /* одна кнопка «Материалы» в меню: внутри выбор — Лекции / Практикумы / Кодексы */
   function materials() {
+    /* «Средний»: доступны только лекции, выбор не нужен */
+    if (window.MODE && !MODE.allows("codes")) { var lt = $("libTile"); lt && lt.click(); return; }
     try { window.cpPick(); } catch (e) { return; }
     var el = $("cpPick"), box = el && el.querySelector(".cp-box");
     if (!box || box.querySelector('[data-k="lib"]')) return;
@@ -224,11 +226,16 @@
     return c;
   }
   function buildPacks(page) {
-    var TP = window.TP;
+    var TP = window.TP, M = window.MODE;
     if (!TP) return;
+    if (M && !M.allows("themes")) {
+      page.appendChild(group("Оформление", [], "В режиме «Лайт» доступна только классическая тема. Другие темы открываются в режимах «Средний» и «Полный»: Настройки → Режим."));
+      return;
+    }
     var grid = div("tp-grid");
-    TP.packs.forEach(function (p, i) { var c = packCard(p); c.style.setProperty("--i", i); grid.appendChild(c); });
-    var g1 = group("Оформление", [grid], TP.packs.length + " тем. У каждой своя палитра для дня и ночи, «Небо» меняется 7 раз за сутки.");
+    var packs = TP.packs.filter(function (p) { return !M || p.id !== "sky" || M.allows("sky"); });
+    packs.forEach(function (p, i) { var c = packCard(p); c.style.setProperty("--i", i); grid.appendChild(c); });
+    var g1 = group("Оформление", [grid], packs.length + " тем. У каждой своя палитра для дня и ночи, «Небо» меняется 7 раз за сутки.");
     page.appendChild(g1);
 
     var rows = [{ id: "", name: "По часам" }].concat(TP.phases);
@@ -237,6 +244,7 @@
       rw.classList.add("tp-phrow"); rw._ph = r.id;
       return rw;
     });
+    if (M && !M.allows("sky")) return;
     ui.phaseGrp = group("Время суток в «Небе»", ph, "Можно зафиксировать фазу, чтобы посмотреть, как выглядит тема.");
     ui.phaseGrp.classList.add("tp-ph");
     page.appendChild(ui.phaseGrp);
@@ -299,17 +307,17 @@
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
     root.appendChild(group("", [ui.theme, ui.vib, ui.bioRow]));
 
-    /* какой дневник открывать: мой / Ваня / Рома (window.EXT из ext-src.js) */
-    if (window.EXT) {
-      var pSrc = addPage("src", "Дневник"), curSrc = EXT.get();
-      var srcRows = EXT.order.map(function (k) {
-        var r = row({ title: EXT.info[k].name, check: true, onclick: function () { if (k !== curSrc) EXT.set(k); else go("root"); } });
+    /* режим приложения: Лайт / Средний / Полный (modes.js) */
+    if (window.MODE) {
+      var pMode = addPage("mode", "Режим"), curMode = MODE.get();
+      var modeRows = MODE.order.map(function (k) {
+        var r = row({ icon: MODE.info[k].ico, color: "blue", title: MODE.info[k].name + " — " + MODE.info[k].sub, check: true, onclick: function () { if (k !== curMode) MODE.set(k); else go("root"); } });
         r.classList.add("ios-radio");
-        r._b = { getAttribute: function () { return k === curSrc ? "true" : "false"; } };
+        r._b = { getAttribute: function () { return k === curMode ? "true" : "false"; } };
         return r;
       });
-      pSrc.appendChild(group("Открывать при запуске", srcRows, "После выбора приложение перезапустится. У дневников Вани и Ромы работает только их расписание; здесь остаются Материалы и Настройки."));
-      root.appendChild(group("", [row({ icon: "📖", color: "blue", title: "Дневник", value: EXT.info[curSrc].short, chev: true, onclick: function () { go("src"); } })]));
+      pMode.appendChild(group("Что показывать", modeRows, "После выбора приложение перезапустится. Журнал и дневник доступны во всех режимах."));
+      root.appendChild(group("", [row({ icon: "🎚", color: "orange", title: "Режим", value: MODE.info[curMode].short, chev: true, onclick: function () { go("mode"); } })]));
     }
 
 

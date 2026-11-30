@@ -20,7 +20,11 @@
     } catch (e) {}
     return null;
   }
-  function curPack() { var v = ls(KP); return v && MAP[v] && v !== "" ? v : ""; }
+  function curPack() {
+    var v = ls(KP), M = window.MODE;
+    if (M && (!M.allows("themes") || (v === "sky" && !M.allows("sky")))) return ""; /* режим «Лайт»/«Средний» */
+    return v && MAP[v] && v !== "" ? v : "";
+  }
   function curPhaseOv() { var v = ls(KH); return v && PH[v] ? v : ""; }
   function manual() { var v = ls("set:theme"); return v === "light" || v === "dark" ? v : ""; }
 

@@ -1,6 +1,6 @@
 // Network-first: сайт всегда берётся свежим, кэш нужен только для офлайна.
-const CACHE = "journal-v93";
-const SHELL = ["./", "./index.html", "./mini.css", "./flat.css", "./themes.css", "./splash.css", "./splash-min.css", "./ext-src.css", "./ext-src.js", "./themes.js", "./round.css", "./pairs-left.js", "./diary.js", "./scroll-guard.js", "./mini.js", "./diary-sheet.css", "./diary-sheet.js", "./lib.css", "./lib.js", "./pptx-view.js", "./pdf-view.js", "./pdf.min.js", "./pdf.worker.min.js", "./settings-merge.css", "./settings-merge.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "journal-v97";
+const SHELL = ["./", "./index.html", "./mini.css", "./flat.css", "./themes.css", "./splash.css", "./splash-min.css", "./themes.js", "./modes.js", "./themes-live.js", "./modes.css", "./round.css", "./pairs-left.js", "./diary.js", "./scroll-guard.js", "./mini.js", "./diary-sheet.css", "./diary-sheet.js", "./lib.css", "./lib.js", "./pptx-view.js", "./pdf-view.js", "./pdf.min.js", "./pdf.worker.min.js", "./settings-merge.css", "./settings-merge.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(
