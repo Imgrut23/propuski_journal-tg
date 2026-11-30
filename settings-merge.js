@@ -299,6 +299,19 @@
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
     root.appendChild(group("", [ui.theme, ui.vib, ui.bioRow]));
 
+    /* какой дневник открывать: мой / Ваня / Рома (window.EXT из ext-src.js) */
+    if (window.EXT) {
+      var pSrc = addPage("src", "Дневник"), curSrc = EXT.get();
+      var srcRows = EXT.order.map(function (k) {
+        var r = row({ title: EXT.info[k].name, check: true, onclick: function () { if (k !== curSrc) EXT.set(k); else go("root"); } });
+        r.classList.add("ios-radio");
+        r._b = { getAttribute: function () { return k === curSrc ? "true" : "false"; } };
+        return r;
+      });
+      pSrc.appendChild(group("Открывать при запуске", srcRows, "После выбора приложение перезапустится. У дневников Вани и Ромы работает только их расписание; здесь остаются Материалы и Настройки."));
+      root.appendChild(group("", [row({ icon: "📖", color: "blue", title: "Дневник", value: EXT.info[curSrc].short, chev: true, onclick: function () { go("src"); } })]));
+    }
+
 
 
     if (r !== "user") {

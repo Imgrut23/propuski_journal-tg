@@ -33,8 +33,8 @@
     var total = ends.length, left = ends.filter(function (x) { return x > m; }).length;
     var last = Math.max.apply(null, ends), txt;
     if (!left) txt = "Пары на сегодня закончились";
-    else if (left === total) txt = "Впереди " + left + " " + word(left) + " · конец в " + hm(last);
-    else txt = "Осталось " + left + " из " + total + " · конец в " + hm(last);
+    else if (left === total) txt = "Осталось " + left + " " + word(left);
+    else txt = "Осталось " + left + " " + word(left);
     e.classList.toggle("done", !left);
     if (e.textContent !== txt) e.textContent = txt;
     e.hidden = false;
