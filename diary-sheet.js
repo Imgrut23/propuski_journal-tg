@@ -274,7 +274,8 @@
     var room = Math.min(window.innerHeight, navTop) - 6;
     var fits = function () { return l.getBoundingClientRect().bottom <= room; };
     sv.classList.remove("dv-tight");
-    if (!fits()) sv.classList.add("dv-tight");
+    /* «dv-tight» отключён: карточки скруглены и занимают больше места, номер пары и преподавателя не прячем */
+    void fits;
   }
   var fitT = 0;
   function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fit, 60); }

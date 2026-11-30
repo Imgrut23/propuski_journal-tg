@@ -2,12 +2,12 @@
 <html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="themes.css?v=1">
+<style>@layer rnd,tp;</style><link rel="stylesheet" href="themes.css?v=1">
 <link rel="stylesheet" href="styles.css?v=3.2">
 <link rel="stylesheet" href="splash.css?v=1">
 <link rel="stylesheet" href="mini.css?v=6"><link rel="stylesheet" href="flat.css?v=20">
 <link rel="stylesheet" href="diary-sheet.css?v=11"><link rel="stylesheet" href="lib.css?v=20">
-<link rel="stylesheet" href="settings-merge.css?v=6">
+<link rel="stylesheet" href="settings-merge.css?v=6"><link rel="stylesheet" href="round.css?v=2">
 <script id="iosInstJs">
 // ── iosInstJs ──
 (function() {
@@ -280,7 +280,7 @@
   }
 })();
 </script>
-<script src="themes.js?v=1"></script>
+<script src="scroll-guard.js?v=1"></script><script src="themes.js?v=2"></script>
 <script id="settingsJs">
 // ── settingsJs ──
 (function() {
@@ -3350,7 +3350,7 @@ $("date").value = workDate(), schedule(), (async () => {
   })), fillWho();
 })();
 </script>
-<script src="diary-data.js"></script><script src="diary.js?v=4"></script>
+<script src="diary-data.js"></script><script src="diary.js?v=5"></script><script src="pairs-left.js?v=1"></script>
 <script src="sched.js"></script>
 <script id="extraJs">
 // ── extraJs ──
@@ -3656,7 +3656,7 @@ $("date").value = workDate(), schedule(), (async () => {
     let e = 0, n = 0, s = false, o = false;
     const a = 70;
     addEventListener("touchstart", (i) => {
-      o || scrollY > 0 || i.touches.length !== 1 || i.target.closest("input,select,textarea,#bnav,.sheet,.floatBox,.rc,.scroll") || (e = i.touches[0].clientY, s = true, n = 0);
+      o || scrollY > 0 || i.touches.length !== 1 || (window.__inOverlay && window.__inOverlay(i.target)) || i.target.closest("input,select,textarea,#bnav,.sheet,.floatBox,.rc,.scroll") || (e = i.touches[0].clientY, s = true, n = 0);
     }, { passive: true }), addEventListener("touchmove", (i) => {
       if (!s) return;
       if (n = Math.max(0, i.touches[0].clientY - e), n <= 0 && scrollY > 0) {
@@ -8259,7 +8259,7 @@ new MutationObserver(tc).observe(r,{attributes:true,attributeFilter:["data-theme
 })();
 </script>
 <script src="mini.js?v=9"></script>
-<script src="diary-sheet.js?v=9"></script><script src="pptx-view.js?v=7"></script><script src="pdf-view.js?v=2"></script><script src="lib.js?v=21"></script>
+<script src="diary-sheet.js?v=10"></script><script src="pptx-view.js?v=7"></script><script src="pdf-view.js?v=2"></script><script src="lib.js?v=21"></script>
 <script src="settings-merge.js?v=8"></script>
 <script id="cpPickJs">
 // ── cpPickJs ──

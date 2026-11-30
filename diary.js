@@ -282,6 +282,12 @@
     e.textContent = p.length ? `${l} \xB7 ${p.length} ${p.length === 1 ? "\u043F\u0430\u0440\u0430" : p.length < 5 ? "\u043F\u0430\u0440\u044B" : "\u043F\u0430\u0440"} \xB7 ${g(i[0])}\u2013${g(d[1])}` : `${l} \xB7 ${((r = Q(N(n, b), f.group)) == null ? void 0 : r.label.toLowerCase()) || "\u0437\u0430\u043D\u044F\u0442\u0438\u0439 \u043D\u0435\u0442"}`;
     const c = /* @__PURE__ */ new Date();
     e.classList.toggle("is-today", o.toDateString() === c.toDateString());
+    try {
+      e.dataset.ends = JSON.stringify(p.map(([, u]) => C[u]).filter(Boolean).map((u) => u[1]));
+      e.dataset.tod = o.toDateString() === c.toDateString() ? "1" : "0";
+      window.__pairsLeft && window.__pairsLeft();
+    } catch {
+    }
   }
   function dn0(c, on) {
     c.classList.toggle("is-done", on);

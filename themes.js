@@ -117,7 +117,13 @@
   function animated(change, ev) {
     var reduce = false;
     try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-    if (reduce) { change(); return; }
+    /* на телефонах, в Telegram и в экономном режиме полноэкранный переход лагает: меняем сразу */
+    var fast = false;
+    try {
+      var tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData;
+      fast = !!tg || matchMedia("(pointer: coarse)").matches || root.classList.contains("perf-low") || root.classList.contains("eco") || root.classList.contains("lite");
+    } catch (e) {}
+    if (reduce || fast) { change(); return; }
     if (document.startViewTransition) {
       var W = innerWidth, H = innerHeight;
       var x = ev && ev.clientX != null ? ev.clientX : W / 2, y = ev && ev.clientY != null ? ev.clientY : H / 2;
