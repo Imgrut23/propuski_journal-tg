@@ -114,3 +114,10 @@ html.st-lock,body.st-lock{overflow:hidden!important;overscroll-behavior:none}
 #stSheet .ios-page button{border-radius:12px}
 
 @media (prefers-reduced-motion:reduce){#stSheet .ios-page.on{animation:none}#stSheet .ios-sw,#stSheet .ios-sw i,#stSheet .ios-row{transition:none}}
+
+/* узкие экраны (≤360px): заголовку «Настройки» не хватало места и он обрезался */
+@media (max-width:360px){
+  #stSheet .ios-nav{grid-template-columns:62px minmax(0,1fr) 62px;gap:4px;padding:12px 10px 10px}
+  #stSheet .ios-title{font-size:16px;letter-spacing:-.02em}
+  #stSheet .ios-nav button{font-size:15px}
+}

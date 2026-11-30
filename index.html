@@ -2,7 +2,9 @@
 <html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="themes.css?v=1">
 <link rel="stylesheet" href="styles.css?v=3.2">
+<link rel="stylesheet" href="splash.css?v=1">
 <link rel="stylesheet" href="mini.css?v=6"><link rel="stylesheet" href="flat.css?v=20">
 <link rel="stylesheet" href="diary-sheet.css?v=11"><link rel="stylesheet" href="lib.css?v=20">
 <link rel="stylesheet" href="settings-merge.css?v=6">
@@ -278,6 +280,7 @@
   }
 })();
 </script>
+<script src="themes.js?v=1"></script>
 <script id="settingsJs">
 // ── settingsJs ──
 (function() {
@@ -550,7 +553,7 @@
         e.key === "Escape" && close();
       });
       sh.querySelector("#stReset").onclick = function() {
-        ["set:theme", "set:vib", "perf:mode", KD].forEach(function(k) {
+        ["set:theme", "set:tp", "set:tph", "set:vib", "perf:mode", KD].forEach(function(k) {
           ls(k, null);
         });
         window.setPerf && setPerf("auto");
@@ -695,8 +698,10 @@
 
 
 <div id="splash" role="status" aria-live="polite">
-<div class="rs-center"><div class="rs-logo" aria-hidden="true"><span>★</span></div><div class="rs-pre">imgrut23 представляет</div><h1>Дневник</h1></div>
-<div class="rs-done">Миссия выполнена</div>
+<div class="g6-sky" aria-hidden="true"></div><div class="g6-sun" aria-hidden="true"></div><div class="g6-grid" aria-hidden="true"></div>
+<svg class="g6-palms" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><g id="g6p"><path d="M0 0C6-60 4-110-14-170L-6-172C14-112 16-60 12 0Z"/><path d="M-10-172C-45-205-100-200-135-160-100-182-55-184-10-172Z"/><path d="M-10-172C-50-180-95-150-112-105-88-140-50-162-10-172Z"/><path d="M-10-172C-30-215-70-235-105-228-72-222-42-205-10-172Z"/><path d="M-10-172C-12-210 0-240 22-258 10-230 0-205-10-172Z"/><path d="M-10-172C10-215 50-232 88-222 55-218 28-200-10-172Z"/><path d="M-10-172C25-205 80-200 118-160 84-182 40-184-10-172Z"/><path d="M-10-172C30-180 75-150 92-105 68-140 32-162-10-172Z"/></g></defs><g class="g6-pl"><use href="#g6p" transform="translate(22 306) scale(.8)"/></g><g class="g6-pl g6-b"><use href="#g6p" transform="translate(92 306) scale(.46)"/></g><g class="g6-pl g6-b"><use href="#g6p" transform="translate(318 306) scale(-.44 .44)"/></g><g class="g6-pl"><use href="#g6p" transform="translate(382 306) scale(-.86 .86)"/></g></svg>
+<div class="rs-center"><div class="rs-logo" aria-hidden="true"><span>★</span></div><div class="rs-pre">imgrut23 представляет</div><h1>Дневник</h1><div class="g6-vi" aria-hidden="true">VI</div></div>
+<div class="rs-done">Добро пожаловать</div>
 <div class="rs-foot">
 <ul><li data-s="ui"><b>✓</b>Интерфейс</li><li data-s="data"><b>✓</b>Данные</li><li data-s="off"><b>✓</b>Офлайн</li><li data-s="in"><b>✓</b>Вход</li></ul>
 <div class="rs-tip"><span><em>Совет</em>отмечай пропуски вовремя</span><span><em>Совет</em>«Осталось пар» — по плашке в шапке дневника</span><span><em>Совет</em>часы можно вписать вручную</span></div>
@@ -712,7 +717,7 @@
     u = !localStorage.getItem("absence:booted");
   } catch {
   }
-  var v = u ? 1300 : 900, i = {}, f = 4, d = false;
+  var v = u ? 2600 : 1700, i = {}, f = 4, d = false;
   function a(e) {
     if (!i[e]) {
       i[e] = 1;

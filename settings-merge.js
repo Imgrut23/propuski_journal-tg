@@ -151,7 +151,12 @@
     ios.querySelectorAll(".ios-radio").forEach(function (r) {
       r.classList.toggle("sel", r._b.getAttribute("aria-pressed") === "true");
     });
-    var th = pressed("sgTheme"); if (ui.theme) ui.theme._v.textContent = th ? th.textContent : "Авто";
+    var th = pressed("sgTheme");
+    if (ui.theme) {
+      var md = th ? th.textContent : "Авто", pk = window.TP && window.TP.get() ? window.TP.name() : "";
+      ui.theme._v.textContent = pk ? pk + " · " + md : md;
+    }
+    refreshPacks();
     var vb = $("sgVib"), vOn = true;
     if (vb) { var off = vb.querySelector('button[data-v="0"]'); vOn = !(off && off.getAttribute("aria-pressed") === "true"); }
     if (ui.vib) ui.vib._sw.classList.toggle("on", vOn);
@@ -206,6 +211,50 @@
     return rows;
   }
 
+  /* ---------- оформления (themes.js): сетка тем и фазы «Неба» ---------- */
+  function packCard(p) {
+    var TP = window.TP, c = div("tp-card");
+    c.setAttribute("role", "radio"); c.tabIndex = 0; c.dataset.id = p.id;
+    c.innerHTML = '<div class="tp-prev" style="background:linear-gradient(118deg,' + p.sw[0] + ' 0 50%,' + p.sw[2] + ' 50% 100%)">' +
+      '<i style="background:' + p.sw[1] + '"></i><i style="background:' + p.sw[3] + '"></i></div>' +
+      '<div class="tp-nm"><span>' + p.ico + '</span><b>' + p.name + '</b><small>' + p.sub + '</small></div>';
+    var pick = function (e) { TP.set(p.id, e); setTimeout(refresh, 0); };
+    c.onclick = pick;
+    c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = c.getBoundingClientRect(); pick({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } };
+    return c;
+  }
+  function buildPacks(page) {
+    var TP = window.TP;
+    if (!TP) return;
+    var grid = div("tp-grid");
+    TP.packs.forEach(function (p, i) { var c = packCard(p); c.style.setProperty("--i", i); grid.appendChild(c); });
+    var g1 = group("Оформление", [grid], TP.packs.length + " тем. У каждой своя палитра для дня и ночи, «Небо» меняется 7 раз за сутки.");
+    page.appendChild(g1);
+
+    var rows = [{ id: "", name: "По часам" }].concat(TP.phases);
+    var ph = rows.map(function (r) {
+      var rw = row({ title: r.name, check: true, onclick: function (e) { TP.setPhase(r.id, e); setTimeout(refresh, 0); } });
+      rw.classList.add("tp-phrow"); rw._ph = r.id;
+      return rw;
+    });
+    ui.phaseGrp = group("Время суток в «Небе»", ph, "Можно зафиксировать фазу, чтобы посмотреть, как выглядит тема.");
+    ui.phaseGrp.classList.add("tp-ph");
+    page.appendChild(ui.phaseGrp);
+  }
+  function refreshPacks() {
+    var TP = window.TP;
+    if (!TP || !ios) return;
+    var cur = TP.get();
+    ios.querySelectorAll(".tp-card").forEach(function (c) {
+      var on = c.dataset.id === cur;
+      c.classList.toggle("sel", on); c.setAttribute("aria-checked", String(on));
+    });
+    var ov = TP.phase();
+    ios.querySelectorAll(".tp-phrow").forEach(function (r) { r.classList.toggle("sel", r._ph === ov); });
+    if (ui.phaseGrp) ui.phaseGrp.classList.toggle("hide", cur !== "sky");
+  }
+  window.addEventListener("tp:change", function () { try { refreshPacks(); if (ui.theme) refresh(); } catch (e) {} });
+
   function build() {
     var old = box.querySelector(".ios");
     if (old) old.parentNode.removeChild(old);
@@ -228,7 +277,8 @@
 
     /* экран «Тема» */
     var pTheme = addPage("theme", "Тема");
-    pTheme.appendChild(group("", radios("sgTheme"), "«Авто» следует теме вашего телефона."));
+    pTheme.appendChild(group("Режим", radios("sgTheme"), "«Авто» сама меняет день и ночь по времени суток."));
+    buildPacks(pTheme);
     /* экран «Биометрия» */
     var pBio = addPage("bio", "Вход по биометрии");
     ui.bioSw = row({ title: "Вход по биометрии", sw: true, onclick: function () { var b = $("stBio"); if (b && !b.disabled) b.click(); } });
