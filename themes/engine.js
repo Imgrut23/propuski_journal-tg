@@ -42,10 +42,27 @@
     return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
   }
   function isDark(p) { var c = hexRgb(p.page); return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 < 100; }
+  /* Контраст (WCAG) — чтобы акцентный текст на светлых «плашках» и фоне карточек всегда читался в любой теме */
+  function lin(v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }
+  function lum(c) { return .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]); }
+  function cr(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function hex(c) { return "#" + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16); }).join(""); }
+  /* акцент как цвет ТЕКСТА: подмешиваем цвет текста темы, пока контраст не станет ≥ 4.8 на карточке, плашке и подсвеченной плашке */
+  function accText(p) {
+    var acc = hexRgb(p.acc), ink = hexRgb(p.ink), card = hexRgb(p.card), soft = hexRgb(p.soft), page = hexRgb(p.page);
+    var bgs = [card, soft, page, mix(card, acc, .2), mix(soft, acc, .2), mix(page, acc, .2)];
+    for (var t = 0; t <= 1.001; t += .04) {
+      var c = mix(acc, ink, t), ok = true;
+      for (var i = 0; i < bgs.length; i++) if (cr(c, bgs[i]) < 4.8) { ok = false; break; }
+      if (ok) return hex(c);
+    }
+    return p.ink;
+  }
   function vars(p) {
     var c = hexRgb(p.ink), a = isDark(p) ? ".14" : ".12";
     return "--tp-page:" + p.page + ";--tp-card:" + p.card + ";--tp-soft:" + p.soft + ";--tp-ink:" + p.ink + ";--tp-mute:" + p.mute +
-      ";--tp-line:rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ");--tp-acc:" + p.acc + ";--tp-acc2:" + p.acc2 + ";--tp-acc-ink:" + p.on +
+      ";--tp-line:rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ");--tp-acc:" + p.acc + ";--tp-acc-t:" + accText(p) + ";--tp-acc2:" + p.acc2 + ";--tp-acc-ink:" + p.on +
       ";--tp-bg1:" + p.bg[0] + ";--tp-bg2:" + p.bg[1] + ";--tp-bg3:" + p.bg[2] + ";--tp-orb:" + p.orb + ";";
   }
   function palCss() {
@@ -192,7 +209,26 @@
       var tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData;
       fast = !!tg || matchMedia("(pointer: coarse)").matches || root.classList.contains("perf-low") || root.classList.contains("eco") || root.classList.contains("lite");
     } catch (e) {}
-    if (reduce || fast) { change(); return; }
+    if (reduce) { change(); return; }
+    /* телефон / Telegram: лёгкая анимация — старый фон кругом «схлопывается» к месту нажатия (один слой, без снимка экрана) */
+    if (fast) {
+      try {
+        var W0 = innerWidth, H0 = innerHeight;
+        var x0 = ev && ev.clientX != null ? ev.clientX : W0 / 2, y0 = ev && ev.clientY != null ? ev.clientY : H0 / 2;
+        var r0 = Math.hypot(Math.max(x0, W0 - x0), Math.max(y0, H0 - y0));
+        var ov = document.createElement("div");
+        var bgc = getComputedStyle(document.body).backgroundColor;
+        if (!bgc || bgc === "rgba(0, 0, 0, 0)") bgc = getComputedStyle(root).backgroundColor;
+        ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:" + bgc + ";will-change:clip-path,opacity";
+        document.body.appendChild(ov);
+        change();
+        if (ov.animate) {
+          var an = ov.animate([{ clipPath: "circle(" + r0 + "px at " + x0 + "px " + y0 + "px)", opacity: 1 }, { clipPath: "circle(0px at " + x0 + "px " + y0 + "px)", opacity: .85 }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" });
+          an.onfinish = an.oncancel = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
+        } else { setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 50); }
+      } catch (er) { change(); }
+      return;
+    }
     if (document.startViewTransition) {
       var W = innerWidth, H = innerHeight;
       var x = ev && ev.clientX != null ? ev.clientX : W / 2, y = ev && ev.clientY != null ? ev.clientY : H / 2;

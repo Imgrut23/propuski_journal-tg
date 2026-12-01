@@ -92,3 +92,39 @@ html.tp-fade,html.tp-fade *,html.tp-fade *::before,html.tp-fade *::after{transit
 #stSheet .tp-body.dense .tp-nm b{font-size:12.5px}
 #stSheet .tp-body.dense .tp-live{display:none}
 #stSheet .tp-card{min-height:44px}
+
+/* ───── Компактный экран тем: меньше прокрутки, крупнее подписи ───── */
+#stSheet .tp-hero{grid-template-columns:96px minmax(0,1fr);gap:12px;padding:8px 10px;margin:8px 12px 0;border-radius:16px}
+#stSheet .tp-pv.big{height:56px}
+#stSheet .tp-pv.big .tp-h s{top:8px;height:24px}
+#stSheet .tp-pv.big .tp-h s u{display:none}
+#stSheet .tp-pv.big .tp-h b{height:9px;bottom:7px}
+#stSheet .tp-ht b{font-size:16px;color:var(--ink)}
+#stSheet .tp-ht small,#stSheet .tp-ht span{color:var(--mute)}
+#stSheet .tp-body.dense .tp-grid{gap:8px;padding:8px 12px}
+#stSheet .tp-body.dense .tp-card .tp-pv{height:48px}
+#stSheet .tp-body.dense .tp-nm b{font-size:13px;line-height:1.2;white-space:normal}
+#stSheet .tp-body.dense .tp-card.sel{outline-width:2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+#stSheet .tp-bar{padding:10px 12px 6px;background:var(--page,var(--bg))}
+#stSheet .tp-chips{margin:0 -12px;padding:2px 12px 4px}
+#stSheet .tp-bar .tp-chip{color:var(--ink)}
+#stSheet .tp-bar .tp-chip.on{color:var(--acc-ink)}
+
+/* ───── Режим День/Ночь/Авто одной строкой ───── */
+#stSheet .tp-seg{margin:10px 12px 0}
+#stSheet .tp-seg .ios-list{display:flex!important;gap:4px;padding:4px!important;border-radius:14px}
+#stSheet .tp-seg .ios-row{flex:1 1 0;min-height:0!important;justify-content:center;padding:9px 6px!important;border-radius:10px!important;border:0!important;text-align:center;background:transparent}
+#stSheet .tp-seg .ios-row .ios-t{flex:0 1 auto;text-align:center;font-weight:600;font-size:14px;color:var(--ink)}
+#stSheet .tp-seg .ios-ck{display:none!important}
+#stSheet .tp-seg .ios-row.sel{background:var(--acc)!important}
+#stSheet .tp-seg .ios-row.sel .ios-t{color:var(--acc-ink)!important}
+#stSheet .tp-seg .ios-row:before,#stSheet .tp-seg .ios-row:after{display:none!important}
+/* выбранная тема «щёлкает» */
+@media (prefers-reduced-motion:no-preference){
+#stSheet .tp-card.sel{animation:tpPop .4s cubic-bezier(.3,1.6,.5,1) both}
+#stSheet .tp-card{transition:transform .18s,box-shadow .25s}
+}
+@keyframes tpPop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+/* названия плиток тем не должны схлопываться */
+#stSheet .tp-card .tp-nm{grid-auto-rows:auto;min-height:30px;align-items:start}
+#stSheet .tp-card .tp-nm b{display:block!important;height:auto!important;min-height:1.2em!important;max-height:none!important;overflow:visible!important;white-space:normal!important;font-size:13px!important;color:var(--ink)!important}

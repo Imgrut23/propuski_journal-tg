@@ -9,7 +9,7 @@
 html[data-tp],html[data-tp] body #schedView{
 --page:var(--tp-page)!important;--card:var(--tp-card)!important;--bg:var(--tp-card)!important;--soft:var(--tp-soft)!important;
 --ink:var(--tp-ink)!important;--mute:var(--tp-mute)!important;--line:var(--tp-line)!important;
---acc:var(--tp-acc)!important;--acc2:var(--tp-acc2)!important;--acc-ink:var(--tp-acc-ink)!important;
+--acc:var(--tp-acc-t)!important;--acc2:var(--tp-acc2)!important;--acc-ink:var(--tp-acc-ink)!important;
 --shadow:0 1px 3px color-mix(in srgb,var(--tp-ink) 10%,transparent)!important;
 --lg-fill:var(--tp-card)!important;--lg-fill2:var(--tp-card)!important;--lg-edge:var(--tp-line)!important;--lg-edge2:var(--tp-line)!important;--lg-shadow:var(--shadow)!important;
 --g-fill:var(--tp-card)!important;--g-card:var(--tp-card)!important;
@@ -27,6 +27,11 @@ html[data-tp] body :is(.day-tab.active,#schedView .day-tab.active) :is(.day-name
 html[data-tp] body :is(#menuFab,.fab){background:var(--tp-acc)!important;color:var(--tp-acc-ink)!important}
 html[data-tp] body :is(#menuFab,.fab) i{background:var(--tp-acc-ink)!important}
 html[data-tp] body :is(#diaryMini,#bulkMini,#calMini,#tzToggle){background:var(--tp-card)!important;color:var(--tp-ink)!important}
+/* читаемость: активная вкладка дня — сплошной акцент с контрастным текстом; текст без прозрачности */
+html[data-tp] body :is(.day-tab.active,#schedView .day-tab.active){background:var(--tp-acc)!important;background-image:none!important;color:var(--tp-acc-ink)!important}
+html[data-tp] body :is(.day-tab.active,#schedView .day-tab.active) :is(*,span,b,small,div){color:var(--tp-acc-ink)!important;opacity:1!important}
+html[data-tp] body :is(h1,h2,h3,h4,small,.lesson-location,.today-button,.today-button:disabled,.muted,.mute,.sub){opacity:1!important}
+html[data-tp] body .today-button:disabled{color:var(--tp-mute)!important}
 /* вход */
 html[data-tp] body #login{--lg-a:color-mix(in srgb,var(--tp-acc) 62%,#000)!important;--lg-a2:color-mix(in srgb,var(--tp-acc) 42%,#000)!important;--lg-a3:color-mix(in srgb,var(--tp-acc) 26%,#000)!important}
 html[data-tp] body #login :is(#tgOpenBtn,.main){color:#fff!important}
