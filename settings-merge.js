@@ -233,8 +233,8 @@
     var live = p.live && M && M.fps && M.fps() > 0 ? '<em class="tp-live">LIVE</em>' : "";
     c.innerHTML = '<div class="tp-pv">' + pvHTML(p) + live + '</div>' +
       '<div class="tp-nm"><span>' + p.ico + '</span><b></b><small></small></div>';
-    c.querySelector("b").textContent = p.name;
-    c.querySelector("small").textContent = p.sub;
+    c.querySelector(".tp-nm b").textContent = p.name;
+    c.querySelector(".tp-nm small").textContent = p.sub;
     var pickIt = function (e) { TP.set(p.id, e); pushRecent(p.id); setTimeout(refresh, 0); };
     c.onclick = pickIt;
     c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = c.getBoundingClientRect(); pickIt({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } };
@@ -248,8 +248,8 @@
     TP.packs.forEach(function (x) { if (x.id === cur) p = x; });
     if (!p) return;
     h.innerHTML = '<div class="tp-pv big">' + pvHTML(p) + '</div><div class="tp-ht"><small>Сейчас</small><b></b><span></span></div>';
-    h.querySelector("b").textContent = p.ico + " " + p.name;
-    h.querySelector("span").textContent = p.sub;
+    h.querySelector(".tp-ht b").textContent = p.ico + " " + p.name;
+    h.querySelector(".tp-ht span").textContent = p.sub;
   }
   function tpVisible() {
     var TP = window.TP, M = window.MODE;
@@ -357,13 +357,14 @@
     bar.appendChild(ui.tpFind); bar.appendChild(ui.tpChips);
     page.appendChild(bar);
     ui.tpBody = div("tp-body"); page.appendChild(ui.tpBody);
-    try { ui.tpDense = localStorage.getItem("set:tpdense") === "1"; } catch (e) { ui.tpDense = false; }
+    try { ui.tpDense = localStorage.getItem("set:tpdense") !== "0"; } catch (e) { ui.tpDense = true; }
     ui.tpBody.classList.toggle("dense", ui.tpDense);
     ui.tpBar = bar;
     /* поиск и разделы прилипают под шапкой настроек */
     requestAnimationFrame(function () { var nv = ios && ios.querySelector(".ios-nav"); if (nv && nv.offsetHeight) bar.style.top = (nv.offsetHeight - 1) + "px"; });
     ui.tpQ = "";
-    try { ui.tpCat = localStorage.getItem(TP_CAT_KEY) || "all"; } catch (e) { ui.tpCat = "all"; }
+    try { ui.tpCat = localStorage.getItem(TP_CAT_KEY) || ""; } catch (e) { ui.tpCat = ""; }
+    if (!ui.tpCat) { var cp = null; TP.packs.forEach(function (x) { if (x.id === TP.get()) cp = x; }); ui.tpCat = cp && cp.cat ? cp.cat : "all"; }
     buildChips(); renderPacks();
 
     var rows = [{ id: "", name: "По часам" }].concat(TP.phases);
@@ -414,8 +415,13 @@
 
     /* экран «Тема» */
     var pTheme = addPage("theme", "Тема");
-    pTheme.appendChild(group("Режим", radios("sgTheme"), "«Авто» сама меняет день и ночь по времени суток."));
+    var modeGrp = group("", radios("sgTheme"));
+    modeGrp.classList.add("tp-seg");
+    pTheme.appendChild(modeGrp);
     buildPacks(pTheme);
+    /* порядок: «Сейчас» → День/Ночь/Авто → поиск → темы → анимация фона */
+    if (ui.tpBar && ui.tpBar.parentNode === pTheme) pTheme.insertBefore(modeGrp, ui.tpBar);
+    if (ui.animRow) { var ag = ui.animRow.closest(".ios-grp"); if (ag) pTheme.appendChild(ag); }
     /* экран «Биометрия» */
     var pBio = addPage("bio", "Вход по биометрии");
     ui.bioSw = row({ title: "Вход по биометрии", sw: true, onclick: function () { var b = $("stBio"); if (b && !b.disabled) b.click(); } });

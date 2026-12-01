@@ -298,3 +298,27 @@ html body #remPanel .rp-c small{font-size:11px}
 html body #remPanel .rp-c0{color:var(--mute);opacity:.5}
 /* бейдж «СЕЙЧАС» на карточке дублирует полосу «Сейчас идёт» */
 html body #schedView .lesson-card.is-now::after{display:none!important}
+
+/* ───── Компактный дневник: карточка пары в 2–3 строки ───── */
+html body #schedView .lessons{gap:6px}
+html body #schedView .lesson-card:not(.is-done){padding:8px 12px 8px 10px!important;margin:0 10px 6px!important;border-radius:14px!important;column-gap:10px!important;grid-template-columns:48px minmax(0,1fr)!important;min-height:0!important}
+html body #schedView .lesson-card:not(.is-done) .lesson-time{padding-top:1px!important;display:grid;gap:0;align-content:start}
+html body #schedView .lesson-card:not(.is-done) .lesson-time .num{font-size:10px!important;height:16px!important;min-width:0!important;padding:0 6px!important;margin:0 0 3px!important}
+html body #schedView .lesson-card:not(.is-done) .lesson-time b{font-size:15px!important;line-height:1.1!important}
+html body #schedView .lesson-card:not(.is-done) .lesson-time i{font-size:11px!important;line-height:1.1!important;opacity:.8}
+html body #schedView .lesson-card:not(.is-done) .subject{font-size:15px!important;line-height:1.2!important;margin:0!important;font-weight:650!important}
+html body #schedView .lesson-card:not(.is-done) .lesson-meta{display:flex!important;flex-wrap:wrap;gap:5px;margin:3px 0 0!important}
+html body #schedView .lesson-card:not(.is-done) .lesson-meta .badge,html body #schedView .lesson-card:not(.is-done) .lesson-meta .lesson-location{font-size:11px!important;line-height:1!important;padding:3px 7px!important;min-height:0!important;height:auto!important;border-radius:999px!important}
+html body #schedView .lesson-card:not(.is-done) .details{font-size:12px!important;line-height:1.25!important;margin:3px 0 0!important;padding:0!important;border:0!important}
+html body #schedView .lesson-card:not(.is-done) details.seminar-q{margin:5px 0 0!important}
+html body #schedView .lesson-card:not(.is-done) details.seminar-q>summary{min-height:0!important;padding:5px 10px!important;font-size:12.5px!important;line-height:1.2!important;border-radius:9px!important}
+html body #schedView .lesson-card:not(.is-done) details.seminar-q>summary [data-n],html body #schedView .lesson-card:not(.is-done) details.seminar-q>summary:after{font-size:12px!important}
+/* шапка дневника тоньше */
+html body #schedView .sticky-bar.dv-top{padding:8px 12px 8px!important;border-radius:20px!important}
+html body #schedView .sticky-bar .week-head{gap:2px!important;padding:0!important;margin:4px 0 4px!important}
+html body #schedView .sticky-bar .week-head :is(h1,h2,.month,.week-title){font-size:19px!important;line-height:1.15!important;margin:0!important}
+html body #schedView .sticky-bar .day-tab{padding:3px 0!important;min-height:0!important;height:44px!important;border-radius:12px!important}
+html body #schedView .sticky-bar .day-tab .day-num{font-size:16px!important;line-height:1.1!important}
+html body #schedView .sticky-bar .day-tab .day-name{font-size:9px!important;line-height:1.1!important}
+html body #schedView .lesson-card:not(.is-done) .lesson-time b{font-size:14px!important}
+html body #schedView .lesson-card:not(.is-done) .details{display:inline!important}

@@ -12,6 +12,10 @@
     "application/vnd.google-apps.spreadsheet": ["application/pdf", ".pdf"],
     "application/vnd.google-apps.drawing": ["application/pdf", ".pdf"]
   };
+  /* запасной экспорт Google Презентаций: если PDF не получился (большой файл, лимит Drive), берём PPTX и показываем встроенным просмотрщиком */
+  var GALT = { "application/vnd.google-apps.presentation": ["application/vnd.openxmlformats-officedocument.presentationml.presentation", ".pptx"] };
+  function gOf(f) { return f && f.__alt && GALT[f.mimeType] ? GALT[f.mimeType] : GAPPS[f.mimeType]; }
+  var SLIDES = "application/vnd.google-apps.presentation";
   var FOLDER = "application/vnd.google-apps.folder";
 
   /* ───────── IndexedDB ───────── */
@@ -202,7 +206,7 @@
 
   /* ───────── скачивание ───────── */
   function dlUrl(f) {
-    var g = GAPPS[f.mimeType];
+    var g = gOf(f);
     return g ? API + "/" + f.id + "/export?mimeType=" + encodeURIComponent(g[0]) + "&key=" + encodeURIComponent(KEY)
       : API + "/" + f.id + "?alt=media&supportsAllDrives=true&key=" + encodeURIComponent(KEY);
   }
@@ -532,7 +536,7 @@
   /* открыть без явного скачивания: файл показывается сразу, а в фоне тихо сохраняется для офлайна */
   function viewOnlineMem(f) {
     if (S.prog[f.id]) return Promise.resolve();
-    var g = GAPPS[f.mimeType], ac = ("AbortController" in window) ? new AbortController() : null, parts = [], got = 0;
+    var g = gOf(f), ac = ("AbortController" in window) ? new AbortController() : null, parts = [], got = 0;
     aborts[f.id] = ac;
     S.prog[f.id] = { got: 0, total: +f.size || 0 };
     render();
@@ -558,9 +562,25 @@
       return viewFile(f.id, m, whole, ext);
     }).catch(function (e) {
       delete S.prog[f.id]; delete aborts[f.id];
-      if (!(e && e.name === "AbortError")) S.err = "Не удалось открыть «" + f.name + "»" + (e && e.status ? " (" + e.status + ")" : "");
+      if (e && e.name === "AbortError") { render(); return; }
+      /* Google Презентация: PDF → PPTX → встроенный просмотр Google */
+      if (f.mimeType === SLIDES) {
+        if (!f.__alt) { var f2 = {}; for (var k in f) f2[k] = f[k]; f2.__alt = 1; return viewOnlineMem(f2); }
+        try { if (openSlidesEmbed(f)) { render(); return; } } catch (x) {}
+      }
+      S.err = "Не удалось открыть «" + f.name + "»" + (e && e.status ? " (" + e.status + ")" : "");
       render();
     });
+  }
+  /* встроенный просмотр Google Презентации (нужен доступ «по ссылке» и интернет) */
+  function openSlidesEmbed(f) {
+    if (!f || !f.id || !navigator.onLine) return false;
+    var fr = document.createElement("iframe");
+    fr.src = "https://docs.google.com/presentation/d/" + encodeURIComponent(f.id) + "/embed?start=false&loop=false&delayms=3000";
+    fr.setAttribute("allowfullscreen", "true"); fr.setAttribute("referrerpolicy", "no-referrer");
+    fr.style.cssText = "width:100%;height:100%;border:0;background:#fff";
+    dvOpen({ id: f.id, name: f.name, link: f.webViewLink || "" }, fr, "ld-pdf");
+    return true;
   }
   // нажали на файл: если скачан — открыть из памяти устройства, если нет — открыть онлайн без сохранения
   function tapFile(id, f) {
