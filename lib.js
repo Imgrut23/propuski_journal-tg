@@ -743,6 +743,19 @@
     setInterval(paintDiary, 2000);
   }
 
+  /* API для карточек дневника (mat-link.js): список папки, открытие файла во встроенном просмотрщике */
+  window.libApi = {
+    root: ROOT, key: !!KEY, list: listFolder, folder: FOLDER, gapps: GAPPS,
+    have: function (id) { return !!S.have[id]; },
+    open: function (f) {
+      S.err = "";
+      return Promise.resolve(tapFile(f.id, f)).then(function () {
+        var e = S.err;
+        if (e) { S.err = ""; dvMsg({ id: f.id, name: f.name }, e); }
+      });
+    }
+  };
+
   window.openLib = function () {
     if (!KEY) { alert("Лекции: в lib.js не вставлен ключ Google. Открываю папку на Google Диске."); window.open(DRIVE_URL, "_blank", "noopener"); return; }
     if (!window.indexedDB) { alert("Лекции: этот браузер не поддерживает офлайн-хранилище. Открываю Google Диск."); window.open(DRIVE_URL, "_blank", "noopener"); return; }

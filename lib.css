@@ -209,3 +209,12 @@ html body #libView .lb-list .lb-row .lb-bar{left:10px;right:10px;bottom:6px}
 @media (min-width:700px){html body #libView .lb-list{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
   html body #libView .lb-list .lb-row{min-height:140px}
   html body #libView .lb-list .lb-row .lb-t b{font-size:12.5px}}
+
+/* материалы внутри карточки пары (mat-link.js) */
+.lesson-card .mat-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lesson-card .mat-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:5px 10px;border:1px solid var(--line,#d9dde3);border-radius:10px;background:var(--soft,#eef0f3);color:var(--ink,#1d2330);font:inherit;font-size:13px;line-height:1.2;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lesson-card .mat-chip:active{transform:scale(.97)}
+.lesson-card .mat-chip i{font-style:normal;flex:none}
+.lesson-card .mat-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lesson-card .mat-chip em{flex:none;font-style:normal;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute,#6b7280)}
+.lesson-card .mat-chip.off{border-color:var(--ok,#2e7d32)}

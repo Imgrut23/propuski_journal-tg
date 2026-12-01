@@ -133,6 +133,16 @@
     let o = M0(s, b);
     return o || (o = s._default), !Array.isArray(o) || !o.length ? "" : d0(n, b, o);
   }
+  /* План лекции (LECTURE_PLANS в diary-data.js): без кнопок «Беру вопрос» — они нужны только на семинарах */
+  function LP0(t, r) {
+    if (typeof LECTURE_PLANS > "u") return "";
+    const { name: n, topic: b } = K(t, r), s = LECTURE_PLANS[n];
+    if (!s || !b) return "";
+    const q = s[String(b).replace(/\s+/g, "").replace(/,/g, "-")];
+    if (!Array.isArray(q) || !q.length) return "";
+    const j = J; J = null;
+    try { return d0(n, b, q, null, "Лекция"); } finally { J = j; }
+  }
   function D0(t, r, e, n, b, s, o) {
     var l, p;
     if (!["4501", "4502", "4503"].includes(n) || typeof VERIFIED_LESSONS > "u") return;
@@ -149,7 +159,7 @@
       <div class="q-text">${y(g)}</div>
       <button type="button" class="q-copy" aria-label="\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u043E\u043F\u0440\u043E\u0441" title="\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u043E\u043F\u0440\u043E\u0441">\u29C9</button>
       <div class="q-slot"></div>
-    </li>`).join(""), l = b === "\u041F\u0440\u0430\u043A\u0442\u0438\u043A\u0430" ? "\u041F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0430 \u043A \u043F\u0440\u0430\u043A\u0442\u0438\u0447\u0435\u0441\u043A\u043E\u043C\u0443 \u0437\u0430\u043D\u044F\u0442\u0438\u044E" : "\u0412\u043E\u043F\u0440\u043E\u0441\u044B \u043A \u0441\u0435\u043C\u0438\u043D\u0430\u0440\u0443", p = r ? `${l} (\u0442. ${y(r)})` : l, d = n != null && n.pages ? `\u0443\u0447\u0435\u0431\u043D\u0430\u044F \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430, \u0441. ${y(n.pages)}` : "\u0443\u0447\u0435\u0431\u043D\u043E-\u043C\u0435\u0442\u043E\u0434\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043A\u0430\u0440\u0442\u0430", i = n ? `<p class="seminar-q-note"><strong>\u0424\u043E\u0440\u043C\u0430 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044F:</strong> ${y(n.control || "\u0432 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043D\u0435 \u0443\u043A\u0430\u0437\u0430\u043D\u0430")} <span>(${d})</span></p>` : "";
+    </li>`).join(""), l = b === "Лекция" ? "План лекции" : b === "\u041F\u0440\u0430\u043A\u0442\u0438\u043A\u0430" ? "\u041F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u043A\u0430 \u043A \u043F\u0440\u0430\u043A\u0442\u0438\u0447\u0435\u0441\u043A\u043E\u043C\u0443 \u0437\u0430\u043D\u044F\u0442\u0438\u044E" : "\u0412\u043E\u043F\u0440\u043E\u0441\u044B \u043A \u0441\u0435\u043C\u0438\u043D\u0430\u0440\u0443", p = r ? `${l} (\u0442. ${y(r)})` : l, d = n != null && n.pages ? `\u0443\u0447\u0435\u0431\u043D\u0430\u044F \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430, \u0441. ${y(n.pages)}` : "\u0443\u0447\u0435\u0431\u043D\u043E-\u043C\u0435\u0442\u043E\u0434\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043A\u0430\u0440\u0442\u0430", i = n ? `<p class="seminar-q-note"><strong>\u0424\u043E\u0440\u043C\u0430 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u044F:</strong> ${y(n.control || "\u0432 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B \u043D\u0435 \u0443\u043A\u0430\u0437\u0430\u043D\u0430")} <span>(${d})</span></p>` : "";
     return `<details class="seminar-q"><summary>${p}</summary>${i}<ol>${o}</ol><div class="seminar-q-actions"><button class="ask-deepseek" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg>\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u043E\u043F\u0440\u043E\u0441\u044B \u0434\u043B\u044F \u0418\u0418</button><span class="ask-deepseek-status" role="status" aria-live="polite"></span></div></details>`;
   }
   function y(t) {
@@ -210,7 +220,7 @@
             }
           }
           const r0 = document.createElement("div"), _ = u0(M, t0), S = c0(a, _[1]);
-          r0.className = "card lesson-card" + (S ? " type-" + S : "");
+          r0.className = "card lesson-card" + (S ? " type-" + S : ""); { const __k = K(_[0], _[1]); r0.dataset.mname = __k.name; if (__k.topic) r0.dataset.mtopic = __k.topic; }
           let X = "";
           if (J = { pk: N(e, r) + "_" + parseInt(m) }, S === "\u0421\u0435\u043C\u0438\u043D\u0430\u0440" || S === "\u041F\u0440\u0430\u043A\u0442\u0438\u043A\u0430") {
             const { name: E, topic: $ } = K(_[0], _[1]), D = D0(E, S, $, t, r, e, m);
@@ -225,6 +235,7 @@
               X = E0(_[0], _[1], B);
             }
           }
+          if (S === "Лекция") X = LP0(_[0], _[1]);
           const P = k0(_[0], _[1]), v0 = String(O).replace(/<br\s*\/?>/gi, "|").replace(/\./g, ":").replace(/–/g, "").split("|"), y0 = String(P.details || "").split(/<br\s*\/?>/i).map((E) => E.trim()).filter(Boolean).join(" \xB7 ");
           r0.innerHTML = `<div class="lesson-time"><span class="num">${m}</span><b>${v0[0] || ""}</b><i>${v0[1] || ""}</i></div><div class="lesson-body"><p class="subject">${P.subject}</p><div class="lesson-meta">${S ? `<span class="badge type-${S}">${S}</span>` : ""}${P.locations.length ? `<span class="lesson-location">${P.locations.map(y).join(" \xB7 ")}</span>` : ""}${I0(e, r, m)}</div>${y0 ? `<div class="details">${y0}</div>` : ""}${X}</div>`, d.append(r0), L && (i = H, g = L[1]);
         }), o.append(d), p && o.insertAdjacentHTML("afterbegin", i0(p, l));
