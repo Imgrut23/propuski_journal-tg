@@ -60,6 +60,7 @@
   }
   /* компактная шапка дневника: класс на <html>, по умолчанию включена (set:dvc = "0" — выключена) */
   function dvcOn() { try { return localStorage.getItem("set:dvc") !== "0"; } catch (e) { return true; } }
+  function headViewOn() { try { return localStorage.getItem("set:headview") === "1"; } catch (e) { return false; } }
   function dvcApply() { document.documentElement.classList.toggle("dv-compact", dvcOn()); }
   dvcApply();
   hideMenuTiles();
@@ -143,13 +144,48 @@
     pages[id] = p;
     return p;
   }
+  /* «назад»: системная кнопка/жест Android через history, свайп в сторону на iPhone */
+  var navPushed = false, fromPop = false;
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   function go(id) {
+    try {
+      if (id !== "root" && !navPushed) { history.pushState({ stPage: 1 }, ""); navPushed = true; }
+      else if (id === "root" && navPushed) {
+        navPushed = false;
+        if (!fromPop && history.state && history.state.stPage) history.back();
+      }
+    } catch (e) {}
     cur = id;
     Object.keys(pages).forEach(function (k) { pages[k].classList.toggle("on", k === id); });
     ios.querySelector(".ios-title").textContent = titles[id];
     ios.querySelector(".ios-back").style.visibility = id === "root" ? "hidden" : "visible";
     box.scrollTop = 0;
   }
+  window.addEventListener("popstate", function () {
+    if (cur === "root" || !navPushed) return;
+    var sh = document.getElementById("stSheet");
+    if (!sh || !sh.classList.contains("show")) return;
+    fromPop = true; try { go("root"); } finally { fromPop = false; }
+  });
+  (function () {
+    var sh = document.getElementById("stSheet");
+    if (sh && window.MutationObserver) new MutationObserver(function () {
+      if (!sh.classList.contains("show") && cur !== "root") go("root");
+    }).observe(sh, { attributes: true, attributeFilter: ["class"] });
+    if (!isIOS || !sh) return;
+    var x0 = 0, y0 = 0, t0 = 0, ok = false;
+    sh.addEventListener("touchstart", function (e) {
+      ok = false;
+      if (cur === "root" || e.touches.length !== 1) return;
+      if (e.target.closest && e.target.closest("input,textarea,select,.tp-chips")) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); ok = true;
+    }, { passive: true });
+    sh.addEventListener("touchend", function (e) {
+      if (!ok) return; ok = false;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * 0.5 && Date.now() - t0 < 700) go("root");
+    }, { passive: true });
+  })();
 
   /* список вариантов с галочкой поверх старого переключателя-сегмента */
   function radios(segId) {
@@ -183,6 +219,7 @@
     if (vb) { var off = vb.querySelector('button[data-v="0"]'); vOn = !(off && off.getAttribute("aria-pressed") === "true"); }
     if (ui.vib) ui.vib._sw.classList.toggle("on", vOn);
     if (ui.dvc) ui.dvc._sw.classList.toggle("on", dvcOn());
+    if (ui.hv) ui.hv._sw.classList.toggle("on", headViewOn());
     var bio = $("stBio"), bOn = !!bio && bio.getAttribute("aria-pressed") === "true";
     if (ui.bioRow) ui.bioRow._v.textContent = bOn ? "Вкл" : "Выкл";
     if (ui.bioSw) { ui.bioSw._sw.classList.toggle("on", bOn); ui.bioSw.classList.toggle("dis", !!(bio && bio.disabled)); }
@@ -463,7 +500,15 @@
       pTheme.insertBefore(pin, ui.tpBar);
       pin.appendChild(modeGrp); pin.appendChild(ui.tpBar);
     }
-    if (ui.animRow) { var ag = ui.animRow.closest(".ios-grp"); if (ag) pTheme.appendChild(ag); }
+    var ag = null;
+    if (ui.animRow) { ag = ui.animRow.closest(".ios-grp"); if (ag) pTheme.appendChild(ag); }
+    /* прокручивается только список тем; шапка и панель фильтров стоят на месте */
+    if (ui.tpBody && ui.tpBody.parentNode === pTheme) {
+      var tpSc = div("tp-scroll");
+      pTheme.appendChild(tpSc);
+      tpSc.appendChild(ui.tpBody);
+      if (ag) tpSc.appendChild(ag);
+    }
     /* экран «Биометрия» */
     var pBio = addPage("bio", "Вход по биометрии");
     ui.bioSw = row({ title: "Вход по биометрии", sw: true, onclick: function () { var b = $("stBio"); if (b && !b.disabled) b.click(); } });
@@ -481,12 +526,22 @@
       var isOn = !(off && off.getAttribute("aria-pressed") === "true");
       (isOn ? off : on).click(); refresh();
     } });
-    ui.dvc = row({ icon: "📅", color: "orange", title: "Компактная шапка дневника", sw: true, onclick: function () {
+    ui.dvc = row({ icon: "📅", color: "orange", title: "Компактный вид (дневник, «Моя страница»)", sw: true, onclick: function () {
       try { localStorage.setItem("set:dvc", dvcOn() ? "0" : "1"); } catch (e) {}
       dvcApply(); refresh();
     } });
+    /* только для разработчика: по умолчанию вид студента, режим старосты включается здесь */
+    ui.hv = realAdmin() ? row({ icon: "👑", color: "red", title: "Режим старосты", sw: true, onclick: function () {
+      var on = !headViewOn();
+      try { localStorage.setItem("set:headview", on ? "1" : "0"); } catch (e) {}
+      if (ui.hv) ui.hv._sw.classList.toggle("on", on);
+      if (on) { flipped = false; prevTab = null; } else { flipped = true; prevTab = null; }
+      closeThen(function () {
+        try { flipped = false; isHead = on; isTempHead = false; tab = null; setSched(false, true); scrollTo(0, 0); show(); } catch (e) {}
+      });
+    } }) : null;
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
-    root.appendChild(group("", [ui.theme, ui.vib, ui.dvc, ui.bioRow]));
+    root.appendChild(group("", [ui.theme, ui.vib, ui.dvc].concat(ui.hv ? [ui.hv] : [], [ui.bioRow])));
 
     /* режим приложения: Лайт / Средний / Полный (modes.js) */
     if (window.MODE) {

@@ -760,7 +760,17 @@
   if (KEY && window.indexedDB) {
     refreshHave().then(paintDiary); paintDiary();
     // сайт может перестроить дневник — следим, чтобы карточка была на месте
-    setInterval(paintDiary, 2000);
+    setInterval(function () {
+      if (document.hidden) return;
+      var sv = document.getElementById("schedView");
+      if (sv && sv.classList.contains("hidden")) return;
+      paintDiary();
+    }, 2000);
+    // при открытии дневника — сразу, без ожидания таймера
+    var svw = document.getElementById("schedView");
+    if (svw && window.MutationObserver) new MutationObserver(function () {
+      if (!svw.classList.contains("hidden")) paintDiary();
+    }).observe(svw, { attributes: true, attributeFilter: ["class"] });
   }
 
   /* API для карточек дневника (mat-link.js): список папки, открытие файла во встроенном просмотрщике */

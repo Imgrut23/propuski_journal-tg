@@ -78,7 +78,7 @@
     var dm=document.getElementById("dockMenu");
     if(dm){var sub=false;try{sub=show&&!schedOn&&(tab==="today"||tab==="set")}catch(e){}dm.classList.toggle("sub",sub)}
   }
-  setInterval(navTiles,400);navTiles();
+  setInterval(navTiles,1000);navTiles();
   function paintTiles(){
     [["miniTile","mini"],["mergeTile","merge"]].forEach(function(p){
       var b=document.getElementById(p[0]);if(!b)return;
@@ -121,7 +121,7 @@
   st.slim=get(K_SLIM,true);
   function slimOn(){try{return st.slim&&isHead&&!isGuest}catch(e){return false}}
   function syncSlim(){var v=slimOn();if(rootEl.classList.contains("slim")!==v)rootEl.classList.toggle("slim",v)}
-  setInterval(syncSlim,500);
+  setInterval(syncSlim,1000);
   // плитки вместо плавающих кнопок (для простого режима)
   function addTiles(){
     var g=document.querySelector("#sheet .sheet-grid");if(!g||g.dataset.slim)return;g.dataset.slim="1";
@@ -207,7 +207,20 @@
       if(a&&a!==sv&&a.id!=="schedule"&&!a.closest(".lesson-card")&&!a.classList.contains("sticky-bar")&&!a.classList.contains("lessons"))a.style.setProperty("display","none","important");
     }catch(e){}
   }
-  setInterval(unifyDiaryTop,600);unifyDiaryTop();
+  (function(){
+    var sv=document.getElementById("schedView"),dirty=true;
+    if(sv&&window.MutationObserver)new MutationObserver(function(){dirty=true}).observe(sv,{childList:true,subtree:true});
+    function gated(){
+      if(document.hidden)return;
+      if(sv&&sv.classList.contains("hidden"))return;
+      if(sv&&!dirty)return;
+      dirty=false;unifyDiaryTop();
+    }
+    setInterval(gated,1000);
+    var tg=document.getElementById("schedBtn");
+    window.__unifyDiaryTop=function(){dirty=true;gated()};
+    gated();
+  })();
 
   var gb=document.getElementById("guestBtn");
   if(gb)gb.textContent="Войти как гость (только просмотр)";
@@ -238,5 +251,11 @@
       document.documentElement.classList.add("ex-chip");
     }catch(e){}
   }
-  setInterval(chip,500);chip();
+  setInterval(function(){
+    if(document.hidden)return;
+    var sv=document.getElementById("schedView");
+    if(sv&&sv.classList.contains("hidden")&&!document.getElementById("exChip"))return;
+    chip();
+  },1000);chip();
+  (function(){var sv=document.getElementById("schedView");if(sv&&window.MutationObserver)new MutationObserver(function(){if(!sv.classList.contains("hidden"))chip()}).observe(sv,{attributes:true,attributeFilter:["class"]})})();
 })();

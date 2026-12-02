@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <script src="modes.js?v=2"></script><link rel="stylesheet" href="modes.css?v=2">
-<style>@layer rnd,tp;</style><link rel="stylesheet" href="themes/base.css?v=3"><link rel="stylesheet" href="themes/ui.css?v=13"><link rel="stylesheet" href="themes/shape.css?v=3">
+<style>@layer rnd,tp;</style><link rel="stylesheet" href="themes/base.css?v=3"><link rel="stylesheet" href="themes/ui.css?v=15"><link rel="stylesheet" href="themes/shape.css?v=4">
 <link rel="stylesheet" href="styles.css?v=3.2">
-<link rel="stylesheet" href="splash.css?v=1"><link rel="stylesheet" href="splash-min.css?v=1">
+<link rel="stylesheet" href="splash.css?v=1"><link rel="stylesheet" href="splash-min.css?v=1"><link rel="stylesheet" href="splash-fx.css?v=1">
 <link rel="stylesheet" href="mini.css?v=6"><link rel="stylesheet" href="flat.css?v=20">
 <link rel="stylesheet" href="diary-sheet.css?v=16"><link rel="stylesheet" href="lib.css?v=21">
-<link rel="stylesheet" href="settings-merge.css?v=8"><link rel="stylesheet" href="round.css?v=2"><link rel="stylesheet" href="diary-compact.css?v=1"><link rel="stylesheet" href="menu-fix.css?v=1"><link rel="stylesheet" href="diary-head.css?v=1">
+<link rel="stylesheet" href="settings-merge.css?v=8"><link rel="stylesheet" href="round.css?v=2"><link rel="stylesheet" href="diary-compact.css?v=1"><link rel="stylesheet" href="menu-fix.css?v=1"><link rel="stylesheet" href="diary-head.css?v=2">
 <script id="iosInstJs">
 // ── iosInstJs ──
 (function() {
@@ -281,7 +281,7 @@
   }
 })();
 </script>
-<script src="scroll-guard.js?v=1"></script><script src="themes/registry.js?v=4"></script><script src="themes/engine.js?v=11"></script><script src="themes/live.js?v=2"></script>
+<script src="scroll-guard.js?v=1"></script><script src="themes/registry.js?v=4"></script><script src="themes/engine.js?v=11"></script><script src="themes/live.js?v=3"></script>
 <script id="settingsJs">
 // ── settingsJs ──
 (function() {
@@ -709,6 +709,7 @@
 <div class="rs-load"><span><span class="rs-spin" aria-hidden="true">★</span>Загрузка</span><span class="rs-pct">0%</span></div>
 <div class="sp-bar"><i></i></div>
 </div></div>
+<script src="splash-fx.js?v=1"></script>
 <script id="splashJs">
 // ── splashJs ──
 (function() {
@@ -1641,7 +1642,7 @@ async function sessClaim(t) {
   sessTimer = null;
 }
 async function start(t, e) {
-  if (me = t, dirty = false, isGuest = false, document.documentElement.classList.remove("guest"), await pull(), isHead = HEADS.some((n) => norm(n) === norm(t)) || norm(t) === norm(SUPER_ADMIN) || isSvcName(t), isTempHead = false, !isHead && db.cfg && db.cfg.tempHead && db.cfg.tempHead.n === norm(t) && Date.now() < db.cfg.tempHead.exp && (isHead = true, isTempHead = true), db.cfg && db.cfg.randAlert && (lastRandTime = db.cfg.randAlert.t), isHead && !(norm(t) === norm(SUPER_ADMIN) && GROUP !== "4501") && !db.students.some((n) => norm(n) === norm(t)) && (db.students.push(t), db.students.sort((n, s) => n.localeCompare(s, "ru")), putStudents()), isHead && seeded && (putStudents(), seeded = false), isHead && studentsFixed && (putStudents(), studentsFixed = false), isHead && migrated && (putStudents(), net("/marks", db.marks), net("/users", db.users), net("/base", db.base), migrated = false), tab = null, isHead) {
+  if (me = t, dirty = false, isGuest = false, document.documentElement.classList.remove("guest"), await pull(), isHead = HEADS.some((n) => norm(n) === norm(t)) || norm(t) === norm(SUPER_ADMIN) || isSvcName(t), isTempHead = false, isHead && norm(t) === norm(SUPER_ADMIN) && !HEADS.some((n) => norm(n) === norm(t)) && !(function () { try { return localStorage.getItem("set:headview") === "1"; } catch (e) { return false; } })() && (isHead = false), !isHead && db.cfg && db.cfg.tempHead && db.cfg.tempHead.n === norm(t) && Date.now() < db.cfg.tempHead.exp && (isHead = true, isTempHead = true), db.cfg && db.cfg.randAlert && (lastRandTime = db.cfg.randAlert.t), isHead && !(norm(t) === norm(SUPER_ADMIN) && GROUP !== "4501") && !db.students.some((n) => norm(n) === norm(t)) && (db.students.push(t), db.students.sort((n, s) => n.localeCompare(s, "ru")), putStudents()), isHead && seeded && (putStudents(), seeded = false), isHead && studentsFixed && (putStudents(), studentsFixed = false), isHead && migrated && (putStudents(), net("/marks", db.marks), net("/users", db.users), net("/base", db.base), migrated = false), tab = null, isHead) {
     const n = Date.now() - 5184e6;
     Object.keys(db.log).forEach((s) => {
       db.log[s].t < n && (delete db.log[s], net("/log/" + s, null));
@@ -8045,7 +8046,7 @@ new MutationObserver(tc).observe(r,{attributes:true,attributeFilter:["data-theme
     root.style.setProperty("--ntf-ib", h + "px");
   }
   lift();
-  setInterval(lift, 500);
+  setInterval(lift, 1000);
   addEventListener("resize", lift);
 })();
 </script>
@@ -8259,9 +8260,9 @@ new MutationObserver(tc).observe(r,{attributes:true,attributeFilter:["data-theme
   setTimeout(place, 1600);
 })();
 </script>
-<script src="mini.js?v=9"></script>
-<script src="diary-sheet.js?v=10"></script><script src="pptx-view.js?v=7"></script><script src="pdf-view.js?v=2"></script><script src="lib.js?v=23"></script>
-<script src="settings-merge.js?v=20"></script>
+<script src="mini.js?v=10"></script>
+<script src="diary-sheet.js?v=10"></script><script src="pptx-view.js?v=7"></script><script src="pdf-view.js?v=2"></script><script src="lib.js?v=24"></script>
+<script src="settings-merge.js?v=24"></script>
 <script id="cpPickJs">
 // ── cpPickJs ──
 (function() {
@@ -8462,7 +8463,7 @@ html #stSheet .st-x{position:sticky;bottom:calc(-20px - env(safe-area-inset-bott
       });
     }
   }
-  setInterval(fix, 500);
+  setInterval(fix, 1000);
   fix();
 })();
 </script>
@@ -8724,7 +8725,7 @@ html body #absBox #absList{padding:6px 16px calc(14px + env(safe-area-inset-bott
   });
   document.addEventListener("keydown",function(e){if(e.key==="Escape")show(false)});
   function vis(){var a=$("absTile");if(!a)return;var g=false,h=false;try{g=!!isGuest||!!isHead;h=!me}catch(x){}a.classList.toggle("hidden",g||h)}
-  setInterval(vis,500);vis();
+  setInterval(vis,1000);vis();
 })();</script>
 <style id="markFitCss">@layer dockfix{
 html.mk-fit,html.mk-fit body{overflow:hidden!important;height:100%!important;overscroll-behavior:none}
@@ -8752,15 +8753,24 @@ html.mk-fit:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(
 }</style>
 <script id="markFitJs">(function(){
   var R=document.documentElement,b=false;
-  function on(){try{return !!(me&&!isHead&&!isGuest&&tab==="mark"&&!(typeof schedOn!=="undefined"&&schedOn))}catch(e){return false}}
+  function on(){try{return !!(me&&!isGuest&&(tab==="mark"&&!isHead||tab==="self"&&isHead)&&!(typeof schedOn!=="undefined"&&schedOn))}catch(e){return false}}
   function sync(){
     var v=on();if(R.classList.contains("mk-fit")!==v)R.classList.toggle("mk-fit",v);
-    if(v){var ap=document.getElementById("app");if(ap){var pt=parseFloat(getComputedStyle(ap).paddingTop)||0;R.style.setProperty("--mkTop",Math.round(ap.getBoundingClientRect().top+pt)+"px")}var n=document.getElementById("bnav"),h=innerHeight;if(n){var t=n.getBoundingClientRect().top;if(t>0&&h-t>40)R.style.setProperty("--mkBot",Math.round(h-t+8)+"px")}}
+    if(!v)return;
+    if(raf)return;raf=requestAnimationFrame(function(){raf=0;measure()});
+  }
+  var raf=0,lt=null,lb=null;
+  function measure(){
+    if(!on())return;
+    var ap=document.getElementById("app");
+    if(ap){var pt=parseFloat(getComputedStyle(ap).paddingTop)||0;var tp=Math.round(ap.getBoundingClientRect().top+pt)+"px";if(tp!==lt){lt=tp;R.style.setProperty("--mkTop",tp)}}
+    var n=document.getElementById("bnav"),hh=innerHeight;
+    if(n){var t=n.getBoundingClientRect().top;if(t>0&&hh-t>40){var bt=Math.round(hh-t+8)+"px";if(bt!==lb){lb=bt;R.style.setProperty("--mkBot",bt)}}}
   }
   var a=window.applyTab;if(typeof a==="function")window.applyTab=function(){var r=a.apply(this,arguments);sync();return r};
   ["resize","orientationchange"].forEach(function(e){addEventListener(e,sync)});
   if(window.visualViewport)visualViewport.addEventListener("resize",sync);
-  setInterval(sync,400);sync();
+  setInterval(sync,1500);sync();
 })();</script>
 </body>
 </html>
