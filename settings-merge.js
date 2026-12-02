@@ -227,15 +227,37 @@
   function pushRecent(id) {
     try { var a = getRecent().filter(function (x) { return x !== id; }); a.unshift(id); localStorage.setItem(TP_REC_KEY, JSON.stringify(a.slice(0, 8))); } catch (e) {}
   }
+  var TP_FAV_KEY = "set:tpfav";
+  function getFav() { try { var a = JSON.parse(localStorage.getItem(TP_FAV_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function toggleFav(id) {
+    var a = getFav(), k = a.indexOf(id);
+    if (k > -1) a.splice(k, 1); else a.unshift(id);
+    try { localStorage.setItem(TP_FAV_KEY, JSON.stringify(a.slice(0, 40))); } catch (e) {}
+    return k < 0;
+  }
   function packCard(p, i) {
     var TP = window.TP, M = window.MODE, c = div("tp-card");
     c.setAttribute("role", "radio"); c.tabIndex = 0; c.dataset.id = p.id; c.style.setProperty("--i", i || 0);
     var live = p.live && M && M.fps && M.fps() > 0 ? '<em class="tp-live">LIVE</em>' : "";
     c.innerHTML = '<div class="tp-pv">' + pvHTML(p) + live + '</div>' +
       '<div class="tp-nm"><span>' + p.ico + '</span><b></b><small></small></div>';
+    var fv = document.createElement("button"); fv.type = "button"; fv.className = "tp-fav"; fv.setAttribute("aria-label", "В избранное");
+    var isF = getFav().indexOf(p.id) > -1; fv.textContent = isF ? "★" : "☆"; if (isF) c.classList.add("fav");
+    fv.onclick = function (ev) {
+      ev.stopPropagation(); ev.preventDefault();
+      var on = toggleFav(p.id); fv.textContent = on ? "★" : "☆"; c.classList.toggle("fav", on);
+      if (ui.tpCat === "fav" || ui.tpFavSort) setTimeout(function () { renderPacks(); buildChipsCounts(); }, 120);
+      else buildChipsCounts();
+    };
+    c.querySelector(".tp-pv").appendChild(fv);
     c.querySelector(".tp-nm b").textContent = p.name;
     c.querySelector(".tp-nm small").textContent = p.sub;
-    var pickIt = function (e) { TP.set(p.id, e); pushRecent(p.id); setTimeout(refresh, 0); };
+    var pickIt = function (e) {
+      TP.set(p.id, e); pushRecent(p.id);
+      /* выделение сразу и дёшево; полная перерисовка списка — после перехода, чтобы не тормозить смену темы */
+      try { var par = c.parentNode; if (par) { var old = par.parentNode.parentNode.querySelectorAll(".tp-card.sel"); for (var q = 0; q < old.length; q++) old[q].classList.remove("sel"); } c.classList.add("sel"); } catch (er) {}
+      setTimeout(refresh, 480);
+    };
     c.onclick = pickIt;
     c.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); var r = c.getBoundingClientRect(); pickIt({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } };
     return c;
@@ -260,43 +282,31 @@
     items.forEach(function (p, i) { g.appendChild(packCard(p, i)); });
     return g;
   }
-  /* список тем под поиском и чипами: все разделы, один раздел или результаты поиска */
+  /* список тем: один плоский список без разделов (поиск и фильтр «Живые» — в закреплённой панели сверху) */
   function renderPacks() {
     var TP = window.TP, body = ui.tpBody;
     if (!TP || !body) return;
     body.textContent = "";
     var all = tpVisible(), q = (ui.tpQ || "").trim().toLowerCase(), cat = ui.tpCat || "all";
-    if (q) {
-      var found = all.filter(function (p) { return (p.name + " " + p.sub + " " + p.id).toLowerCase().indexOf(q) > -1; });
-      if (!found.length) body.appendChild(div("tp-empty", "Ничего не нашлось. Попробуйте «зима», «рубин», «Париж» или «Claude»."));
-      else body.appendChild(group("Найдено: " + found.length, [tpGrid(found)]));
-    } else {
-      if (cat === "live") {
-        var lv = all.filter(function (p) { return p.live; });
-        body.appendChild(group("Живой фон · " + lv.length, [tpGrid(lv)]));
-        refreshPacks(); return;
-      }
-      var rec = cat === "all" ? getRecent().map(function (id) { return all.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean).slice(0, 6) : [];
-      if (rec.length) {
-        var st = div("tp-strip"); rec.forEach(function (p, i) { st.appendChild(packCard(p, i)); });
-        body.appendChild(group("Недавние", [st]));
-      }
-      TP.cats.forEach(function (c) {
-        if (cat !== "all" && cat !== c.id) return;
-        var items = all.filter(function (p) { return p.cat === c.id; });
-        if (items.length) body.appendChild(group(c.name + " · " + items.length, [tpGrid(items)]));
-      });
-      var n = all.length - 1; /* «Классика» не считаем */
-      body.appendChild(div("ios-foot", n + " тем. У каждой своя палитра для дня и ночи; «Небо» меняется 7 раз за сутки, «Сезон» сам подбирает тему по дате."));
-    }
+    var items = all;
+    if (q) items = all.filter(function (p) { return (p.name + " " + p.sub + " " + p.id).toLowerCase().indexOf(q) > -1; });
+    else if (cat === "live") items = all.filter(function (p) { return p.live; });
+    else if (cat === "dark") items = all.filter(function (p) { return p.dark && p.dark.page && lumOf(p.dark.page) < .2 && (!p.light || lumOf(p.light.page) < .2); });
+    if (cat === "fav" && !q) items = all.filter(function (p) { return getFav().indexOf(p.id) > -1; });
+    else { var fvs = getFav(); items = items.slice().sort(function (a, b) { return (fvs.indexOf(b.id) > -1 ? 1 : 0) - (fvs.indexOf(a.id) > -1 ? 1 : 0); }); }
+    if (cat === "fav" && !q && !items.length) { body.appendChild(div("tp-empty", "Пока пусто. Нажмите ☆ на плитке темы, чтобы добавить её в избранное.")); refreshPacks(); return; }
+    if (!items.length) body.appendChild(div("tp-empty", "Ничего не нашлось. Попробуйте «зима», «рубин», «Париж» или «Claude»."));
+    else body.appendChild(tpGrid(items));
     refreshPacks();
   }
+  function lumOf(h) { try { h = String(h).replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&"); var r = parseInt(h.substr(0, 2), 16) / 255, g = parseInt(h.substr(2, 2), 16) / 255, b = parseInt(h.substr(4, 2), 16) / 255; return .2126 * r + .7152 * g + .0722 * b; } catch (e) { return .5; } }
   function buildChips() {
     var TP = window.TP, all = tpVisible(), wrap = ui.tpChips;
     wrap.textContent = "";
     var defs = [{ id: "all", name: "Все", n: all.length }];
     defs.push({ id: "live", name: "Живые", n: all.filter(function (p) { return p.live; }).length });
-    TP.cats.forEach(function (c) { var n = all.filter(function (p) { return p.cat === c.id; }).length; if (n) defs.push({ id: c.id, name: c.name, n: n }); });
+    defs.push({ id: "fav", name: "★ Избранные", n: getFav().filter(function (id) { return all.some(function (p) { return p.id === id; }); }).length });
+    /* без разделов по темам: только «Все» и «Живые» */
     if (!defs.some(function (d) { return d.id === ui.tpCat; })) ui.tpCat = "all";
     defs.forEach(function (d) {
       var b = document.createElement("button"); b.type = "button"; b.className = "tp-chip"; b.dataset.cat = d.id;
@@ -319,6 +329,10 @@
     };
     dnTxt(); wrap.appendChild(dn);
     syncChips();
+  }
+  function buildChipsCounts() {
+    if (!ui.tpChips) return;
+    var n = getFav().length, b = ui.tpChips.querySelector('.tp-chip[data-cat="fav"] small'); if (b) b.textContent = n;
   }
   function syncChips() {
     if (!ui.tpChips) return;
@@ -391,7 +405,9 @@
     ios.querySelectorAll(".tp-phrow").forEach(function (r) { r.classList.toggle("sel", r._ph === ov); });
     if (ui.phaseGrp) ui.phaseGrp.classList.toggle("hide", cur !== "sky");
   }
-  window.addEventListener("tp:change", function () { try { refreshPacks(); if (ui.theme) refresh(); } catch (e) {} });
+  var tpChT = 0;
+  /* перерисовка списка тем — не в тот же кадр, что смена темы (иначе лаг), и без повторов подряд */
+  window.addEventListener("tp:change", function () { clearTimeout(tpChT); tpChT = setTimeout(function () { try { refreshPacks(); if (ui.theme) refresh(); } catch (e) {} }, 500); });
 
   function build() {
     var old = box.querySelector(".ios");
@@ -420,7 +436,12 @@
     pTheme.appendChild(modeGrp);
     buildPacks(pTheme);
     /* порядок: «Сейчас» → День/Ночь/Авто → поиск → темы → анимация фона */
-    if (ui.tpBar && ui.tpBar.parentNode === pTheme) pTheme.insertBefore(modeGrp, ui.tpBar);
+    if (ui.tpBar && ui.tpBar.parentNode === pTheme) {
+      /* закреплённая панель сверху: День/Ночь/Авто + поиск + фильтры; темы прокручиваются под ней */
+      var pin = div("tp-pin");
+      pTheme.insertBefore(pin, ui.tpBar);
+      pin.appendChild(modeGrp); pin.appendChild(ui.tpBar);
+    }
     if (ui.animRow) { var ag = ui.animRow.closest(".ios-grp"); if (ag) pTheme.appendChild(ag); }
     /* экран «Биометрия» */
     var pBio = addPage("bio", "Вход по биометрии");

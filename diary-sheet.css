@@ -305,7 +305,7 @@ html body #schedView .lesson-card:not(.is-done){padding:8px 12px 8px 10px!import
 html body #schedView .lesson-card:not(.is-done) .lesson-time{padding-top:1px!important;display:grid;gap:0;align-content:start}
 html body #schedView .lesson-card:not(.is-done) .lesson-time .num{font-size:10px!important;height:16px!important;min-width:0!important;padding:0 6px!important;margin:0 0 3px!important}
 html body #schedView .lesson-card:not(.is-done) .lesson-time b{font-size:15px!important;line-height:1.1!important}
-html body #schedView .lesson-card:not(.is-done) .lesson-time i{font-size:11px!important;line-height:1.1!important;opacity:.8}
+html body #schedView .lesson-card:not(.is-done) .lesson-time i{font-size:11px!important;line-height:1.1!important;opacity:1!important}
 html body #schedView .lesson-card:not(.is-done) .subject{font-size:15px!important;line-height:1.2!important;margin:0!important;font-weight:650!important}
 html body #schedView .lesson-card:not(.is-done) .lesson-meta{display:flex!important;flex-wrap:wrap;gap:5px;margin:3px 0 0!important}
 html body #schedView .lesson-card:not(.is-done) .lesson-meta .badge,html body #schedView .lesson-card:not(.is-done) .lesson-meta .lesson-location{font-size:11px!important;line-height:1!important;padding:3px 7px!important;min-height:0!important;height:auto!important;border-radius:999px!important}
@@ -322,3 +322,8 @@ html body #schedView .sticky-bar .day-tab .day-num{font-size:16px!important;line
 html body #schedView .sticky-bar .day-tab .day-name{font-size:9px!important;line-height:1.1!important}
 html body #schedView .lesson-card:not(.is-done) .lesson-time b{font-size:14px!important}
 html body #schedView .lesson-card:not(.is-done) .details{display:inline!important}
+
+/* «Моя страница»: шапка и карточка с приветствием больше не склеиваются в одну плашку (был некрасивый стык со срезанным низом) */
+html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead:has(+ #jrCard:not(.hidden):not(.tabhide)){margin:0 0 8px!important;padding:2px 6px 4px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead + #jrCard:not(.hidden):not(.tabhide){margin-top:0!important;border-top:1px solid var(--line)!important;border-radius:22px!important;box-shadow:var(--shadow, 0 8px 24px rgba(0,0,0,.06))!important}
+html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead + #jrCard:not(.hidden):not(.tabhide) .jr-hero{border-top:0!important;padding-top:10px!important}
