@@ -58,6 +58,10 @@
     document.querySelectorAll("#sheet .inst").forEach(function (t) { t.style.setProperty("display", "none", "important"); });
     var sv = $("svcBtn"); if (sv) sv.style.setProperty("display", "none", "important");
   }
+  /* компактная шапка дневника: класс на <html>, по умолчанию включена (set:dvc = "0" — выключена) */
+  function dvcOn() { try { return localStorage.getItem("set:dvc") !== "0"; } catch (e) { return true; } }
+  function dvcApply() { document.documentElement.classList.toggle("dv-compact", dvcOn()); }
+  dvcApply();
   hideMenuTiles();
   (function () { var m = $("modeSwitch"); if (m) m.style.setProperty("display", "none", "important"); })();
 
@@ -178,6 +182,7 @@
     var vb = $("sgVib"), vOn = true;
     if (vb) { var off = vb.querySelector('button[data-v="0"]'); vOn = !(off && off.getAttribute("aria-pressed") === "true"); }
     if (ui.vib) ui.vib._sw.classList.toggle("on", vOn);
+    if (ui.dvc) ui.dvc._sw.classList.toggle("on", dvcOn());
     var bio = $("stBio"), bOn = !!bio && bio.getAttribute("aria-pressed") === "true";
     if (ui.bioRow) ui.bioRow._v.textContent = bOn ? "Вкл" : "Выкл";
     if (ui.bioSw) { ui.bioSw._sw.classList.toggle("on", bOn); ui.bioSw.classList.toggle("dis", !!(bio && bio.disabled)); }
@@ -476,8 +481,12 @@
       var isOn = !(off && off.getAttribute("aria-pressed") === "true");
       (isOn ? off : on).click(); refresh();
     } });
+    ui.dvc = row({ icon: "📅", color: "orange", title: "Компактная шапка дневника", sw: true, onclick: function () {
+      try { localStorage.setItem("set:dvc", dvcOn() ? "0" : "1"); } catch (e) {}
+      dvcApply(); refresh();
+    } });
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
-    root.appendChild(group("", [ui.theme, ui.vib, ui.bioRow]));
+    root.appendChild(group("", [ui.theme, ui.vib, ui.dvc, ui.bioRow]));
 
     /* режим приложения: Лайт / Средний / Полный (modes.js) */
     if (window.MODE) {

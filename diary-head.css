@@ -1,0 +1,22 @@
+/* Компактная шапка дневника (включается в настройках: «Компактная шапка дневника», класс html.dv-compact).
+   Всё остаётся, но в 3 тонких строки вместо большого блока:
+   1) Дневник · группа · % ...... Сегодня   2) Месяц ...... даты   3) день · пары · время ...... Осталось N пар   4) дни недели */
+@layer rnd{
+html.dv-compact body #schedView .sticky-bar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:8px!important;row-gap:2px!important;margin:4px 8px 6px!important;padding:6px 10px 8px!important}
+html.dv-compact body #schedView .sticky-bar :is(.week-head,.week-title,.week-meta){display:contents!important}
+/* строка 1 */
+html.dv-compact body #schedView#schedView .sticky-bar>.dv-head{grid-column:1!important;grid-row:1!important;margin:0!important;padding:0 2px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;background-image:none!important;min-width:0!important}
+html.dv-compact body #schedView .sticky-bar .week-actions{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center!important;gap:6px!important;margin:0!important;justify-self:end!important}
+html.dv-compact body #schedView .sticky-bar .week-rel:empty{display:none!important}
+html.dv-compact body #schedView .sticky-bar .week-rel{font-size:10.5px!important;line-height:1!important;white-space:nowrap}
+html.dv-compact body #schedView .sticky-bar .today-button{height:26px!important;min-height:0!important;padding:0 10px!important;font-size:12px!important;line-height:1!important;white-space:nowrap}
+/* строка 2 */
+html.dv-compact body #schedView .sticky-bar .week-month{grid-column:1!important;grid-row:2!important;font-size:17px!important;line-height:1.15!important;margin:2px 0 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html.dv-compact body #schedView .sticky-bar .week-range{grid-column:2!important;grid-row:2!important;justify-self:end!important;font-size:11.5px!important;line-height:1.15!important;margin:0!important;white-space:nowrap;text-align:right}
+/* строка 3 */
+html.dv-compact body #schedView .sticky-bar .day-glance{grid-column:1!important;grid-row:3!important;font-size:11.5px!important;line-height:1.2!important;margin:0!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:static!important}
+html.dv-compact body #schedView .sticky-bar #pairsLeft{grid-column:2!important;grid-row:3!important;justify-self:end!important;margin:0!important;font-size:11px!important;line-height:1!important;padding:4px 9px!important;white-space:nowrap;height:auto!important;min-height:0!important}
+html.dv-compact body #schedView .sticky-bar #pairsLeft[hidden]{display:none!important}
+/* строка 4 */
+html.dv-compact body #schedView .sticky-bar .day-nav{grid-column:1/-1!important;grid-row:4!important;margin:4px 0 0!important}
+}
