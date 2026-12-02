@@ -11,6 +11,12 @@
   var cv = null, ctx = null, W = 0, H = 0, dpr = 1, sc = 1, parts = [], cfg = null, cols = null, raf = 0, last = 0, key = "";
   var fps = 60, iv = 16.7, due = 0, drops = [], shoot = null, bulbs = [], ox = 0, oy = 0, oxT = 0, spr = {};
   var statN = 0, statT = 0, statFps = 0;
+  /* Автоснижение качества: если тема тянется хуже ~80% от целевых кадров (две секунды подряд), уровень растёт:
+     1 — не больше 60 FPS, 2 — разрешение 1x и вдвое меньше частиц, 3 — живой фон выключен (остаётся статичный).
+     Уровень помнится для каждой темы отдельно, так что тяжёлая тема не тормозит и после перезапуска. */
+  var QKEY = "tp:lq", lvl = 0, slowN = 0, calmN = 0;
+  function qGet(id) { try { var m = JSON.parse(localStorage.getItem(QKEY) || "{}"); return m[id] | 0; } catch (e) { return 0; } }
+  function qSet(id, v) { try { var m = JSON.parse(localStorage.getItem(QKEY) || "{}"); if (v) m[id] = v; else delete m[id]; localStorage.setItem(QKEY, JSON.stringify(m)); } catch (e) {} }
   var rm = null; try { rm = matchMedia("(prefers-reduced-motion: reduce)"); } catch (e) {}
   var TAU = 6.283185307;
 
@@ -21,6 +27,7 @@
     if (rm && rm.matches) return false;
     var c = root.classList;
     if (c.contains("eco") || c.contains("perf-low")) return false;
+    if (lvl >= 3) return false;                                    /* тема слишком тяжёлая для устройства */
     return !!themeCfg();
   }
   function R(a, b) { return a + Math.random() * (b - a); }
@@ -62,9 +69,9 @@
     cfg = themeCfg(); if (!cfg) return;
     var dark = root.getAttribute("data-theme") === "dark";
     cols = cfg.c[dark ? 0 : 1];
-    fps = fpsCap() || 60; iv = 1000 / fps;
+    fps = fpsCap() || 60; if (lvl >= 1) fps = Math.min(fps, 60); iv = 1000 / fps;
     sc = Math.max(.7, Math.min(1.5, H / 800));
-    var n = Math.round(cfg.n * Math.min(1.4, Math.max(.6, W * H / 400000)));
+    var n = Math.round(cfg.n * Math.min(1.4, Math.max(.6, W * H / 400000)) * (lvl >= 2 ? .5 : 1));
     parts = []; drops = []; shoot = null; bulbs = [];
     if (cfg.k !== "wave" && cfg.k !== "grid" && cfg.k !== "matrix") for (var i = 0; i < n; i++) parts.push(mk(true));
     if (cfg.k === "matrix") {
@@ -86,7 +93,7 @@
   function size() {
     if (!cv) return;
     var cap = fpsCap() >= 120 ? 2 : 1.5;
-    dpr = Math.min(cap, window.devicePixelRatio || 1);
+    dpr = lvl >= 2 ? 1 : Math.min(cap, window.devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (cfg) setup();
@@ -273,14 +280,24 @@
     raf = 0;
     if (!allowed() || document.hidden) { stop(); return; }
     raf = requestAnimationFrame(frame);
+    var iv2 = root.classList.contains("st-lock") ? Math.max(iv, 33.3) : iv;   /* пока открыты настройки — не больше 30 FPS */
     if (t < due - 1.5) return;                        /* ограничение 60 / 120 FPS (без накопления ошибки) */
-    due = Math.max(due + iv, t + iv * .5);
+    due = Math.max(due + iv2, t + iv2 * .5);
     var dt = last ? Math.min(50, t - last) : iv; last = t;
     if (underSplash()) return;
     if (root.getAttribute("data-tp") + "|" + root.getAttribute("data-theme") !== key) setup();
     draw(t, dt);
     statN++;
-    if (t - statT >= 1000) { statFps = Math.round(statN * 1000 / (t - statT)); statN = 0; statT = t; }
+    if (t - statT >= 1000) {
+      statFps = Math.round(statN * 1000 / (t - statT)); statN = 0; statT = t;
+      var tgt = 1000 / iv2;
+      if (statFps < tgt * .8 && !root.classList.contains("tp-sw")) { slowN++; calmN = 0; } else { slowN = 0; calmN++; }
+      if (slowN >= 2 && lvl < 3) {
+        lvl++; slowN = 0; var id = root.getAttribute("data-tp"); qSet(id, lvl);
+        if (lvl >= 3) { stop(); return; }
+        cfg = null; size(); setup();
+      }
+    }
   }
   function stop() {
     if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; due = 0;
@@ -288,7 +305,10 @@
     if (cv) cv.style.display = "none";
     statFps = 0;
   }
+  var lvlId = null;
   function check() {
+    var id = root.getAttribute("data-tp");
+    if (id !== lvlId) { lvlId = id; lvl = qGet(id); slowN = 0; if (cv) size(); }   /* уровень качества — у каждой темы свой */
     if (!allowed() || document.hidden) { stop(); return; }
     if (!ensure()) return;
     cv.style.display = "";
@@ -304,5 +324,5 @@
   window.addEventListener("load", function () { setTimeout(check, 300); });
 
   /* для проверки: целевая и фактическая частота кадров */
-  window.TPLive = { target: function () { return raf ? fps : 0; }, fps: function () { return statFps; }, kind: function () { return cfg ? cfg.k : ""; } };
+  window.TPLive = { level: function () { return lvl; }, reset: function () { qSet(root.getAttribute("data-tp"), 0); lvl = 0; check(); }, target: function () { return raf ? fps : 0; }, fps: function () { return statFps; }, kind: function () { return cfg ? cfg.k : ""; } };
 })();
