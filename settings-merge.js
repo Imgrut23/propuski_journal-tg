@@ -59,23 +59,39 @@
     var sv = $("svcBtn"); if (sv) sv.style.setProperty("display", "none", "important");
   }
   hideMenuTiles();
+  (function () { var m = $("modeSwitch"); if (m) m.style.setProperty("display", "none", "important"); })();
 
-  /* одна кнопка «Материалы» в меню: внутри выбор — Лекции / Практикумы / Кодексы */
-  function materials() {
-    /* «Средний»: доступны только лекции, выбор не нужен */
-    if (window.MODE && !MODE.allows("codes")) { var lt = $("libTile"); lt && lt.click(); return; }
-    try { window.cpPick(); } catch (e) { return; }
-    var el = $("cpPick"), box = el && el.querySelector(".cp-box");
-    if (!box || box.querySelector('[data-k="lib"]')) return;
-    var b = document.createElement("button");
-    b.type = "button"; b.dataset.k = "lib";
-    b.innerHTML = "<span>📚</span>Лекции";
-    b.addEventListener("click", function (e) {
-      e.stopPropagation();
-      el.classList.remove("show");
-      var l = $("libTile"); l && l.click();
+  /* одна кнопка «Материалы» в меню: нажал — прямо под плитками раскрывается список Лекции / Практикумы / Кодексы (без отдельного окна) */
+  function closeMenu() { var sc = $("sheetScrim"); sc && sc.click(); }
+  function matItems() {
+    var all = [
+      { k: "lib", ico: "📚", t: "Лекции", f: function () { var l = $("libTile"); l && l.click(); } },
+      { k: "prac", ico: "📝", t: "Практикумы", f: function () { closeMenu(); setTimeout(function () { try { window.openPrac(); } catch (e) {} }, 60); } },
+      { k: "codes", ico: "⚖️", t: "Кодексы", f: function () { closeMenu(); setTimeout(function () { try { window.openCodes(); } catch (e) {} }, 60); } }
+    ];
+    return all.filter(function (x) { return !window.MODE || x.k === "lib" || MODE.allows(x.k); });
+  }
+  function matPanel() {
+    var sh = $("sheet"), p = $("matInline");
+    if (p || !sh) return p;
+    p = document.createElement("div"); p.id = "matInline"; p.className = "mat-inline"; p.setAttribute("role", "group"); p.setAttribute("aria-label", "Материалы");
+    matItems().forEach(function (it) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.k = it.k;
+      b.innerHTML = "<span>" + it.ico + "</span><b>" + it.t + "</b><i>›</i>";
+      b.addEventListener("click", function (e) { e.stopPropagation(); it.f(); });
+      p.appendChild(b);
     });
-    box.insertBefore(b, box.firstChild);
+    var g = sh.querySelector(".sheet-grid");
+    g && g.parentNode.insertBefore(p, g.nextSibling);
+    return p;
+  }
+  function materials() {
+    /* только лекции доступны — выбор не нужен */
+    if (matItems().length < 2) { var lt = $("libTile"); lt && lt.click(); return; }
+    var p = matPanel(); if (!p) return;
+    var open = !p.classList.contains("open");
+    p.classList.toggle("open", open);
+    var t = $("codesTile"); t && (t.setAttribute("aria-expanded", open ? "true" : "false"), t.classList.toggle("on", open));
   }
   function setupMaterials() {
     var t = $("codesTile");

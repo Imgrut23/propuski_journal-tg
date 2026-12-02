@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <script src="modes.js?v=2"></script><link rel="stylesheet" href="modes.css?v=2">
-<style>@layer rnd,tp;</style><link rel="stylesheet" href="themes/base.css?v=3"><link rel="stylesheet" href="themes/ui.css?v=12">
+<style>@layer rnd,tp;</style><link rel="stylesheet" href="themes/base.css?v=3"><link rel="stylesheet" href="themes/ui.css?v=13"><link rel="stylesheet" href="themes/shape.css?v=2">
 <link rel="stylesheet" href="styles.css?v=3.2">
 <link rel="stylesheet" href="splash.css?v=1"><link rel="stylesheet" href="splash-min.css?v=1">
 <link rel="stylesheet" href="mini.css?v=6"><link rel="stylesheet" href="flat.css?v=20">
-<link rel="stylesheet" href="diary-sheet.css?v=15"><link rel="stylesheet" href="lib.css?v=21">
-<link rel="stylesheet" href="settings-merge.css?v=7"><link rel="stylesheet" href="round.css?v=2">
+<link rel="stylesheet" href="diary-sheet.css?v=16"><link rel="stylesheet" href="lib.css?v=21">
+<link rel="stylesheet" href="settings-merge.css?v=8"><link rel="stylesheet" href="round.css?v=2"><link rel="stylesheet" href="diary-compact.css?v=1"><link rel="stylesheet" href="menu-fix.css?v=1">
 <script id="iosInstJs">
 // ── iosInstJs ──
 (function() {
@@ -694,7 +694,7 @@
 
 
 
-</head>
+<style id="noModeSwitchCss">#modeSwitch,html body #modeSwitch,html body #sheet #modeSwitch{display:none!important}</style></head>
 <body>
 
 
@@ -1647,7 +1647,7 @@ async function start(t, e) {
       db.log[s].t < n && (delete db.log[s], net("/log/" + s, null));
     });
   }
-  norm(t) === norm(SUPER_ADMIN) && lsGet("absence:mode") === "user" && (isHead = false), $("date").value = workDate(), lastWork = workDate(), show(), sessClaim(t);
+  lsSet("absence:mode", "head"), $("date").value = workDate(), lastWork = workDate(), show(), sessClaim(t);
 }
 async function startGuest() {
   setSched(false, true), me = "\u0413\u043E\u0441\u0442\u044C", isGuest = true, isHead = false, isTempHead = false, dirty = false, await pull(), db.cfg && db.cfg.randAlert && (lastRandTime = db.cfg.randAlert.t), tab = null, $("date").value = workDate(), lastWork = workDate(), document.documentElement.classList.add("guest"), show();
@@ -2535,7 +2535,7 @@ function renderNav(t) {
   a.className = "ripple", a.style.cssText = `width:${s}px;height:${s}px;left:${t.clientX - n.left - s / 2}px;top:${t.clientY - n.top - s / 2}px`, e.appendChild(a), setTimeout(() => a.remove(), 650);
 }, true), $("modeSwitch").addEventListener("click", (t) => {
   const e = t.target.closest("button[data-m]");
-  if (!e || !me || norm(me) !== norm(SUPER_ADMIN)) return;
+  return; /* переключатель «Староста / Учащийся» убран: у старосты всегда вид старосты */
   const n = e.dataset.m === "head";
   n !== isHead && (lsSet("absence:mode", n ? "head" : "user"), isHead = n, isTempHead = false, tab = null, setSched(false, true), scrollTo(0, 0), show());
 }), (function() {
@@ -8261,7 +8261,7 @@ new MutationObserver(tc).observe(r,{attributes:true,attributeFilter:["data-theme
 </script>
 <script src="mini.js?v=9"></script>
 <script src="diary-sheet.js?v=10"></script><script src="pptx-view.js?v=7"></script><script src="pdf-view.js?v=2"></script><script src="lib.js?v=23"></script>
-<script src="settings-merge.js?v=18"></script>
+<script src="settings-merge.js?v=19"></script>
 <script id="cpPickJs">
 // ── cpPickJs ──
 (function() {
@@ -8559,9 +8559,9 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead{margin:0 0 8px!important;padding:2px 6px 4px!important}
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead h1{font-size:20px!important;line-height:1.15!important;margin:0!important;font-style:normal!important;letter-spacing:-.02em;font-weight:800!important}
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead p{margin:2px 0 0!important;font-size:12px!important;line-height:1.2!important;color:var(--mute)!important}
-html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead:has(+ #jrCard:not(.hidden):not(.tabhide)){margin:0!important;padding:12px 16px 0!important;background:var(--card)!important;border:1px solid var(--line)!important;border-bottom:0!important;border-radius:22px 22px 0 0!important}
-html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead + #jrCard:not(.hidden):not(.tabhide){margin-top:0!important;border-top:0!important;border-radius:0 0 22px 22px!important;box-shadow:none!important;padding-top:0!important}
-html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead + #jrCard:not(.hidden):not(.tabhide) .jr-hero{border-top:0!important;padding-top:8px!important}
+html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead:has(+ #jrCard:not(.hidden):not(.tabhide)){margin:0 0 8px!important;padding:2px 6px 4px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead + #jrCard:not(.hidden):not(.tabhide){margin-top:0!important;border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.06))!important;padding-top:0!important}
+html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #user-view #uHead + #jrCard:not(.hidden):not(.tabhide) .jr-hero{border-top:0!important;padding-top:10px!important}
 
 /* ===== 4. Отметка пропуска ===== */
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) body #mark-card{padding:14px!important}

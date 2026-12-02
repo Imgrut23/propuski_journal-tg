@@ -121,3 +121,6 @@ html.st-lock,body.st-lock{overflow:hidden!important;overscroll-behavior:none}
   #stSheet .ios-title{font-size:16px;letter-spacing:-.02em}
   #stSheet .ios-nav button{font-size:15px}
 }
+
+/* шапка настроек («Настройки / Готово / Назад») едет вместе с содержимым, а не липнет сверху */
+html body #stSheet .ios-nav{position:static!important;top:auto!important;z-index:auto!important;background:transparent!important;border-bottom:0!important;backdrop-filter:none!important;border-radius:0!important;box-shadow:none!important}
