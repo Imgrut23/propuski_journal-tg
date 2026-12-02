@@ -18,6 +18,7 @@
   var PH_ORDER = ["dawn", "morning", "day", "golden", "dusk", "night", "deep"];
   THEMES.forEach(function (t) { MAP[t.id] = t; });
   MAP.sky = SKY;
+  var FXCAT = { season: "sparkle", nature: "rise", neon: "glow", calm: "rise", brand: "shimmer", gem: "shimmer", food: "bounce", place: "rise", mood: "glow" };
   var SEASON = { id: "season", name: "Сезон", ico: "🗓", sub: "меняется сама по датам", cat: "auto", auto: true };
   var CLASSIC = { id: "", name: "Классика", ico: "🎛", sub: "как раньше", cat: "auto", sw: ["#ffffff", "#175bc4", "#171717", "#3280ff"] };
   MAP.season = SEASON;
@@ -137,7 +138,7 @@
 
   function clear(prev, h) {
     if (root.hasAttribute("data-tp")) {
-      root.removeAttribute("data-tp"); root.removeAttribute("data-tph");
+      root.removeAttribute("data-tp"); root.removeAttribute("data-tph"); root.removeAttribute("data-tpfx");
       root.style.removeProperty("--tp-x"); root.style.removeProperty("--tp-y");
       window.__per = null; /* пусть базовая логика заново проставит свои классы */
       try { return prev ? prev(h) : root.getAttribute("data-theme"); } catch (e) {}
@@ -167,6 +168,9 @@
       if (manual() && ((manual() === "dark") !== (hf >= 20 || hf < 6))) hf = theme === "dark" ? 23 : 13;
     }
     if (root.getAttribute("data-tp") !== id) root.setAttribute("data-tp", id);
+    /* анимация интерфейса темы: fx из реестра или по разделу */
+    var fxT = MAP[id], fxV = id === "sky" ? "glow" : (fxT && fxT.fx) || FXCAT[(fxT && fxT.cat) || ""] || "rise";
+    if (root.getAttribute("data-tpfx") !== fxV) root.setAttribute("data-tpfx", fxV);
     if (phase) { if (root.getAttribute("data-tph") !== phase) root.setAttribute("data-tph", phase); }
     else if (root.hasAttribute("data-tph")) root.removeAttribute("data-tph");
     if (root.getAttribute("data-theme") !== theme) root.setAttribute("data-theme", theme);
@@ -200,7 +204,7 @@
   }
 
   /* анимированная смена темы: круг расходится от места нажатия */
-  function animated(change, ev) {
+  function animated(change, ev, col, acc) {
     var reduce = false;
     try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     /* на телефонах, в Telegram и в экономном режиме полноэкранный переход лагает: меняем сразу */
@@ -210,23 +214,58 @@
       fast = !!tg || matchMedia("(pointer: coarse)").matches || root.classList.contains("perf-low") || root.classList.contains("eco") || root.classList.contains("lite");
     } catch (e) {}
     if (reduce) { change(); return; }
-    /* телефон / Telegram: лёгкая анимация — старый фон кругом «схлопывается» к месту нажатия (один слой, без снимка экрана) */
+    /* телефон / Telegram: круг НОВОГО цвета расходится от места нажатия (только transform — на видеокарте), под ним тема
+       меняется незаметно, затем круг растворяется. Во время перехода CSS-transition отключены — лагов нет. */
     if (fast) {
+      var fin = false, ov = null, ring = null;
+      var cleanup = function () { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); root.classList.remove("tp-sw"); };
+      var applyOnce = function () { if (fin) return; fin = true; try { change(); } catch (er) {} };
+      /* слабые устройства / экономный режим: простое растворение старого вида (самое дешёвое) */
+      var cheap = false;
+      try {
+        var cl = root.classList;
+        cheap = cl.contains("perf-low") || cl.contains("eco") || cl.contains("lite") ||
+          (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+      } catch (er) {}
+      if (cheap) {
+        try {
+          var ov2 = document.createElement("div"), bg2 = getComputedStyle(document.body).backgroundColor;
+          if (!bg2 || bg2 === "rgba(0, 0, 0, 0)") bg2 = getComputedStyle(root).backgroundColor;
+          ov2.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:" + bg2 + ";will-change:opacity;transform:translateZ(0)";
+          root.classList.add("tp-sw"); document.body.appendChild(ov2);
+          var d2 = function () { if (ov2.parentNode) ov2.parentNode.removeChild(ov2); root.classList.remove("tp-sw"); };
+          requestAnimationFrame(function () {
+            applyOnce();
+            if (ov2.animate) { var a2 = ov2.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: "ease-out", fill: "forwards" }); a2.onfinish = a2.oncancel = d2; setTimeout(d2, 900); } else setTimeout(d2, 60);
+          });
+        } catch (er2) { applyOnce(); root.classList.remove("tp-sw"); }
+        return;
+      }
       try {
         var W0 = innerWidth, H0 = innerHeight;
         var x0 = ev && ev.clientX != null ? ev.clientX : W0 / 2, y0 = ev && ev.clientY != null ? ev.clientY : H0 / 2;
-        var r0 = Math.hypot(Math.max(x0, W0 - x0), Math.max(y0, H0 - y0));
-        var ov = document.createElement("div");
-        var bgc = getComputedStyle(document.body).backgroundColor;
-        if (!bgc || bgc === "rgba(0, 0, 0, 0)") bgc = getComputedStyle(root).backgroundColor;
-        ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:" + bgc + ";will-change:clip-path,opacity";
+        var r0 = Math.ceil(Math.hypot(Math.max(x0, W0 - x0), Math.max(y0, H0 - y0)));
+        var c0 = col || getComputedStyle(root).backgroundColor, ac0 = acc || c0;
+        ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;left:0;top:0;width:" + W0 + "px;height:" + H0 + "px;z-index:2147483000;pointer-events:none;overflow:hidden;contain:strict";
+        ring = document.createElement("div");
+        ring.style.cssText = "position:absolute;left:" + (x0 - r0) + "px;top:" + (y0 - r0) + "px;width:" + (2 * r0) + "px;height:" + (2 * r0) + "px;border-radius:50%;background:" + c0 +
+          ";box-shadow:0 0 0 3px " + ac0 + ";will-change:transform;transform:scale(0);transform-origin:50% 50%";
+        ov.appendChild(ring);
+        root.classList.add("tp-sw");
         document.body.appendChild(ov);
-        change();
-        if (ov.animate) {
-          var an = ov.animate([{ clipPath: "circle(" + r0 + "px at " + x0 + "px " + y0 + "px)", opacity: 1 }, { clipPath: "circle(0px at " + x0 + "px " + y0 + "px)", opacity: .85 }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" });
-          an.onfinish = an.oncancel = function () { if (ov.parentNode) ov.parentNode.removeChild(ov); };
-        } else { setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 50); }
-      } catch (er) { change(); }
+        if (!ring.animate) { applyOnce(); setTimeout(cleanup, 60); return; }
+        var grow = ring.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], { duration: 340, easing: "cubic-bezier(.45,.05,.25,1)", fill: "forwards" });
+        grow.onfinish = function () {
+          applyOnce();
+          requestAnimationFrame(function () {
+            var out = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" });
+            out.onfinish = out.oncancel = cleanup;
+          });
+        };
+        grow.oncancel = function () { applyOnce(); cleanup(); };
+        setTimeout(function () { applyOnce(); }, 900); setTimeout(cleanup, 1500);
+      } catch (er) { applyOnce(); cleanup(); }
       return;
     }
     if (document.startViewTransition) {
@@ -260,7 +299,8 @@
     phase: curPhaseOv,
     set: function (id, ev) {
       if ((id || "") === curPack()) return;
-      animated(function () { ls(KP, MAP[id] && id ? id : null); if (id !== "sky") ls(KH, null); reapply(); }, ev);
+      var nt = MAP[id], md = root.getAttribute("data-theme") === "dark" ? "dark" : "light", np = nt && id !== "sky" && nt[md] ? nt[md] : (id === "sky" ? SKY.phases.day.p : null);
+      animated(function () { ls(KP, MAP[id] && id ? id : null); if (id !== "sky") ls(KH, null); reapply(); }, ev, np ? np.page : "", np ? np.acc : "");
     },
     /* случайная тема (не текущая, без «Сезона» и «Неба») */
     random: function (ev) {
