@@ -17,6 +17,7 @@
   var MAP = {}, THEMES = REG.themes, SKY = REG.sky, PH = SKY.phases;
   var PH_ORDER = ["dawn", "morning", "day", "golden", "dusk", "night", "deep"];
   THEMES.forEach(function (t) { MAP[t.id] = t; });
+  var ALIAS = REG.alias || {}; /* объединённые темы: старый id -> новый */
   MAP.sky = SKY;
   var FXCAT = { season: "sparkle", nature: "rise", neon: "glow", calm: "rise", brand: "shimmer", gem: "shimmer", food: "bounce", place: "rise", mood: "glow" };
   var SEASON = { id: "season", name: "Сезон", ico: "🗓", sub: "меняется сама по датам", cat: "auto", auto: true };
@@ -103,87 +104,9 @@
     } catch (e) {}
     return null;
   }
-  /* объединённые темы: старый id -> id темы, в которую он влит (чтобы сохранённый выбор не сбросился) */
-  var MERGED = {
-    alps: "winter",
-    amber: "gold",
-    arctic: "ocean",
-    bali: "spring",
-    berry: "sakura",
-    blizzard: "winter",
-    blueberry: "amethyst",
-    bubblegum: "neon",
-    candy: "neon",
-    caramel: "coffee",
-    carnival: "neon",
-    cherry: "ruby",
-    chocolate: "coffee",
-    cobalt: "sapphire",
-    comet: "cosmos",
-    copper: "desert",
-    cozy: "coffee",
-    dopamine: "neon",
-    dusk2: "cosmos",
-    egypt: "desert",
-    firefly2: "forest",
-    fireplace: "autumn",
-    focus: "ocean",
-    fog: "graphite",
-    glacier: "winter",
-    gruvbox: "autumn",
-    gta6: "synthwave",
-    ink: "midnight",
-    jade: "emerald",
-    kyoto: "sakura",
-    lagoon: "ocean",
-    lava: "volcano",
-    lemon: "summer",
-    london: "graphite",
-    mango: "gold",
-    matcha: "forest",
-    meadow: "spring",
-    mint: "emerald",
-    mirage: "desert",
-    moscow: "nord",
-    moss: "forest",
-    newyork: "graphite",
-    noir: "gold",
-    obsidian: "amethyst",
-    oled: "graphite",
-    onyx: "graphite",
-    orchid: "amethyst",
-    paper: "coffee",
-    paris: "rose",
-    peachmint: "peach",
-    pearl: "peach",
-    pistachio: "forest",
-    quartz: "ruby",
-    rainy: "nord",
-    retro80: "synthwave",
-    sage: "forest",
-    santorini: "sapphire",
-    savanna: "desert",
-    silver: "graphite",
-    solarized: "nord",
-    sparkler: "newyear",
-    steamy: "coffee",
-    storm: "midnight",
-    sunbeam: "summer",
-    sunrise: "peach",
-    sunset: "peach",
-    terminal: "matrix",
-    tokyo: "neon",
-    topaz: "gold",
-    tropic: "spring",
-    turquoise: "ocean",
-    twilight: "cosmos",
-    vapor: "synthwave",
-    venice: "ocean",
-    watermelon: "ruby"
-  };
   function curPack() {
     var v = ls(KP), M = window.MODE;
-    if (v && MERGED[v] && !MAP[v]) { v = MERGED[v]; ls(KP, v); }
+    if (v && ALIAS[v]) { v = ALIAS[v]; ls(KP, v); } /* перенос выбора на объединённую тему */
     if (M && (!M.allows("themes") || (v === "sky" && !M.allows("sky")))) return ""; /* режим «Лайт» / «Средний» */
     return v && MAP[v] ? v : "";
   }
