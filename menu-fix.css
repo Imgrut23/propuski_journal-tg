@@ -3,8 +3,9 @@
 html body #sheet.sheet{border-radius:28px!important;overflow:hidden!important}
 html body #sheet.sheet .sheet-head{border-radius:28px 28px 0 0!important}
 html body #sheet #modeSwitch,html body #modeSwitch{display:none!important}
-html body #sheet .mat-inline{display:grid!important;grid-template-rows:0fr;gap:0;margin:0!important;padding:0!important;overflow:hidden;max-height:0;opacity:0;transition:max-height .28s ease,opacity .2s ease,margin .28s ease}
-html body #sheet .mat-inline.open{max-height:220px;opacity:1;margin:10px 0 2px!important}
+html body #sheet .mat-inline{display:none!important;margin:10px 0 2px!important;padding:0!important}
+html body #sheet .mat-inline.open{display:grid!important;animation:matIn .14s cubic-bezier(.2,.8,.2,1)}
+@keyframes matIn{from{opacity:0;transform:translate3d(0,-6px,0)}to{opacity:1;transform:none}}
 html body #sheet .mat-inline button{display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;height:46px!important;min-height:46px!important;padding:0 14px!important;margin:0 0 6px!important;border:0!important;border-radius:16px!important;background:var(--soft,#eef2f8)!important;color:var(--ink,#111)!important;font-size:15px!important;font-weight:600!important;text-align:left}
 html body #sheet .mat-inline button span{font-size:20px;line-height:1}
 html body #sheet .mat-inline button b{flex:1 1 auto;font-weight:600}

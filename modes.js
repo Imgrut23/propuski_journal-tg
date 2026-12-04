@@ -9,9 +9,9 @@
   var KEY = "set:mode", ORDER = ["lite", "mid", "full"], root = document.documentElement, mode = "full";
   try { var v = localStorage.getItem(KEY); if (ORDER.indexOf(v) > -1) mode = v; } catch (e) {}
   var INFO = {
-    lite: { name: "Лайт", short: "Лайт", ico: "🍃", sub: "Журнал и дневник, классическая тема, без анимаций" },
-    mid: { name: "Средний", short: "Средний", ico: "⚖️", sub: "+ темы с живым фоном 60 FPS и «Лекции»" },
-    full: { name: "Полный", short: "Полный", ico: "🚀", sub: "+ живой фон 120 FPS, «Небо», «Практикумы» и «Кодексы»" }
+    lite: { name: "Лайт", short: "Лайт", ico: "🍃", sub: "Журнал и дневник, плоский вид, всё мгновенно, без анимаций" },
+    mid: { name: "Средний", short: "Средний", ico: "⚖️", sub: "+ плавные переходы, темы с живым фоном 60 FPS и «Лекции»" },
+    full: { name: "Полный", short: "Полный", ico: "🚀", sub: "+ стеклянная панель, пружинные анимации, фон 120 FPS, «Небо», «Практикумы» и «Кодексы»" }
   };
   var ALLOW = { lite: [], mid: ["themes", "lib", "live"], full: ["themes", "sky", "lib", "prac", "codes", "live"] };
   var FPS = { lite: 0, mid: 60, full: 120 }; /* частота кадров анимации тем */

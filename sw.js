@@ -1,6 +1,6 @@
 // Network-first: сайт всегда берётся свежим, кэш нужен только для офлайна.
-const CACHE = "journal-v121";
-const SHELL = ["./", "./index.html", "./mini.css", "./flat.css", "./themes/base.css", "./themes/ui.css", "./themes/shape.css", "./splash.css", "./splash-min.css", "./splash-fx.css", "./splash-fx.js", "./themes/registry.js", "./themes/engine.js", "./modes.js", "./themes/live.js", "./modes.css", "./round.css", "./diary-compact.css", "./menu-fix.css", "./diary-head.css", "./pairs-left.js", "./diary.js", "./scroll-guard.js", "./mini.js", "./diary-sheet.css", "./diary-sheet.js", "./lib.css", "./lib.js", "./mat-link.js", "./pptx-view.js", "./pdf-view.js", "./pdf.min.js", "./pdf.worker.min.js", "./settings-merge.css", "./settings-merge.js", "./widget.html", "./sched.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "journal-v123";
+const SHELL = ["./", "./index.html", "./smooth.css", "./smooth.js", "./mini.css", "./flat.css", "./themes/base.css", "./themes/ui.css", "./themes/shape.css", "./splash.css", "./splash-min.css", "./splash-fx.css", "./splash-fx.js", "./themes/registry.js", "./themes/engine.js", "./modes.js", "./themes/live.js", "./modes.css", "./round.css", "./diary-compact.css", "./menu-fix.css", "./diary-head.css", "./pairs-left.js", "./diary.js", "./scroll-guard.js", "./mini.js", "./diary-sheet.css", "./diary-sheet.js", "./lib.css", "./lib.js", "./mat-link.js", "./pptx-view.js", "./pdf-view.js", "./pdf.min.js", "./pdf.worker.min.js", "./settings-merge.css", "./settings-merge.js", "./widget.html", "./sched.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(

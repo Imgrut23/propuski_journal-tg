@@ -144,20 +144,78 @@
       return '<button type="button" data-a="sort" data-k="' + s[0] + '" class="' + (on ? "on" : "") + '" aria-pressed="' + on + '">' + s[1] + ar + "</button>";
     }).join("") + "</div>";
   }
+  /* Список показывается сразу из памяти/сохранённой копии, а с Диском сверяется в фоне — переходы без ожидания сети */
+  var mem = {}, inflight = {}, seq = 0, FRESH = 60000;
+  function sig(a) { return a.map(function (f) { return [f.id, f.name, f.size, f.modifiedTime].join("|"); }).sort().join("\n"); }
+  function fetchList(id) {
+    if (inflight[id]) return inflight[id];
+    var p = listFolder(id).then(function (items) {
+      delete inflight[id];
+      mem[id] = { items: items, t: Date.now() };
+      idbPut("lists", { id: id, items: items, t: Date.now() }).catch(function () {});
+      return items;
+    }, function (e) { delete inflight[id]; throw e; });
+    return (inflight[id] = p);
+  }
+  function localList(id) {
+    if (mem[id]) return Promise.resolve(mem[id]);
+    return idbGet("lists", id).then(function (c) {
+      if (c && !mem[id]) mem[id] = { items: c.items, t: 0 };
+      return mem[id] || null;
+    }).catch(function () { return null; });
+  }
+  /* заранее подгружаем вложенные папки, чтобы они открывались мгновенно (не на экономии трафика) */
+  var queue = [], busy = 0;
+  function prefetch(items) {
+    var c = navigator.connection;
+    if (!navigator.onLine || (c && (c.saveData || /2g/.test(c.effectiveType || "")))) return;
+    queue = items.filter(function (f) { return f.mimeType === FOLDER; }).slice(0, 12).map(function (f) { return f.id; });
+    pumpQueue();
+  }
+  function pumpQueue() {
+    while (busy < 2 && queue.length) (function (id) {
+      busy++;
+      var next = function () { busy--; pumpQueue(); };
+      localList(id).then(function (m) { return m && Date.now() - m.t < FRESH ? null : fetchList(id); }).then(next, next);
+    })(queue.shift());
+  }
   function load() {
-    var cur = S.stack[S.stack.length - 1];
-    S.loading = true; S.err = ""; S.cached = false; render();
-    var done = function (items, cached) { S.items = sortItems(items); S.loading = false; S.cached = !!cached; render(); };
+    var cur = S.stack[S.stack.length - 1], id = cur.id, my = ++seq, shown = false;
+    S.err = ""; S.cached = false;
     if (!KEY) { S.loading = false; S.err = "nokey"; render(); return; }
-    listFolder(cur.id).then(function (items) {
-      idbPut("lists", { id: cur.id, items: items, t: Date.now() }).catch(function () {});
-      done(items, false);
+    var show = function (items) { shown = true; S.items = sortItems(items); S.loading = false; render(); };
+    var m = mem[id];
+    if (m) show(m.items); else { S.items = []; S.loading = true; render(); }
+    if (m && Date.now() - m.t < FRESH) { prefetch(m.items); return; }
+    var local = m ? Promise.resolve(m) : localList(id).then(function (c) { if (c && my === seq && S.loading) show(c.items); return c; });
+    fetchList(id).then(function (items) {
+      if (my !== seq) return;
+      if (!shown || sig(items) !== sig(S.items)) show(items);
+      prefetch(items);
     }).catch(function (e) {
-      idbGet("lists", cur.id).then(function (c) {
-        if (c) done(c.items, true);
+      local.then(function (c) {
+        if (my !== seq) return;
+        if (c) { S.cached = true; show(c.items); }
         else { S.items = []; S.loading = false; S.err = navigator.onLine ? "Не удалось загрузить список (" + (e.status || "сеть") + ")" + why(e) : "Нет интернета, а эта папка ещё не открывалась онлайн"; render(); }
-      }).catch(function () { S.loading = false; S.err = "Не удалось загрузить список"; render(); });
+      });
     });
+  }
+  /* короткий сдвиг только на transform/opacity — рисуется видеокартой на полной частоте экрана */
+  function motion(node, from, ms) {
+    var h = document.documentElement.classList;
+    if (!node || !node.animate || document.documentElement.getAttribute("data-mode") === "lite" || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    node.animate([{ opacity: .35, transform: from }, { opacity: 1, transform: "none" }], { duration: ms, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  function enter(id, name) {
+    S.stack[S.stack.length - 1].y = el.body.scrollTop;
+    S.stack.push({ id: id, name: name }); load();
+    el.body.scrollTop = 0;
+    motion(el.body, "translate3d(28px,0,0)", 160);
+  }
+  function backTo(n) {
+    S.stack = S.stack.slice(0, n); load();
+    el.body.scrollTop = S.stack[n - 1].y || 0;
+    motion(el.body, "translate3d(-28px,0,0)", 160);
   }
   function refreshHave() {
     return idbAll("meta").then(function (a) {
@@ -627,8 +685,8 @@
     if (a === "ocrumb") { S.offDir = S.offDir.slice(0, +t.dataset.n); S.err = ""; S.info = ""; render(); return; }
     if (a === "odeldir") { if (confirm("Удалить папку «" + t.dataset.name + "» с устройства?")) removeDir(id); return; }
     if (a === "tab") { S.tab = t.dataset.t; S.err = ""; S.info = ""; if (S.tab === "drive") load(); else refreshHave().then(render); return; }
-    if (a === "dir") { S.stack.push({ id: id, name: t.dataset.name }); S.err = ""; load(); return; }
-    if (a === "crumb") { S.stack = S.stack.slice(0, +t.dataset.i + 1); S.err = ""; load(); return; }
+    if (a === "dir") return enter(id, t.dataset.name);
+    if (a === "crumb") return backTo(+t.dataset.i + 1);
     if (a === "get" && f) return download(f);
     if (a === "cancel") return cancel(id);
     if (a === "del") { if (confirm("Удалить с устройства?")) remove(id); return; }
@@ -643,7 +701,7 @@
   function upName() { return S.tab === "drive" ? S.stack[S.stack.length - 1].name : S.offDir[S.offDir.length - 1].name; }
   function up() {
     S.err = ""; S.info = "";
-    if (S.tab === "drive") { S.stack.pop(); load(); } else { S.offDir.pop(); render(); }
+    if (S.tab === "drive") backTo(S.stack.length - 1); else { S.offDir.pop(); render(); }
   }
   function goBack() { if (canUp()) up(); else close(); }
   // «Скачано»: файлы лежат в тех же папках, что и на Диске (путь хранится в meta.path; у старых файлов его нет — они в корне)
@@ -689,20 +747,21 @@
       (p ? '<span data-p="' + f.id + '"></span>' : esc(meta)) + (h && !dir ? ' · <u>офлайн</u>' : "") + '</i></span></button>' + act +
       (p ? '<span class="lb-bar"><i data-pb="' + f.id + '"></i></span>' : "") + "</div>";
   }
+  var lastH = null;
   function render() {
     paintDiary();
     if (!el.root) return;
     var net = el.root.querySelector("#lbNet"); net.textContent = navigator.onLine ? "" : "офлайн"; net.className = "lb-net" + (navigator.onLine ? "" : " on");
     el.root.querySelectorAll(".lb-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === S.tab); });
     var bk = el.root.querySelector("#lbBack"), tt = el.root.querySelector("#lbTitle");
-    if (bk) bk.style.visibility = canUp() ? "visible" : "hidden";
+    if (bk) bk.style.setProperty("display", canUp() ? "flex" : "none", "important");
     if (tt) tt.textContent = canUp() ? upName() : "Лекции";
     var h = "";
     if (S.ready && S.have[S.ready]) h += '<div class="lb-ready"><span>Файл скачан</span><button type="button" class="lb-btn lb-go" data-a="ready">Открыть в PowerPoint</button></div>';
     if (S.info) h += '<div class="lb-info"><span>' + esc(S.info) + '</span>' + (S.link ? '<button type="button" class="lb-btn" data-a="drive1" data-id="' + esc(S.link) + '">Google Диск</button>' : "") + '<button type="button" class="lb-btn" data-a="hideinfo">OK</button></div>';
     if (S.err === "nokey") {
       h = '<div class="lb-empty"><b>Нужен ключ Google Диска</b>Пока он не добавлен, список папки показать нельзя.<br><button type="button" class="lb-btn" data-a="drive">Открыть папку на Google Диске</button></div>';
-      el.body.innerHTML = h; return;
+      lastH = null; el.body.innerHTML = h; return;
     }
     if (S.tab === "off") {
       fixPaths();
@@ -720,22 +779,21 @@
       }
     } else {
       var crumbs = S.stack.map(function (c, i) { return i === S.stack.length - 1 ? "<span>" + esc(c.name) + "</span>" : '<button type="button" data-a="crumb" data-i="' + i + '">' + esc(c.name) + "</button>"; }).join(" › ");
-      h += '<div class="lb-crumbs">' + crumbs + "</div>";
+      if (S.stack.length > 1) h += '<div class="lb-crumbs">' + crumbs + "</div>";
       var cur = S.stack[S.stack.length - 1];
       var bt = S.batch ? '<div class="lb-batch"><span>' + esc(S.batch.text) + '</span><button type="button" class="lb-btn" data-a="stop">Стоп</button></div>' :
         '<div class="lb-tool"><button type="button" class="lb-btn" data-a="dirget" data-id="' + cur.id + '" data-name="' + esc(cur.name) + '">' + IC.DL + '<span>Скачать всё в этой папке</span></button></div>';
       h += bt;
       if (S.cached) h += '<div class="lb-note">Показан сохранённый список — нет связи с Диском</div>';
-      if (S.loading) h += '<div class="lb-sum">Загрузка…</div>';
+      if (S.loading) h += '<div class="lb-list lb-skel" aria-label="Загрузка">' + new Array(10).join('<div class="lb-row"></div>') + '</div>';
       else if (!S.items.length && !S.err) h += '<div class="lb-sum">Папка пуста</div>';
       if (S.items.length > 1) h += sortBar();
-      h += '<div class="lb-list">' + S.items.map(function (f) { return row(f); }).join("") + "</div>";
+      if (!S.loading) h += '<div class="lb-list">' + S.items.map(function (f) { return row(f); }).join("") + "</div>";
     }
     if (S.err) h = '<div class="lb-err">' + esc(S.err) + (S.tab === "drive" ? ' <button type="button" class="lb-btn" data-a="retry">Повторить</button>' : "") + "</div>" + h;
     h += '<div class="lb-st" id="lbSt"></div>';
-    el.body.innerHTML = h;
+    if (h !== lastH) { lastH = h; el.body.innerHTML = h; storageLine(); } // без лишней перерисовки
     Object.keys(S.prog).forEach(paintProg);
-    storageLine();
   }
   function open() {
     build();
@@ -743,7 +801,9 @@
     document.documentElement.classList.add("lb-lock");
     // системная кнопка «назад» (Android) возвращает в прошлую папку, а не выкидывает из приложения
     try { if (!(history.state && history.state.lib)) history.pushState({ lib: 1 }, ""); } catch (e) {}
-    refreshHave().then(function () { if (S.tab === "drive") load(); else render(); });
+    if (S.tab === "drive") load(); else render();
+    motion(el.root, "translate3d(0,18px,0)", 180);
+    refreshHave().then(render);
   }
   function close() {
     if (!el.root) return;
@@ -758,6 +818,11 @@
   });
 
   if (KEY && window.indexedDB) {
+    // корневой список готовим заранее — первое открытие «Лекций» без ожидания
+    setTimeout(function () {
+      if (window.MODE && !MODE.allows("lib")) return;
+      localList(ROOT).then(function () { if (navigator.onLine && !document.hidden) fetchList(ROOT).then(prefetch).catch(function () {}); });
+    }, 2500);
     refreshHave().then(paintDiary); paintDiary();
     // сайт может перестроить дневник — следим, чтобы карточка была на месте
     setInterval(function () {

@@ -1,0 +1,36 @@
+/* слой modes — самый сильный для !important: перебивает «минимализм» и темы */
+@layer modes{
+/* Нижняя панель и отличия режимов. Подключается последним. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #bnav{border:1px solid var(--line,#e6e6e6)!important;padding:5px 66px 5px 5px!important;gap:4px!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #bnav button{position:relative;isolation:isolate;background:transparent!important;border:0!important;box-shadow:none!important;touch-action:manipulation}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #bnav button::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;width:auto!important;height:auto!important;border-radius:999px!important;background:transparent!important;z-index:-1;pointer-events:none;opacity:1!important;transform:none}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #bnav button.on::before{background:color-mix(in srgb,var(--acc,#0a84ff) 13%,transparent)!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #bnav button svg{transition:transform .15s}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #bnav button:active svg{transform:scale(.86)}
+
+/* «Лайт»: плоская панель во всю ширину, без теней, скруглений и движения */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #bnav{left:0!important;right:0!important;bottom:0!important;width:auto!important;max-width:none!important;transform:none!important;border-width:1px 0 0!important;border-radius:0!important;box-shadow:none!important;background:var(--page,#fff)!important;padding:5px 74px calc(5px + env(safe-area-inset-bottom)) 5px!important;height:calc(56px + env(safe-area-inset-bottom))!important;min-height:0!important;box-sizing:border-box!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #bnav button::before{border-radius:8px!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #schedView :is(.lesson-card,.dv-head,.day-tab){border-radius:6px!important;box-shadow:none!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #schedView .lesson-card{border:1px solid var(--line,#ddd)!important;margin-bottom:6px!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #dockMenu{border-radius:8px!important;box-shadow:none!important}
+
+/* «Средний»: парящая панель с мягкой тенью */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="mid"] body #bnav{background:var(--card,#fff)!important;box-shadow:0 6px 20px rgba(0,0,0,.10)!important}
+
+/* «Полный»: стеклянная панель, объёмные карточки */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="full"] body #bnav{background:color-mix(in srgb,var(--card,#fff) 72%,transparent)!important;-webkit-backdrop-filter:saturate(1.8) blur(18px)!important;backdrop-filter:saturate(1.8) blur(18px)!important;box-shadow:0 10px 30px rgba(0,0,0,.16)!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="full"] body #bnav button.on::before{background:color-mix(in srgb,var(--acc,#0a84ff) 22%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc,#0a84ff) 30%,transparent)!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="full"] body #schedView .lesson-card{border-radius:22px!important;margin-bottom:10px!important;box-shadow:0 8px 24px rgba(20,40,90,.13)!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="full"] body #dockMenu{border-radius:999px!important;box-shadow:0 4px 14px rgba(0,0,0,.14)!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="mid"] body #schedView .lesson-card{border-radius:16px!important;margin-bottom:8px!important;box-shadow:0 2px 8px rgba(20,40,90,.07)!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="mid"] body #dockMenu{border-radius:999px!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="full"].perf-low body #bnav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--card,#fff)!important}
+
+/* «Лайт»: никаких переходов и анимаций */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body *:not(#splash):not(#splash *),html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body *::before,html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body *::after{transition:none!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #app *{animation:none!important}
+/* свои анимации переключения — старые отключаем, чтобы не накладывались */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode] body #schedView .panel.active{animation:none!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_)[data-mode="lite"] body #dockMenu{bottom:calc(5px + env(safe-area-inset-bottom))!important;right:10px!important}
+}
