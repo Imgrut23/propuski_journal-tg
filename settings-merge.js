@@ -66,17 +66,15 @@
   hideMenuTiles();
   (function () { var m = $("modeSwitch"); if (m) m.style.setProperty("display", "none", "important"); })();
 
-  /* одна кнопка «Материалы» в меню: нажал — прямо под плитками раскрывается выбор Презентации / Лекции / Ответы на зачёт / Семинары / Кодексы (без отдельного окна) */
+  /* одна кнопка «Материалы» в меню: нажал — прямо под плитками раскрывается список Лекции / Практикумы / Кодексы (без отдельного окна) */
   function closeMenu() { var sc = $("sheetScrim"); sc && sc.click(); }
   function matItems() {
     var all = [
-      { k: "pres", ico: "📊", t: "Презентации", f: function () { try { window.openLib({ filter: "pres" }); } catch (e) {} } },
       { k: "lib", ico: "📚", t: "Лекции", f: function () { var l = $("libTile"); l && l.click(); } },
-      { k: "ans", ico: "🧾", t: "Ответы на зачёт", f: function () { try { window.openAnswers(); } catch (e) {} } },
-      { k: "prac", ico: "🎓", t: "Семинары", f: function () { closeMenu(); setTimeout(function () { try { window.openPrac(); } catch (e) {} }, 60); } },
+      { k: "prac", ico: "📝", t: "Практикумы", f: function () { closeMenu(); setTimeout(function () { try { window.openPrac(); } catch (e) {} }, 60); } },
       { k: "codes", ico: "⚖️", t: "Кодексы", f: function () { closeMenu(); setTimeout(function () { try { window.openCodes(); } catch (e) {} }, 60); } }
     ];
-    return all.filter(function (x) { return !window.MODE || x.k === "lib" || x.k === "pres" || x.k === "ans" || MODE.allows(x.k); });
+    return all.filter(function (x) { return !window.MODE || x.k === "lib" || MODE.allows(x.k); });
   }
   function matPanel() {
     var sh = $("sheet"), p = $("matInline");
@@ -93,7 +91,7 @@
     return p;
   }
   function materials() {
-    /* доступен только один пункт — выбор не нужен */
+    /* только лекции доступны — выбор не нужен */
     if (matItems().length < 2) { var lt = $("libTile"); lt && lt.click(); return; }
     var p = matPanel(); if (!p) return;
     var open = !p.classList.contains("open");
