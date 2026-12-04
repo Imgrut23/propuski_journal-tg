@@ -56,8 +56,13 @@
 
   /* ───────── состояние ───────── */
   var IC = {"DL": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v11\"/><path d=\"M7 11l5 5 5-5\"/><path d=\"M5 20h14\"/></svg>", "OK": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>", "X": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>", "TR": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16\"/><path d=\"M9 7V4h6v3\"/><path d=\"M6.5 7l1 13h9l1-13\"/></svg>", "BK": "<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg>"};
-  var S = { tab: "drive", stack: [{ id: ROOT, name: "Лекции" }], items: [], loading: false, err: "", cached: false, have: {}, prog: {}, batch: null, ready: null, info: "", offDir: [] };
+  var S = { tab: "drive", stack: [{ id: ROOT, name: "Лекции" }], items: [], loading: false, err: "", cached: false, have: {}, prog: {}, batch: null, ready: null, info: "", offDir: [], filter: "" };
   var aborts = {};
+  /* режим «Презентации»: в списке остаются папки и презентации (pptx, ppsx, odp, Google Презентации) */
+  var PRES = /\.(pptx|ppsx|pptm|ppsm|ppt|pps|odp)$/i;
+  function isPres(f) { return f.mimeType === FOLDER || f.mimeType === SLIDES || PRES.test(f.name || ""); }
+  function vis(a) { return S.filter === "pres" ? a.filter(isPres) : a; }
+  function rootName() { return S.filter === "pres" ? "Презентации" : "Лекции"; }
   var el = {};
 
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -696,7 +701,7 @@
     el.root.querySelectorAll(".lb-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === S.tab); });
     var bk = el.root.querySelector("#lbBack"), tt = el.root.querySelector("#lbTitle");
     if (bk) bk.style.visibility = canUp() ? "visible" : "hidden";
-    if (tt) tt.textContent = canUp() ? upName() : "Лекции";
+    if (tt) tt.textContent = canUp() ? upName() : rootName();
     var h = "";
     if (S.ready && S.have[S.ready]) h += '<div class="lb-ready"><span>Файл скачан</span><button type="button" class="lb-btn lb-go" data-a="ready">Открыть в PowerPoint</button></div>';
     if (S.info) h += '<div class="lb-info"><span>' + esc(S.info) + '</span>' + (S.link ? '<button type="button" class="lb-btn" data-a="drive1" data-id="' + esc(S.link) + '">Google Диск</button>' : "") + '<button type="button" class="lb-btn" data-a="hideinfo">OK</button></div>';
@@ -716,7 +721,7 @@
         h += '<div class="lb-list">' + lv.dirs.map(function (d) {
           return '<div class="lb-row"><button type="button" class="lb-main" title="' + esc(d.name) + '" data-a="odir" data-id="' + esc(d.id) + '" data-name="' + esc(d.name) + '"><span class="lb-i">📁</span><span class="lb-t"><b>' + esc(d.name) + '</b><i>' + d.n + " файл(ов) · " + fmt(d.size) + '</i></span></button>' +
             '<button type="button" class="lb-ic" data-a="odeldir" data-id="' + esc(d.id) + '" data-name="' + esc(d.name) + '" title="Удалить папку с устройства" aria-label="Удалить папку с устройства">' + IC.TR + '</button></div>';
-        }).join("") + lv.files.map(function (m) { return row({ id: m.id, name: m.name, mimeType: m.mime, size: m.size }, true); }).join("") + "</div>";
+        }).join("") + lv.files.filter(function (m) { return isPres({ name: m.name, mimeType: m.mime }) || S.filter !== "pres"; }).map(function (m) { return row({ id: m.id, name: m.name, mimeType: m.mime, size: m.size }, true); }).join("") + "</div>";
       }
     } else {
       var crumbs = S.stack.map(function (c, i) { return i === S.stack.length - 1 ? "<span>" + esc(c.name) + "</span>" : '<button type="button" data-a="crumb" data-i="' + i + '">' + esc(c.name) + "</button>"; }).join(" › ");
@@ -727,9 +732,11 @@
       h += bt;
       if (S.cached) h += '<div class="lb-note">Показан сохранённый список — нет связи с Диском</div>';
       if (S.loading) h += '<div class="lb-sum">Загрузка…</div>';
-      else if (!S.items.length && !S.err) h += '<div class="lb-sum">Папка пуста</div>';
-      if (S.items.length > 1) h += sortBar();
-      h += '<div class="lb-list">' + S.items.map(function (f) { return row(f); }).join("") + "</div>";
+      var shown = vis(S.items);
+      if (S.loading) { /* список ещё грузится */ }
+      else if (!shown.length && !S.err) h += '<div class="lb-sum">' + (S.filter === "pres" && S.items.length ? "Презентаций здесь нет — загляните в папки или откройте «Лекции»" : "Папка пуста") + "</div>";
+      if (shown.length > 1) h += sortBar();
+      h += '<div class="lb-list">' + shown.map(function (f) { return row(f); }).join("") + "</div>";
     }
     if (S.err) h = '<div class="lb-err">' + esc(S.err) + (S.tab === "drive" ? ' <button type="button" class="lb-btn" data-a="retry">Повторить</button>' : "") + "</div>" + h;
     h += '<div class="lb-st" id="lbSt"></div>';
@@ -786,7 +793,9 @@
     }
   };
 
-  window.openLib = function () {
+  window.openLib = function (opt) {
+    S.filter = opt && opt.filter === "pres" ? "pres" : "";
+    S.stack[0].name = rootName();
     if (!KEY) { alert("Лекции: в lib.js не вставлен ключ Google. Открываю папку на Google Диске."); window.open(DRIVE_URL, "_blank", "noopener"); return; }
     if (!window.indexedDB) { alert("Лекции: этот браузер не поддерживает офлайн-хранилище. Открываю Google Диск."); window.open(DRIVE_URL, "_blank", "noopener"); return; }
     open();
