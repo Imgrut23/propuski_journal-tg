@@ -285,6 +285,7 @@
     due = Math.max(due + iv2, t + iv2 * .5);
     var dt = last ? Math.min(50, t - last) : iv; last = t;
     if (underSplash()) return;
+    if (root.classList.contains("lb-lock")) { statT = t; statN = 0; last = 0; return; }   /* фон закрыт «Лекциями» — не тратим кадры */
     if (root.getAttribute("data-tp") + "|" + root.getAttribute("data-theme") !== key) setup();
     draw(t, dt);
     statN++;
