@@ -1,0 +1,155 @@
+/* Экран загрузки. Цвета берутся из выбранной темы (--tp-*, см. themes/base.css), а у каждой темы свой «характер»:
+   символ-логотип, солнце/луна и декор. «Классика» и GTA VI выглядят как закат Вайс-Сити.
+   Разметка #splash содержит слои .g6-sky / .g6-sun / .g6-grid / .g6-palms / .g6-vi; какие из них видны, решает тема. */
+
+/* ---------- палитра заставки (если темы нет, берутся запасные цвета Вайс-Сити) ---------- */
+#splash{--sp-a:var(--tp-acc,#ff5e9c);--sp-b:var(--tp-acc2,#ffb347);--sp-ink:var(--tp-ink,#fff);--sp-mute:var(--tp-mute,#d8b8e6);
+--sp-bg1:var(--tp-bg1,#1a0b3b);--sp-bg2:var(--tp-bg2,#4a1a78);--sp-bg3:var(--tp-bg3,#a3287f);--sp-page:var(--tp-page,#14072a);
+--sp-orb:var(--tp-orb,#ffb347);--sp-on:var(--tp-acc-ink,#fff);--mark:"VI";--mf:1;--mfs:clamp(130px,44vw,230px)}
+
+html body #splash{background:var(--sp-page);font-family:"Arial Black","Franklin Gothic Heavy",Impact,system-ui,sans-serif}
+html body #splash:before{background:radial-gradient(closest-side,color-mix(in srgb,var(--sp-a) 55%,transparent),color-mix(in srgb,var(--sp-b) 16%,transparent) 38%,transparent 70%);top:42%;opacity:.9}
+html body #splash:after{content:"";position:absolute;left:0;right:0;bottom:0;height:36%;z-index:2;pointer-events:none;
+background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--sp-page) 55%,transparent) 40%,color-mix(in srgb,var(--sp-page) 94%,transparent))}
+
+/* ---------- слои ---------- */
+#splash .g6-sky{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,var(--sp-bg1) 0%,var(--sp-bg2) 55%,var(--sp-bg3) 100%)}
+#splash .g6-sky:after{content:"";position:absolute;inset:0;pointer-events:none;display:none}
+#splash .g6-sun{position:absolute;z-index:1;left:50%;top:44%;width:min(66vw,56vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+background:linear-gradient(180deg,color-mix(in srgb,var(--sp-orb) 55%,var(--sp-b)) 0%,var(--sp-b) 50%,var(--sp-a) 100%);opacity:.9;
+box-shadow:0 0 90px 10px color-mix(in srgb,var(--sp-a) 45%,transparent);animation:g6Sun 2.4s cubic-bezier(.16,1,.3,1) both}
+#splash .g6-grid{display:none;position:absolute;z-index:1;left:-30%;right:-30%;bottom:0;height:30%;pointer-events:none}
+#splash .g6-palms{display:none;position:absolute;z-index:2;left:0;right:0;bottom:0;width:100%;height:56%;fill:#12061f;pointer-events:none;filter:drop-shadow(0 0 14px rgba(255,94,156,.25))}
+#splash .g6-pl{transform-box:fill-box;transform-origin:50% 100%;animation:g6Sway 6s ease-in-out infinite alternate}
+#splash .g6-pl.g6-b{animation-duration:7.5s;animation-delay:-2s;opacity:.88}
+
+/* ---------- логотип ---------- */
+#splash .rs-logo{display:none}
+#splash .rs-center{top:41%}
+#splash .rs-pre{order:1;margin:0;color:var(--sp-ink)!important;letter-spacing:.5em;font-size:11px;font-weight:900!important;animation-delay:.55s!important;
+text-shadow:0 0 3px var(--sp-bg1),0 0 7px var(--sp-bg1),0 0 16px color-mix(in srgb,var(--sp-bg1) 90%,transparent),0 0 26px color-mix(in srgb,var(--sp-a) 75%,transparent)!important}
+html body #splash h1{order:2;margin:14px 0 0;font-size:clamp(18px,6vw,30px);letter-spacing:.62em;padding-left:.62em;animation-delay:.75s!important;
+text-shadow:0 2px 0 color-mix(in srgb,var(--sp-bg1) 80%,#000),0 0 3px var(--sp-bg1),0 0 7px var(--sp-bg1),0 0 14px var(--sp-bg1),0 0 26px color-mix(in srgb,var(--sp-a) 60%,transparent)}
+#splash .g6-vi{order:3;margin-top:-4px;font-size:0;line-height:.95;text-align:center;
+filter:drop-shadow(0 0 26px color-mix(in srgb,var(--sp-a) 60%,transparent)) drop-shadow(0 6px 0 color-mix(in srgb,var(--sp-bg1) 70%,#000));
+animation:g6Vi 1.2s .15s cubic-bezier(.16,1,.3,1) both}
+#splash .g6-vi:before{content:var(--mark);display:block;font-size:calc(var(--mfs)*var(--mf));font-weight:900;letter-spacing:-.04em;padding-right:.04em;
+background:linear-gradient(180deg,color-mix(in srgb,var(--sp-orb) 55%,#fff) 0%,var(--sp-b) 30%,var(--sp-a) 62%,color-mix(in srgb,var(--sp-a) 55%,#7a3cff) 100%);
+-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+html body #splash .rs-done{top:41%;color:transparent;background:linear-gradient(90deg,var(--sp-b),var(--sp-a));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-size:clamp(22px,7.4vw,44px);letter-spacing:.08em;filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--sp-bg1) 85%,#000)) drop-shadow(0 0 3px var(--sp-bg1)) drop-shadow(0 0 16px color-mix(in srgb,var(--sp-bg1) 80%,transparent))}
+
+/* ---------- нижний блок ---------- */
+#splash .rs-foot{z-index:4}
+#splash ul{color:var(--sp-mute);animation-delay:.9s!important}
+#splash li.ok{color:var(--sp-ink)}
+#splash li b{border-color:color-mix(in srgb,var(--sp-mute) 55%,transparent)}
+#splash li.ok b{background:var(--sp-a);border-color:var(--sp-a);color:var(--sp-on)}
+#splash .rs-tip{color:var(--sp-mute);animation-delay:1s!important}
+#splash .rs-tip em,#splash .rs-pct,#splash .rs-spin{color:var(--sp-b)}
+#splash .sp-bar{height:5px;border-radius:3px;background:color-mix(in srgb,var(--sp-ink) 16%,transparent)}
+#splash .sp-bar i{border-radius:3px;background:linear-gradient(90deg,var(--sp-b),var(--sp-a));box-shadow:0 0 14px color-mix(in srgb,var(--sp-a) 85%,transparent)}
+
+/* ========== «Классика» и GTA VI: закат Вайс-Сити (полосатое солнце, сетка, пальмы) ========== */
+html:not([data-tp]) #splash .g6-sky,html[data-tp="gta6"][data-theme="dark"] #splash .g6-sky{background:linear-gradient(180deg,#1a0b3b 0%,#4a1a78 24%,#a3287f 46%,#ff5e7a 64%,#ff9a52 80%,#ffd27a 100%)}
+html[data-tp="gta6"][data-theme="light"] #splash .g6-sky{background:linear-gradient(180deg,#ffe3b8 0%,#ffc2a4 40%,#ff9fc0 72%,#ffd9a6 100%)}
+html:not([data-tp]) #splash .g6-sun,html[data-tp="gta6"] #splash .g6-sun,html[data-tp="synthwave"] #splash .g6-sun{width:min(74vw,62vh);
+background:linear-gradient(180deg,#fff08a 0%,#ffb347 38%,#ff5e9c 78%,#c23cc4 100%);box-shadow:0 0 90px 10px rgba(255,110,150,.45);
+-webkit-mask:linear-gradient(#000,#000) top/100% 52% no-repeat,repeating-linear-gradient(180deg,#000 0 9px,transparent 9px 14px) bottom/100% 48% no-repeat;
+mask:linear-gradient(#000,#000) top/100% 52% no-repeat,repeating-linear-gradient(180deg,#000 0 9px,transparent 9px 14px) bottom/100% 48% no-repeat}
+html:not([data-tp]) #splash .g6-grid,html[data-tp="gta6"] #splash .g6-grid,html[data-tp="synthwave"] #splash .g6-grid,html[data-tp="neon"] #splash .g6-grid{display:block;transform-origin:50% 100%;transform:perspective(260px) rotateX(58deg);opacity:.5;
+background-image:linear-gradient(var(--sp-a) 1px,transparent 1px),linear-gradient(90deg,var(--sp-a) 1px,transparent 1px);background-size:44px 44px;
+-webkit-mask:linear-gradient(transparent,#000 70%);mask:linear-gradient(transparent,#000 70%);animation:g6Grid 2.4s linear infinite}
+html:not([data-tp]) #splash .g6-grid{background-image:linear-gradient(rgba(255,94,156,.85) 1px,transparent 1px),linear-gradient(90deg,rgba(255,94,156,.85) 1px,transparent 1px)}
+html:not([data-tp]) #splash .g6-palms,html[data-tp="gta6"] #splash .g6-palms{display:block}
+html[data-tp="gta6"][data-theme="light"] #splash .g6-palms{fill:#6a2f6e}
+html:not([data-tp]) #splash .g6-vi:before,html[data-tp="gta6"] #splash .g6-vi:before{background:linear-gradient(180deg,#fff9c9 0%,#ffc457 26%,#ff6a8f 58%,#a855f7 100%);-webkit-background-clip:text;background-clip:text}
+html:not([data-tp]) #splash h1,html[data-tp="gta6"] #splash h1{--g:1}
+
+/* ========== Характер остальных тем ========== */
+/* Синтвейв: полосатое солнце + розовая сетка, «84» */
+html[data-tp="synthwave"] #splash{--mark:"84"}
+html[data-tp="synthwave"] #splash .g6-sun{background:linear-gradient(180deg,#ffe86b 0%,#ff7ac8 55%,#7a3cff 100%)}
+/* Матрица: дождь из кода */
+html[data-tp="matrix"] #splash{--mark:"01"}
+html[data-tp="matrix"] #splash .g6-sun{display:none}
+html[data-tp="matrix"] #splash .g6-sky:after{display:block;inset:-70px 0 0 0;opacity:.6;background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='70'%3E%3Crect x='7' y='0' width='2' height='26' fill='%232bff6a'/%3E%3C/svg%3E") 0 0/16px 70px;animation:spFall 1.5s linear infinite}
+html[data-tp="matrix"][data-theme="light"] #splash .g6-sky:after{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='70'%3E%3Crect x='7' y='0' width='2' height='26' fill='%2311772a'/%3E%3C/svg%3E")}
+/* Токио: красное солнце и неоновый дождь */
+html[data-tp="tokyo"] #splash{--mark:"TOKYO";--mf:.5}
+html[data-tp="tokyo"] #splash .g6-sky:after{display:block;opacity:.5;background:repeating-linear-gradient(105deg,transparent 0 13px,var(--sp-b) 13px 14px,transparent 14px 38px)}
+/* Леденец: пастельные кружки */
+html[data-tp="candy"] #splash{--mark:"POP";--mf:.8}
+html[data-tp="candy"] #splash .g6-sky:after{display:block;opacity:.55;background:radial-gradient(circle,var(--sp-a) 3px,transparent 4px) 0 0/38px 38px,radial-gradient(circle,var(--sp-b) 3px,transparent 4px) 19px 19px/38px 38px}
+/* Вулкан: лава снизу */
+html[data-tp="volcano"] #splash{--mark:"MAGMA";--mf:.45}
+html[data-tp="volcano"] #splash .g6-sun{top:56%;width:min(60vw,46vh);opacity:.8}
+html[data-tp="volcano"] #splash .g6-grid{display:block;left:0;right:0;height:40%;transform:none;opacity:1;
+background:radial-gradient(120% 100% at 50% 100%,var(--sp-a) 0,var(--sp-b) 30%,transparent 68%);animation:spPulse 2.6s ease-in-out infinite alternate}
+/* Золото: рамка и кольца */
+html[data-tp="gold"] #splash{--mark:"Au";--mf:1.05}
+html[data-tp="gold"] #splash .g6-sky:after{display:block;inset:16px;border:1px solid color-mix(in srgb,var(--sp-a) 70%,transparent);box-shadow:inset 0 0 0 6px transparent,inset 0 0 0 7px color-mix(in srgb,var(--sp-a) 35%,transparent)}
+html[data-tp="gold"] #splash .g6-sun{box-shadow:0 0 0 18px color-mix(in srgb,var(--sp-a) 14%,transparent),0 0 0 19px color-mix(in srgb,var(--sp-a) 50%,transparent),0 0 90px 10px color-mix(in srgb,var(--sp-a) 40%,transparent)}
+/* Хэллоуин: огромная луна */
+html[data-tp="halloween"] #splash{--mark:"13";--mf:1.05}
+html[data-tp="halloween"] #splash .g6-sun{width:min(82vw,66vh);top:40%;background:radial-gradient(circle at 35% 32%,#ffd9a0 0,var(--sp-b) 45%,var(--sp-a) 100%);opacity:.92}
+/* Небо: солнце/луна ходят по дуге по времени, «24» */
+html[data-tp="sky"] #splash{--mark:"24";--mf:1.05}
+html[data-tp="sky"] #splash .g6-sun{left:var(--tp-x,50%);top:calc(var(--tp-y,30%) + 12%)}
+/* Океан: волны снизу */
+html[data-tp="ocean"] #splash{--mark:"SEA";--mf:.72}
+html[data-tp="ocean"] #splash .g6-grid{display:block;left:-60px;right:-60px;height:30%;transform:none;opacity:.55;
+background:radial-gradient(circle at 20px 0,transparent 17px,var(--sp-a) 18px,var(--sp-a) 21px,transparent 22px) 0 0/40px 26px,radial-gradient(circle at 40px 13px,transparent 17px,var(--sp-b) 18px,var(--sp-b) 20px,transparent 21px) 0 0/40px 26px;animation:spWave 3s linear infinite}
+/* Лес: ряды ёлок */
+html[data-tp="forest"] #splash{--mark:"ЛЕС";--mf:.8}
+html[data-tp="forest"] #splash .g6-grid{display:block;left:0;right:0;height:26%;transform:none;opacity:.95;
+background:linear-gradient(135deg,color-mix(in srgb,var(--sp-page) 55%,#000) 25%,transparent 25%) -22px 0/44px 72px,linear-gradient(225deg,color-mix(in srgb,var(--sp-page) 55%,#000) 25%,transparent 25%) -22px 0/44px 72px,
+linear-gradient(135deg,color-mix(in srgb,var(--sp-a) 30%,#000) 25%,transparent 25%) 0 14px/30px 52px,linear-gradient(225deg,color-mix(in srgb,var(--sp-a) 30%,#000) 25%,transparent 25%) 0 14px/30px 52px;background-repeat:repeat-x}
+/* Сакура: розовые кружки-лепестки */
+html[data-tp="sakura"] #splash{--mark:"SAKURA";--mf:.42}
+html[data-tp="sakura"] #splash .g6-sky:after{display:block;opacity:.45;background:radial-gradient(ellipse 5px 3px at 20% 30%,var(--sp-a) 60%,transparent 62%),radial-gradient(ellipse 6px 3px at 70% 18%,var(--sp-b) 60%,transparent 62%),radial-gradient(ellipse 5px 3px at 45% 60%,var(--sp-a) 60%,transparent 62%),radial-gradient(ellipse 6px 3px at 85% 70%,var(--sp-b) 60%,transparent 62%),radial-gradient(ellipse 5px 3px at 10% 80%,var(--sp-b) 60%,transparent 62%)}
+/* Лаванда */
+html[data-tp="lavender"] #splash{--mark:"LILAC";--mf:.5}
+/* Пустыня: дюны */
+html[data-tp="desert"] #splash{--mark:"DUNE";--mf:.62}
+html[data-tp="desert"] #splash .g6-grid{display:block;left:0;right:0;height:34%;transform:none;opacity:1;
+background:radial-gradient(70% 100% at 20% 100%,color-mix(in srgb,var(--sp-a) 55%,#000) 98%,transparent 100%),radial-gradient(80% 85% at 85% 100%,color-mix(in srgb,var(--sp-b) 60%,#000) 98%,transparent 100%)}
+/* Космос: планета с кольцом */
+html[data-tp="cosmos"] #splash{--mark:"SPACE";--mf:.5}
+html[data-tp="cosmos"] #splash .g6-sun{width:min(54vw,44vh);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--sp-orb) 75%,#fff) 0,var(--sp-a) 55%,color-mix(in srgb,var(--sp-b) 60%,#000) 100%)}
+html[data-tp="cosmos"] #splash .g6-sun:after{content:"";position:absolute;left:-32%;right:-32%;top:40%;bottom:40%;border:5px solid color-mix(in srgb,var(--sp-b) 75%,transparent);border-radius:50%;transform:rotate(-16deg);box-shadow:0 0 18px color-mix(in srgb,var(--sp-b) 60%,transparent)}
+/* Неон: кольцо вместо солнца + сетка */
+html[data-tp="neon"] #splash{--mark:"NEON";--mf:.55}
+html[data-tp="neon"] #splash .g6-sun{background:transparent;border:4px solid var(--sp-a);box-shadow:0 0 34px var(--sp-a),inset 0 0 34px var(--sp-a)}
+/* Сияние: колышущиеся ленты */
+html[data-tp="aurora"] #splash{--mark:"AURORA";--mf:.42}
+html[data-tp="aurora"] #splash .g6-sun{display:none}
+html[data-tp="aurora"] #splash .g6-sky:after{display:block;opacity:1;background:radial-gradient(60vmax 22vmax at 25% 30%,color-mix(in srgb,var(--sp-a) 45%,transparent),transparent 70%),radial-gradient(55vmax 20vmax at 78% 42%,color-mix(in srgb,var(--sp-b) 40%,transparent),transparent 70%);animation:spDrift 9s ease-in-out infinite alternate}
+
+/* ---------- анимации ---------- */
+@keyframes g6Sun{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes g6Grid{0%{background-position:0 0}100%{background-position:0 44px}}
+@keyframes g6Sway{0%{transform:rotate(-1.6deg)}100%{transform:rotate(1.8deg)}}
+@keyframes g6Vi{0%{opacity:0;transform:translateY(26px) scale(.86);filter:blur(10px)}100%{opacity:1;transform:none}}
+@keyframes spFall{0%{transform:translateY(0)}100%{transform:translateY(70px)}}
+@keyframes spPulse{0%{opacity:.75;transform:scaleY(.96)}100%{opacity:1;transform:scaleY(1.06)}}
+@keyframes spWave{0%{transform:translateX(0)}100%{transform:translateX(40px)}}
+@keyframes spDrift{0%{transform:translate3d(-4%,0,0)}100%{transform:translate3d(4%,3%,0)}}
+@media (prefers-reduced-motion:reduce){#splash .g6-sun,#splash .g6-grid,#splash .g6-pl,#splash .g6-vi,#splash .g6-sky:after{animation:none!important}}
+
+/* Глобальный стиль h1 (flat.css, !important) красил «ДНЕВНИК» градиентом.
+   Ранний слой tp, объявленный в themes/base.css, у !important сильнее любых правил вне слоя. */
+@layer tp{
+  html body #splash h1{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:var(--sp-ink)!important;color:var(--sp-ink)!important}
+}
+
+/* низкие экраны (альбомная ориентация): сжимаем стопку логотипа, чтобы не налезала на нижний блок */
+@media (max-height:520px){
+  #splash{--mfs:clamp(64px,27vh,120px)}
+  #splash .rs-center{top:33%}
+  #splash .g6-vi{margin-top:-2px}
+  html body #splash h1{margin-top:6px;font-size:15px;letter-spacing:.5em}
+  #splash .g6-sun{top:36%;width:min(54vh,42vw)}
+  #splash .g6-palms{height:64%}
+  #splash .rs-tip{display:none}
+  #splash .rs-foot{gap:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+}

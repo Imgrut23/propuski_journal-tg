@@ -1,0 +1,95 @@
+/* Настройки — современный вид: крупная шапка, «таблетки» в навигации, мягкие карточки,
+   тонированные иконки, пружинные переключатели. Только оформление, логика не тронута. */
+html body #stSheet .st{background:var(--page,#f2f2f7)!important}
+html body #stSheet .ios-body{padding:4px 16px calc(32px + env(safe-area-inset-bottom))}
+
+/* ── навигация: круглые «таблетки», заголовок по центру ── */
+html body #stSheet .ios-nav{display:grid!important;grid-template-columns:92px minmax(0,1fr) 92px!important;gap:10px!important;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px!important}
+html body #stSheet .ios-title{font-size:18px;font-weight:700;letter-spacing:-.02em}
+html body #stSheet .ios-nav button{min-height:36px;padding:0 14px!important;border-radius:999px!important;font-size:15px;font-weight:600;
+  background:color-mix(in srgb,var(--ink,#111) 7%,transparent)!important;color:var(--ink,#111)!important;
+  transition:transform .18s cubic-bezier(.3,1.4,.5,1),opacity .15s,background .15s}
+html body #stSheet .ios-nav button:active{transform:scale(.93);opacity:.7}
+html body #stSheet .ios-nav .ios-done{background:var(--acc,#0a84ff)!important;color:var(--acc-ink,#fff)!important;font-weight:700!important}
+html body #stSheet .ios-nav .ios-back[hidden],html body #stSheet .ios-nav .ios-back.hide{visibility:hidden}
+
+/* ── шапка-профиль: мягкая «меш»-карточка ── */
+html body #stSheet .ios-hero{position:relative;overflow:hidden;gap:16px;margin:6px 0 4px;padding:20px 18px;border-radius:28px;
+  background:
+    radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.28),transparent 55%),
+    radial-gradient(90% 120% at 100% 100%,rgba(48,176,199,.7),transparent 60%),
+    linear-gradient(135deg,#5e5ce6,#0a84ff);
+  box-shadow:0 18px 40px -14px rgba(10,132,255,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+html body #stSheet .ios-hero:after{content:"";position:absolute;right:-30px;top:-40px;width:140px;height:140px;border-radius:50%;
+  background:rgba(255,255,255,.12);pointer-events:none}
+html body #stSheet .ios-hero-i{flex-basis:60px;width:60px;height:60px;border-radius:20px;font-size:30px;
+  background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 6px 16px rgba(0,0,0,.12)}
+html body #stSheet .ios-hero-t b{font-size:21px;letter-spacing:-.025em}
+html body #stSheet .ios-hero-t span{font-size:14px;opacity:.9}
+
+/* ── подписи разделов и карточки ── */
+html body #stSheet .ios-cap{margin:24px 20px 8px;font-size:13px;font-weight:700;letter-spacing:.01em;text-transform:none;color:var(--mute,#8a8a8e)}
+html body #stSheet .ios-grp:first-child .ios-cap{margin-top:8px}
+html body #stSheet .ios-list{border-radius:26px;border:0;
+  background:var(--card,#fff);
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 2px 4px rgba(0,0,0,.03),0 14px 32px -16px rgba(0,0,0,.22)}
+html body #stSheet .ios-row{min-height:62px;padding:10px 18px 10px 14px;gap:14px}
+html body #stSheet .ios-row+.ios-row:before{left:72px;right:18px;height:1px;background:color-mix(in srgb,var(--line,rgba(128,128,128,.25)) 70%,transparent)}
+html body #stSheet .ios-row:not(:has(.ios-ic))+.ios-row:before{left:18px}
+html body #stSheet .ios-row:active{background:color-mix(in srgb,var(--ink,#111) 5%,transparent);transform:scale(.99)}
+html body #stSheet .ios-t{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+html body #stSheet .ios-v{font-size:15px;font-weight:500;color:var(--mute,#8a8a8e)}
+html body #stSheet .ios-chev{font-size:20px;opacity:.35;margin-left:-2px}
+
+/* ── иконки: мягкая тонированная плитка вместо яркой заливки ── */
+html body #stSheet .ios-ic{flex:0 0 40px;width:40px;height:40px;border-radius:14px;font-size:20px;
+  background:color-mix(in srgb,var(--ic,#8e8e93) 16%,transparent)!important;background-image:none!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic,#8e8e93) 22%,transparent)}
+
+/* ── переключатель ── */
+html body #stSheet .ios-sw{flex:0 0 54px;width:54px;height:32px;border-radius:999px;
+  background:color-mix(in srgb,var(--mute,#8a8a8e) 30%,transparent);box-shadow:none;transition:background .3s}
+html body #stSheet .ios-sw i{left:3px;top:3px;width:26px;height:26px;box-shadow:0 2px 6px rgba(0,0,0,.28);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),width .2s}
+html body #stSheet .ios-row:active .ios-sw i{width:30px}
+html body #stSheet .ios-sw.on{background:linear-gradient(135deg,color-mix(in srgb,var(--ok,#34c759) 82%,#fff),var(--ok,#34c759))}
+html body #stSheet .ios-sw.on i{transform:translateX(22px)}
+html body #stSheet .ios-row:active .ios-sw.on i{transform:translateX(18px)}
+
+/* ── выбранный пункт: круглая галочка + подсветка ── */
+html body #stSheet .ios-ck{flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:13px;background:var(--acc,#0a84ff);color:var(--acc-ink,#fff);transform:scale(.4);opacity:0;visibility:visible;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+html body #stSheet .ios-radio.sel .ios-ck{transform:none;opacity:1}
+html body #stSheet .ios-radio.sel{background:color-mix(in srgb,var(--acc,#0a84ff) 8%,transparent)}
+
+html body #stSheet .ios-foot{margin:10px 20px 0;font-size:12.5px;line-height:1.45}
+
+/* ── вложенные экраны с формами ── */
+html body #stSheet .ios-page>.sect,html body #stSheet .ios-page>.saZone,html body #stSheet .ios-page>details{
+  border-radius:26px!important;padding:18px!important;box-shadow:0 14px 32px -16px rgba(0,0,0,.22)!important}
+html body #stSheet .ios-page input:not([type=checkbox]):not([type=radio]),html body #stSheet .ios-page select,html body #stSheet .ios-page textarea{
+  border-radius:14px;min-height:44px;border:1px solid var(--line,rgba(128,128,128,.25));background:var(--soft,rgba(128,128,128,.08))}
+html body #stSheet .ios-page button{border-radius:14px;min-height:44px;font-weight:600}
+
+/* ── появление экранов ── */
+html body #stSheet .ios-page.on{animation:stModIn .38s cubic-bezier(.2,.9,.25,1) both}
+@keyframes stModIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+html body #stSheet .ios-grp{animation:stModRow .45s cubic-bezier(.2,.9,.25,1) both}
+html body #stSheet .ios-page.on .ios-grp:nth-child(2){animation-delay:.04s}
+html body #stSheet .ios-page.on .ios-grp:nth-child(3){animation-delay:.08s}
+html body #stSheet .ios-page.on .ios-grp:nth-child(4){animation-delay:.12s}
+html body #stSheet .ios-page.on .ios-grp:nth-child(n+5){animation-delay:.16s}
+@keyframes stModRow{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  html body #stSheet .ios-page.on,html body #stSheet .ios-grp{animation:none}
+  html body #stSheet .ios-sw i,html body #stSheet .ios-ck{transition:none}}
+@media (max-width:360px){
+  html body #stSheet .ios-nav{gap:6px!important;padding-left:10px!important;padding-right:10px!important}
+  html body #stSheet .ios-nav button{padding:0 11px!important;font-size:14px}
+  html body #stSheet .ios-title{font-size:16px}
+  html body #stSheet .ios-row{padding-right:14px}}
+/* на ПК карточки не растягиваются на весь экран */
+@media (min-width:760px){html body #stSheet .ios-body,html body #stSheet .ios-nav{max-width:640px;margin-left:auto;margin-right:auto;width:100%}}
