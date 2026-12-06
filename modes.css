@@ -1,7 +1,0 @@
-/* Режимы: что прячем в «Лайте». Слой modes объявлен первым, поэтому его !important сильнее остальных слоёв. */
-@layer modes{
-html[data-mode="lite"] body #codesTile,
-html[data-mode="lite"] body #libTile,
-html[data-mode="lite"] body .lib-pill,
-html[data-mode="lite"] body #lbDiary{display:none!important}
-}
