@@ -1,0 +1,88 @@
+/* Настройки и экран загрузки — на весь экран, с анимациями.
+   Анимации выключаются при «уменьшить движение», в лёгком режиме и при perf-low (как и везде в приложении). */
+
+/* ═════════ НАСТРОЙКИ: полный экран ═════════ */
+html body #stSheet{align-items:stretch!important;justify-content:stretch!important;background:var(--page,#f2f2f7)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body #stSheet .st{width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;box-shadow:none!important;overflow-x:hidden!important;overflow-y:auto!important}
+html body #stSheet .ios-nav{padding-top:calc(14px + env(safe-area-inset-top,0px))!important}
+html body #stSheet .ios-body{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}
+@media (min-width:700px){html body #stSheet .st{max-width:none!important;border-radius:0!important}html body #stSheet .ios-body{max-width:640px;margin:0 auto}}
+
+@keyframes fsIn{from{opacity:0;transform:translateY(7%) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fsDrop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes fsRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fsPop{0%{opacity:0;transform:scale(.4) rotate(-12deg)}65%{opacity:1;transform:scale(1.12) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes fsRow{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes fsPage{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes fsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+html:not(.perf-low):not(.lite) body #stSheet.show .st{animation:fsIn .42s cubic-bezier(.16,1,.3,1) both}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-nav{animation:fsDrop .4s ease-out .08s both}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-hero-i{animation:fsPop .6s cubic-bezier(.34,1.56,.64,1) .14s both,fsFloat 3.4s ease-in-out .8s infinite}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-hero-t{animation:fsRise .45s ease-out .22s both}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-cap{animation:fsRise .4s ease-out .28s both}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-grp{animation:fsRise .46s cubic-bezier(.2,.9,.3,1) both}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-grp:nth-of-type(1){animation-delay:.18s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-grp:nth-of-type(2){animation-delay:.26s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-grp:nth-of-type(3){animation-delay:.34s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-grp:nth-of-type(n+4){animation-delay:.42s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row{animation:fsRow .38s ease-out both}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row:nth-child(1){animation-delay:.30s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row:nth-child(2){animation-delay:.35s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row:nth-child(3){animation-delay:.40s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row:nth-child(4){animation-delay:.45s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row:nth-child(5){animation-delay:.50s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-row:nth-child(n+6){animation-delay:.55s}
+html:not(.perf-low):not(.lite) body #stSheet.show .ios-ic{animation:fsPop .5s cubic-bezier(.34,1.56,.64,1) .4s both}
+/* переход на вложенную страницу настроек */
+html:not(.perf-low):not(.lite) body #stSheet .ios-page.on{animation:fsPage .32s cubic-bezier(.2,.9,.3,1) both}
+html:not(.perf-low):not(.lite) body #stSheet .ios-row{transition:background-color .15s ease,transform .12s ease}
+html:not(.perf-low):not(.lite) body #stSheet .ios-row:active{transform:scale(.985)}
+
+/* ═════════ ЭКРАН ЗАГРУЗКИ: на весь экран ═════════ */
+html body #splash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100lvh!important;min-height:100dvh;overflow:hidden}
+html body #splash .rs-center{width:100%!important;top:46%!important;gap:clamp(18px,4vh,34px)!important}
+html body #splash .sp-ico{width:min(38vw,168px)!important;height:min(38vw,168px)!important;position:relative}
+html body #splash h1{font-size:clamp(20px,5.6vw,30px)!important;letter-spacing:.46em!important;text-indent:.46em}
+/* подвал: индикатор загрузки и чек-лист этапов */
+html body #splash .rs-foot{width:min(78vw,340px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 44px)!important}
+html body #splash .rs-foot ul,html body #splash .rs-load{display:flex!important}
+html body #splash .rs-foot ul{list-style:none;margin:0 0 14px;padding:0;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--sp-mute,#8a909c)}
+html body #splash .rs-foot li{display:flex;flex-direction:column;align-items:center;gap:5px;opacity:.55;transition:opacity .3s,color .3s}
+html body #splash .rs-foot li b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;transform:scale(.8);transition:transform .35s cubic-bezier(.34,1.56,.64,1),background-color .3s,color .3s}
+html body #splash .rs-foot li:not(.ok) b{color:transparent}
+html body #splash .rs-foot li.ok{opacity:1;color:var(--sp-ink)}
+html body #splash .rs-foot li.ok b{transform:scale(1);background:var(--sp-a);border-color:var(--sp-a);color:#fff}
+html body #splash .rs-load{justify-content:space-between;align-items:center;margin:0 0 8px;font-size:12px;font-weight:600;color:var(--sp-mute,#8a909c)}
+html body #splash .rs-spin{display:inline-block;margin-right:6px;color:var(--sp-a)}
+html body #splash .sp-bar{height:4px!important}
+html body #splash .sp-bar i{transition:width .45s cubic-bezier(.3,.9,.3,1)}
+
+@keyframes spAurora1{0%{transform:translate(-12%,-8%) scale(1)}100%{transform:translate(14%,10%) scale(1.25)}}
+@keyframes spAurora2{0%{transform:translate(12%,10%) scale(1.15)}100%{transform:translate(-14%,-9%) scale(.95)}}
+@keyframes spRing{0%{opacity:.55;transform:scale(.7)}100%{opacity:0;transform:scale(2.1)}}
+@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes spShine{from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes spRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes spSpin{to{transform:rotate(360deg)}}
+@keyframes spBarGlow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 14px 2px color-mix(in srgb,var(--sp-a) 60%,transparent)}}
+
+html:not(.perf-low):not(.lite):not([data-tp]) body #splash#splash:before{display:block!important;content:"";position:absolute;z-index:0;left:-25%;top:-15%;width:95%;height:70%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--sp-a) 34%,transparent),transparent 72%);filter:blur(24px);animation:spAurora1 7s ease-in-out infinite alternate}
+html:not(.perf-low):not(.lite):not([data-tp]) body #splash#splash:after{display:block!important;content:"";position:absolute;z-index:0;right:-25%;bottom:-12%;width:95%;height:70%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--sp-b) 28%,transparent),transparent 72%);filter:blur(28px);animation:spAurora2 8.5s ease-in-out infinite alternate}
+html:not(.perf-low):not(.lite) body #splash .rs-center{position:relative;z-index:2}
+html:not(.perf-low):not(.lite) body #splash .sp-ico{animation:spFloat 3.4s ease-in-out 1.2s infinite}
+html:not(.perf-low):not(.lite) body #splash .sp-ico:before,html:not(.perf-low):not(.lite) body #splash .sp-ico:after{content:"";position:absolute;inset:-6%;border-radius:50%;border:2px solid var(--sp-a);opacity:0;animation:spRing 2.6s ease-out infinite;pointer-events:none}
+html:not(.perf-low):not(.lite) body #splash .sp-ico:after{animation-delay:1.3s}
+html:not(.perf-low):not(.lite) body #splash h1{background:linear-gradient(100deg,var(--sp-ink) 40%,var(--sp-a) 50%,var(--sp-ink) 60%)!important;background-size:260% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;animation:spFade .8s .7s ease forwards,spShine 2.8s 1.5s linear infinite!important}
+html:not(.perf-low):not(.lite) body #splash .rs-foot ul li{animation:spRise .5s ease-out both}
+html:not(.perf-low):not(.lite) body #splash .rs-foot ul li:nth-child(1){animation-delay:.5s}
+html:not(.perf-low):not(.lite) body #splash .rs-foot ul li:nth-child(2){animation-delay:.6s}
+html:not(.perf-low):not(.lite) body #splash .rs-foot ul li:nth-child(3){animation-delay:.7s}
+html:not(.perf-low):not(.lite) body #splash .rs-foot ul li:nth-child(4){animation-delay:.8s}
+html:not(.perf-low):not(.lite) body #splash .rs-spin{animation:spSpin 1.1s linear infinite}
+html:not(.perf-low):not(.lite) body #splash .sp-bar i{animation:spBarGlow 1.6s ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce){
+  html body #stSheet *,html body #splash *,html body #splash:before,html body #splash:after{animation:none!important}
+  html body #splash h1{-webkit-text-fill-color:currentColor!important;background:none!important;opacity:1}
+}
