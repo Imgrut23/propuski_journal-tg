@@ -2,13 +2,13 @@
 <html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
-<script src="js/modes.js?v=2.1"></script><link rel="stylesheet" href="css/modes.css?v=2">
+<script src="js/modes.js?v=2.1"></script><link rel="stylesheet" href="css/modes.css?v=2"><link rel="stylesheet" href="css/stylepack.css?v=1"><script src="js/stylepack.js?v=1"></script>
 <style>@layer rnd,tp;</style><link rel="stylesheet" href="themes/base.css?v=3.1"><link rel="stylesheet" href="themes/ui.css?v=18"><link rel="stylesheet" href="themes/shape.css?v=4.1">
 <link rel="stylesheet" href="css/styles.css?v=3.2.1">
 <link rel="stylesheet" href="css/splash.css?v=1"><link rel="stylesheet" href="css/splash-min.css?v=1"><link rel="stylesheet" href="css/splash-fx.css?v=1">
 <link rel="stylesheet" href="css/mini.css?v=6.1"><link rel="stylesheet" href="css/flat.css?v=20.1">
 <link rel="stylesheet" href="css/diary-sheet.css?v=16.1"><link rel="stylesheet" href="css/lib.css?v=22">
-<link rel="stylesheet" href="css/settings-merge.css?v=8.1"><link rel="stylesheet" href="css/settings-modern.css?v=1"><link rel="stylesheet" href="css/round.css?v=2"><link rel="stylesheet" href="css/diary-compact.css?v=1"><link rel="stylesheet" href="css/menu-fix.css?v=3"><link rel="stylesheet" href="css/diary-head.css?v=2"><link rel="stylesheet" href="css/diary-fit.css?v=7"><link rel="stylesheet" href="css/fullscreen-fx.css?v=2">
+<link rel="stylesheet" href="css/settings-merge.css?v=8.1"><link rel="stylesheet" href="css/settings-modern.css?v=1"><link rel="stylesheet" href="css/round.css?v=2"><link rel="stylesheet" href="css/diary-compact.css?v=1"><link rel="stylesheet" href="css/menu-fix.css?v=3"><link rel="stylesheet" href="css/diary-head.css?v=2"><link rel="stylesheet" href="css/diary-fit.css?v=9"><link rel="stylesheet" href="css/fullscreen-fx.css?v=2">
 <script id="iosInstJs">
 // ── iosInstJs ──
 (function() {
@@ -7220,7 +7220,7 @@ window.newsHtml = function() {
     var n = i("sheetScrim");
     n && n.classList.contains("open") && n.click();
     var t = i("codesView");
-    t.classList.add("open"), t.setAttribute("aria-hidden", "false"), M ? L() : (i("cvList").innerHTML = '<div class="cv-empty">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u043A\u043E\u0434\u0435\u043A\u0441\u043E\u0432\u2026</div>', S().then(function() {
+    t.classList.add("open"), t.setAttribute("aria-hidden", "false"), M ? L() : (t.classList.add("cv-home"), i("cvList").innerHTML = '<div class="cv-empty">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u043A\u043E\u0434\u0435\u043A\u0441\u043E\u0432\u2026</div>', S().then(function() {
       t.classList.contains("open") && L();
     }));
   }
@@ -8323,7 +8323,7 @@ new MutationObserver(tc).observe(r,{attributes:true,attributeFilter:["data-theme
 </script>
 <script src="js/mini.js?v=11"></script>
 <script src="js/diary-sheet.js?v=10"></script><script defer src="js/pptx-view.js?v=7"></script><script defer src="js/pdf-view.js?v=2"></script><script src="js/lib.js?v=25.1"></script>
-<script src="js/settings-merge.js?v=28"></script>
+<script src="js/settings-merge.js?v=30"></script>
 <script id="cpPickJs">
 // ── cpPickJs ──
 (function() {
@@ -8849,6 +8849,6 @@ html.mk-fit:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_
   if(window.visualViewport)visualViewport.addEventListener("resize",sync);
   setInterval(sync,1500);sync();
 })();</script>
-<link rel="stylesheet" href="css/smooth.css?v=1"><script src="js/smooth.js?v=1"></script>
+<link rel="stylesheet" href="css/anim.css?v=2"><script src="js/anim.js?v=2"></script><link rel="stylesheet" href="css/tg-diary.css?v=2"><script src="js/tg-diary.js?v=2"></script><link rel="stylesheet" href="css/smooth.css?v=1"><script src="js/smooth.js?v=2"></script>
 </body>
 </html>
