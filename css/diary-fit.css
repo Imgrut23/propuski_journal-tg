@@ -54,10 +54,10 @@ html body #schedView .lesson-card:active,html body #schedView .day-tab:active{tr
 @keyframes dvSlide{from{opacity:0;transform:translateX(-7px)}to{opacity:1;transform:none}}
 @keyframes dvGlow{0%,100%{box-shadow:0 0 0 0 rgba(45,212,191,0)}50%{box-shadow:0 0 0 4px rgba(45,212,191,.16)}}
 html:not(.perf-low):not(.lite) body #schedule .lesson-card .num{animation:dvPop .42s cubic-bezier(.34,1.56,.64,1) .08s both}
-html:not(.perf-low):not(.lite) body #schedule .lesson-card .lesson-time b{animation:dvSlide .3s ease-out .1s both}
-html:not(.perf-low):not(.lite) body #schedule .lesson-card .subject{animation:dvSlide .34s ease-out .14s both}
-html:not(.perf-low):not(.lite) body #schedule .lesson-card :is(.badge,.lesson-location){animation:dvSlide .34s ease-out .2s both}
-html:not(.perf-low):not(.lite) body #schedule .lesson-card .details{animation:dvSlide .34s ease-out .26s both}
+html:not(.perf-low):not(.lite) body #schedule .lesson-card .lesson-time b{animation:none}
+html:not(.perf-low):not(.lite) body #schedule .lesson-card .subject{animation:none}
+html:not(.perf-low):not(.lite) body #schedule .lesson-card :is(.badge,.lesson-location){animation:none}
+html:not(.perf-low):not(.lite) body #schedule .lesson-card .details{animation:none}
 html:not(.perf-low):not(.lite) body #schedule .lesson-card:nth-child(2) :is(.num,.lesson-time b,.subject,.badge,.lesson-location,.details){animation-delay:.12s}
 html:not(.perf-low):not(.lite) body #schedule .lesson-card:nth-child(3) :is(.num,.lesson-time b,.subject,.badge,.lesson-location,.details){animation-delay:.18s}
 html:not(.perf-low):not(.lite) body #schedule .lesson-card:nth-child(n+4) :is(.num,.lesson-time b,.subject,.badge,.lesson-location,.details){animation-delay:.24s}
@@ -87,7 +87,7 @@ html:not(.perf-low):not(.lite) body #schedView .sticky-bar .day-tab:nth-of-type(
 html:not(.perf-low):not(.lite) body #schedView .sticky-bar .day-tab:nth-of-type(4){animation-delay:.09s}
 html:not(.perf-low):not(.lite) body #schedView .sticky-bar .day-tab:nth-of-type(5){animation-delay:.12s}
 html:not(.perf-low):not(.lite) body #schedView .sticky-bar .day-tab:nth-of-type(6){animation-delay:.15s}
-html:not(.perf-low):not(.lite) body #schedule .lesson-card .badge{animation:dvSlide .34s ease-out .2s both,dvBadge .9s ease-out .5s 1 both}
+html:not(.perf-low):not(.lite) body #schedule .lesson-card .badge{animation:dvBadge .9s ease-out .15s 1 both}
 /* день «вперёд» — содержимое карточек въезжает справа, «назад» — слева */
 html:not(.perf-low):not(.lite) body #schedView[data-dir="r"] #schedule .lesson-card :is(.lesson-time b,.subject,.details,.lesson-location){animation-name:dvSlideR}
 @media (prefers-reduced-motion:reduce){html body #schedView *{animation:none!important}}
@@ -98,4 +98,5 @@ html.diary.journal-off body #bnav{opacity:0!important;visibility:hidden!importan
 html.diary.journal-off body #bnav::before,html.diary.journal-off body #bnav::after{display:none!important}
 html.diary.journal-off body #bnav>*,html.diary.journal-off #navLens{display:none!important}
 html.diary.journal-off body #dockMenu{background:var(--card,#1c1c1e)!important;border-radius:999px!important;box-shadow:0 4px 16px rgba(0,0,0,.28)!important;border:1px solid color-mix(in srgb,var(--acc,#2dd4bf) 22%,transparent)!important}
+html.diary.journal-off body #dockMenu.open{background:var(--acc,#2dd4bf)!important;color:var(--acc-ink,#fff)!important}
 }

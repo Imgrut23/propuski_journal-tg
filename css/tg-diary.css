@@ -1,0 +1,10 @@
+/* Режим «Только дневник» (флаг устройства set:diaryonly): на экране входа Telegram-кнопки нет — выбирается только группа и открывается дневник.
+   Вход через Telegram живёт в самом дневнике (карточки #dvTgCard / #dvTgGuest). Внутри Telegram Mini App вход остаётся как был. */
+html.diary-only:not(.tg-twa):not(.tg-show) body #login #tgBox{display:none!important}
+#dvTgCard,#dvTgGuest{display:none;margin:12px 0 90px;padding:14px 16px}
+html.journal-off #dvTgCard{display:block}
+#dvTgCard:has(.qrUserOnly.hidden){display:none!important}
+html.diary-only.guest #dvTgGuest{display:block}
+#dvTgCard .sect{margin:0;padding:0;border:0;background:none}
+#dvTgCard h2,#dvTgGuest h2{margin:0 0 6px;font-size:16px}
+#dvTgGuest p{margin:0 0 10px}
