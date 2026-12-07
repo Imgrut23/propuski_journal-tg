@@ -234,6 +234,11 @@
     if (vb) { var off = vb.querySelector('button[data-v="0"]'); vOn = !(off && off.getAttribute("aria-pressed") === "true"); }
     if (ui.vib) ui.vib._sw.classList.toggle("on", vOn);
     if (ui.hv) ui.hv._sw.classList.toggle("on", headViewOn());
+    if (window.STYLEPACK && ui.styleRoot) ui.styleRoot._v.textContent = STYLEPACK.label();
+    if (window.ANIM) {
+      if (ui.ripple) ui.ripple._sw.classList.toggle("on", ANIM.get("ripple") === "1");
+      if (ui.animRoot) ui.animRoot._v.textContent = ANIM.label("day");
+    }
     if (ui.dio) ui.dio._sw.classList.toggle("on", diaryOnlyOn());
     var bio = $("stBio"), bOn = !!bio && bio.getAttribute("aria-pressed") === "true";
     if (ui.bioRow) ui.bioRow._v.textContent = bOn ? "Вкл" : "Выкл";
@@ -568,6 +573,51 @@
     }
 
 
+
+    /* стиль карточек поверх любой темы (stylepack.js) */
+    if (window.STYLEPACK && !STYLEPACK.lite) {
+      var pStyle = addPage("style", "Стиль карточек");
+      var stRows = STYLEPACK.list.map(function (it) {
+        var rw = row({ icon: it.ico, color: "purple", title: it.name, check: true });
+        rw.classList.add("ios-radio");
+        rw._b = { getAttribute: function () { return STYLEPACK.get() === it.id ? "true" : "false"; } };
+        rw.onclick = function () { STYLEPACK.set(it.id); refresh(); };
+        return rw;
+      });
+      pStyle.appendChild(group("Вид карточек и кнопок", stRows, "Работает с любой темой: цвета берутся из выбранной темы. «Как в теме» — родной вид темы."));
+      ui.styleRoot = row({ icon: "🎭", color: "purple", title: "Стиль карточек", value: STYLEPACK.label(), chev: true, onclick: function () { go("style"); } });
+      root.appendChild(group("", [ui.styleRoot]));
+    }
+
+    /* анимации: переходы между днями, карточки, фон, «рябь» (anim.js) */
+    if (window.ANIM) {
+      var pAnim = addPage("anim", "Анимации");
+      var preview = function (kind, id, grp) {
+        var l = grp.querySelector(".ios-list"); if (!l) return;
+        if (kind === "day") ANIM.day(l, 1, id); else if (kind === "card") ANIM.cards(l, id);
+      };
+      var animGroup = function (kind, caption, items, extra, foot) {
+        var rows = extra.concat(items).map(function (it) {
+          var rw = row({ icon: it.ico, color: "teal", title: it.name, check: true });
+          rw.classList.add("ios-radio");
+          rw._b = { getAttribute: function () { return ANIM.get(kind) === it.id ? "true" : "false"; } };
+          return rw;
+        });
+        var ids = extra.concat(items);
+        var g = group(caption, rows, foot);
+        rows.forEach(function (rw, i) {
+          rw.onclick = function () { ANIM.set(kind, ids[i].id); refresh(); preview(kind, ids[i].id, g); };
+        });
+        return g;
+      };
+      pAnim.appendChild(animGroup("day", "Переключение дней", ANIM.DAY, [{ id: "mix", name: "Микс — каждый раз новая", ico: "🎲" }, { id: "none", name: "Без анимации", ico: "⏹" }], "Выбранный вариант проигрывается на списке сразу при выборе."));
+      pAnim.appendChild(animGroup("card", "Появление карточек", ANIM.CARD, [{ id: "mix", name: "Микс", ico: "🎲" }, { id: "none", name: "Без анимации", ico: "⏹" }], ""));
+      pAnim.appendChild(animGroup("bg", "Фон", ANIM.BG, [], "Фон живёт отдельно от дневника: при переключении дней он не дёргается. В экономном режиме частиц меньше."));
+      ui.ripple = row({ icon: "💧", color: "blue", title: "Рябь при нажатии", sw: true, onclick: function () { ANIM.set("ripple", ANIM.get("ripple") === "1" ? "0" : "1"); refresh(); } });
+      pAnim.appendChild(group("", [ui.ripple]));
+      ui.animRoot = row({ icon: "✨", color: "pink", title: "Анимации", value: ANIM.label("day"), chev: true, onclick: function () { go("anim"); } });
+      root.appendChild(group("", [ui.animRoot]));
+    }
 
     if (r !== "user") {
       var gr = itemRows(["grpRoles", "grpSkin", "grpBase"]);

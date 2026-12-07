@@ -58,6 +58,7 @@
       var prev = last; last = p;
       if (!prev || !shown(p)) return;
       var dir = prev.isConnected && prev.parentNode === p.parentNode && order(p) < order(prev) ? -1 : 1;
+      if (window.ANIM) { ANIM.day(p, dir); ANIM.cards(p); return; }
       slide(p, dir, full ? 56 : 28, full ? 260 : 180);
       cascade(p);
     }).observe(view, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
