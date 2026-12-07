@@ -49,7 +49,7 @@
   };
 
   /* ── дни в дневнике (нажатие и свайп) ── */
-  var view = $("schedView"), last = null;
+  var view = $("schedView"), last = null, shownKey = "", shownAt = 0;
   function order(p) { return p && p.parentNode ? Array.prototype.indexOf.call(p.parentNode.children, p) : 0; }
   if (view && window.MutationObserver) {
     new MutationObserver(function () {
@@ -57,6 +57,10 @@
       if (!p || p === last) return;
       var prev = last; last = p;
       if (!prev || !shown(p)) return;
+      /* тот же день перерисовался сразу после показа — второй раз не анимируем (иначе моргает) */
+      var key = p.className, now = Date.now(), again = key === shownKey && now - shownAt < 800;
+      shownKey = key; shownAt = now;
+      if (again) return;
       var dir = prev.isConnected && prev.parentNode === p.parentNode && order(p) < order(prev) ? -1 : 1;
       if (window.ANIM) { ANIM.day(p, dir); ANIM.cards(p); return; }
       slide(p, dir, full ? 56 : 28, full ? 260 : 180);

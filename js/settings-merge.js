@@ -207,7 +207,12 @@
     var seg = $(segId), rows = [];
     if (!seg) return rows;
     seg.querySelectorAll("button").forEach(function (b) {
-      var rw = row({ title: b.textContent, check: true, onclick: function () { b.click(); refresh(); } });
+      var rw = row({ title: b.textContent, check: true, onclick: function () {
+        /* тема меняется одним кадром: без этого кнопки и поля докрашиваются с опозданием */
+        var de = document.documentElement;
+        if (segId === "sgTheme") { de.classList.add("th-now"); setTimeout(function () { de.classList.remove("th-now"); }, 400); }
+        b.click(); refresh();
+      } });
       rw._b = b; rw.classList.add("ios-radio");
       rows.push(rw);
     });
@@ -553,7 +558,7 @@
       try { localStorage.setItem("set:diaryonly", on ? "1" : "0"); } catch (e) {}
       if (ui.dio) ui.dio._sw.classList.toggle("on", on);
       closeThen(function () {
-        try { navKey = null; tab = on ? "diary" : (isHead ? "today" : "mark"); applyTab(); render(); scrollTo(0, 0); } catch (e) {}
+        try { if (on && isHead) setSched(true, true); navKey = null; tab = on ? "diary" : (isHead ? "today" : "mark"); applyTab(); render(); scrollTo(0, 0); } catch (e) {}
       });
     } }) : null;
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
