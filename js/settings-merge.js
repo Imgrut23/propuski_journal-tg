@@ -58,46 +58,61 @@
     document.querySelectorAll("#sheet .inst").forEach(function (t) { t.style.setProperty("display", "none", "important"); });
     var sv = $("svcBtn"); if (sv) sv.style.setProperty("display", "none", "important");
   }
-  /* компактная шапка дневника: класс на <html>, по умолчанию включена (set:dvc = "0" — выключена) */
-  function dvcOn() { try { return localStorage.getItem("set:dvc") !== "0"; } catch (e) { return true; } }
+  /* компактная шапка дневника — всегда включена (класс на <html>), отдельного переключателя в настройках нет */
+  function dvcOn() { return true; }
   function headViewOn() { try { return localStorage.getItem("set:headview") === "1"; } catch (e) { return false; } }
+  /* «Только дневник» — личный переключатель на этом устройстве (set:diaryonly = "1"): прячет журнал только у меня, у остальных ничего не меняется */
+  function diaryOnlyOn() { try { return localStorage.getItem("set:diaryonly") === "1"; } catch (e) { return false; } }
   function dvcApply() { document.documentElement.classList.toggle("dv-compact", dvcOn()); }
   dvcApply();
   hideMenuTiles();
   (function () { var m = $("modeSwitch"); if (m) m.style.setProperty("display", "none", "important"); })();
 
-  /* одна кнопка «Материалы» в меню: нажал — прямо под плитками раскрывается список Лекции / Практикумы / Кодексы (без отдельного окна) */
+  /* одна кнопка «Материалы» в меню: нажал — открывается окно выбора Кодексы / Практикумы / Презентации */
   function closeMenu() { var sc = $("sheetScrim"); sc && sc.click(); }
   function matItems() {
     var all = [
-      { k: "lib", ico: "📚", t: "Лекции", f: function () { var l = $("libTile"); l && l.click(); } },
-      { k: "prac", ico: "📝", t: "Практикумы", f: function () { closeMenu(); setTimeout(function () { try { window.openPrac(); } catch (e) {} }, 60); } },
-      { k: "codes", ico: "⚖️", t: "Кодексы", f: function () { closeMenu(); setTimeout(function () { try { window.openCodes(); } catch (e) {} }, 60); } }
+      { k: "codes", ico: "⚖️", t: "Кодексы", d: "Статьи и поиск по номеру", f: function () { window.openCodes && window.openCodes(); } },
+      { k: "prac", ico: "📝", t: "Практикумы", d: "Задачи и разборы", f: function () { window.openPrac && window.openPrac(); } },
+      { k: "lib", ico: "📊", t: "Презентации", d: "Лекции и презентации с Google Диска", f: function () { window.openLib && window.openLib(); } }
     ];
     return all.filter(function (x) { return !window.MODE || x.k === "lib" || MODE.allows(x.k); });
   }
-  function matPanel() {
-    var sh = $("sheet"), p = $("matInline");
-    if (p || !sh) return p;
-    p = document.createElement("div"); p.id = "matInline"; p.className = "mat-inline"; p.setAttribute("role", "group"); p.setAttribute("aria-label", "Материалы");
+  /* окно выбора «Материалы»: создаётся заранее и открывается сразу (раньше панель строилась при первом нажатии и раздвигала меню — оно «проползало») */
+  var matEl = null;
+  function matClose() {
+    if (!matEl) return;
+    matEl.classList.remove("show"); matEl.setAttribute("aria-hidden", "true");
+    var t = $("codesTile"); t && (t.setAttribute("aria-expanded", "false"), t.classList.remove("on"));
+  }
+  function matFill() {
+    var list = matEl.querySelector(".mp-list"); list.innerHTML = "";
     matItems().forEach(function (it) {
       var b = document.createElement("button"); b.type = "button"; b.dataset.k = it.k;
-      b.innerHTML = "<span>" + it.ico + "</span><b>" + it.t + "</b><i>›</i>";
-      b.addEventListener("click", function (e) { e.stopPropagation(); it.f(); });
-      p.appendChild(b);
+      b.innerHTML = "<span class=\"mp-ic\">" + it.ico + "</span><span class=\"mp-tx\"><b>" + it.t + "</b><small>" + it.d + "</small></span><i>›</i>";
+      b.addEventListener("click", function (e) { e.stopPropagation(); matClose(); setTimeout(it.f, 140); });
+      list.appendChild(b);
     });
-    var g = sh.querySelector(".sheet-grid");
-    g && g.parentNode.insertBefore(p, g.nextSibling);
-    return p;
+  }
+  function matBuild() {
+    if (matEl || !document.body) return matEl;
+    matEl = document.createElement("div"); matEl.id = "matPick"; matEl.setAttribute("role", "dialog"); matEl.setAttribute("aria-modal", "true"); matEl.setAttribute("aria-label", "Материалы"); matEl.setAttribute("aria-hidden", "true");
+    matEl.innerHTML = "<div class=\"mp-box\"><div class=\"mp-h\">Материалы</div><div class=\"mp-list\"></div></div>";
+    matEl.addEventListener("click", function (e) { if (e.target === matEl) matClose(); });
+    document.addEventListener("keydown", function (e) { e.key === "Escape" && matClose(); });
+    document.body.appendChild(matEl); matFill();
+    return matEl;
   }
   function materials() {
-    /* только лекции доступны — выбор не нужен */
-    if (matItems().length < 2) { var lt = $("libTile"); lt && lt.click(); return; }
-    var p = matPanel(); if (!p) return;
-    var open = !p.classList.contains("open");
-    p.classList.toggle("open", open);
-    var t = $("codesTile"); t && (t.setAttribute("aria-expanded", open ? "true" : "false"), t.classList.toggle("on", open));
+    /* доступна только одна вкладка — выбор не нужен */
+    if (matItems().length < 2) { closeMenu(); window.openLib && window.openLib(); return; }
+    var p = matBuild(); if (!p) return;
+    matFill();
+    closeMenu();
+    p.setAttribute("aria-hidden", "false"); p.classList.add("show");
+    var t = $("codesTile"); t && (t.setAttribute("aria-expanded", "true"), t.classList.add("on"));
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", matBuild); else matBuild();
   function setupMaterials() {
     var t = $("codesTile");
     if (!t) return;
@@ -218,8 +233,8 @@
     var vb = $("sgVib"), vOn = true;
     if (vb) { var off = vb.querySelector('button[data-v="0"]'); vOn = !(off && off.getAttribute("aria-pressed") === "true"); }
     if (ui.vib) ui.vib._sw.classList.toggle("on", vOn);
-    if (ui.dvc) ui.dvc._sw.classList.toggle("on", dvcOn());
     if (ui.hv) ui.hv._sw.classList.toggle("on", headViewOn());
+    if (ui.dio) ui.dio._sw.classList.toggle("on", diaryOnlyOn());
     var bio = $("stBio"), bOn = !!bio && bio.getAttribute("aria-pressed") === "true";
     if (ui.bioRow) ui.bioRow._v.textContent = bOn ? "Вкл" : "Выкл";
     if (ui.bioSw) { ui.bioSw._sw.classList.toggle("on", bOn); ui.bioSw.classList.toggle("dis", !!(bio && bio.disabled)); }
@@ -376,16 +391,9 @@
       };
       wrap.appendChild(b);
     });
-    var rnd = document.createElement("button"); rnd.type = "button"; rnd.className = "tp-chip rnd"; rnd.textContent = "🎲 Случайная";
+    var rnd = document.createElement("button"); rnd.type = "button"; rnd.className = "tp-chip rnd"; rnd.textContent = "🎲"; rnd.setAttribute("aria-label", "Случайная тема"); rnd.title = "Случайная тема";
     rnd.onclick = function (e) { TP.random(e); setTimeout(refresh, 0); };
     wrap.appendChild(rnd);
-    var dn = document.createElement("button"); dn.type = "button"; dn.className = "tp-chip rnd"; dn.setAttribute("aria-label", "Мелкая сетка");
-    function dnTxt() { dn.textContent = ui.tpDense ? "▦ Крупно" : "▦ Мелко"; }
-    dn.onclick = function () {
-      ui.tpDense = !ui.tpDense; try { localStorage.setItem("set:tpdense", ui.tpDense ? "1" : "0"); } catch (e) {}
-      ui.tpBody.classList.toggle("dense", ui.tpDense); dnTxt();
-    };
-    dnTxt(); wrap.appendChild(dn);
     syncChips();
   }
   function buildChipsCounts() {
@@ -429,8 +437,6 @@
     bar.appendChild(ui.tpFind); bar.appendChild(ui.tpChips);
     page.appendChild(bar);
     ui.tpBody = div("tp-body"); page.appendChild(ui.tpBody);
-    try { ui.tpDense = localStorage.getItem("set:tpdense") !== "0"; } catch (e) { ui.tpDense = true; }
-    ui.tpBody.classList.toggle("dense", ui.tpDense);
     ui.tpBar = bar;
     /* поиск и разделы прилипают под шапкой настроек */
     requestAnimationFrame(function () { var nv = ios && ios.querySelector(".ios-nav"); if (nv && nv.offsetHeight) bar.style.top = (nv.offsetHeight - 1) + "px"; });
@@ -526,10 +532,6 @@
       var isOn = !(off && off.getAttribute("aria-pressed") === "true");
       (isOn ? off : on).click(); refresh();
     } });
-    ui.dvc = row({ icon: "📅", color: "orange", title: "Компактный вид (дневник, «Моя страница»)", sw: true, onclick: function () {
-      try { localStorage.setItem("set:dvc", dvcOn() ? "0" : "1"); } catch (e) {}
-      dvcApply(); refresh();
-    } });
     /* только для разработчика: по умолчанию вид студента, режим старосты включается здесь */
     ui.hv = realAdmin() ? row({ icon: "👑", color: "red", title: "Режим старосты", sw: true, onclick: function () {
       var on = !headViewOn();
@@ -540,8 +542,17 @@
         try { flipped = false; isHead = on; isTempHead = false; tab = null; setSched(false, true); scrollTo(0, 0); show(); } catch (e) {}
       });
     } }) : null;
+    /* журнал скрывается только на этом устройстве; староста без журнала остался бы без дневника, поэтому ему строка не нужна */
+    ui.dio = (r === "admin" || (r === "user" && !isHead)) ? row({ icon: "📖", color: "green", title: "Только дневник (скрыть журнал)", sw: true, onclick: function () {
+      var on = !diaryOnlyOn();
+      try { localStorage.setItem("set:diaryonly", on ? "1" : "0"); } catch (e) {}
+      if (ui.dio) ui.dio._sw.classList.toggle("on", on);
+      closeThen(function () {
+        try { navKey = null; tab = on ? "diary" : (isHead ? "today" : "mark"); applyTab(); render(); scrollTo(0, 0); } catch (e) {}
+      });
+    } }) : null;
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
-    root.appendChild(group("", [ui.theme, ui.vib, ui.dvc].concat(ui.hv ? [ui.hv] : [], [ui.bioRow])));
+    root.appendChild(group("", [ui.theme, ui.vib].concat(ui.hv ? [ui.hv] : [], ui.dio ? [ui.dio] : [], [ui.bioRow])));
 
     /* режим приложения: Лайт / Средний / Полный (modes.js) */
     if (window.MODE) {
