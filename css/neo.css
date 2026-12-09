@@ -186,3 +186,11 @@ html.neo.neo-glass.perf-low[data-theme="dark"] :is(.sheet,#sheet,#stSheet,.qs-sh
 html.neo.neo-glass.perf-low[data-theme="light"],html.neo.neo-glass.lite[data-theme="light"]{--card:rgba(255,255,255,.78)!important;--soft:rgba(255,255,255,.62)!important;--dock:rgba(255,255,255,.85)!important}
 html.neo.neo-glass.perf-low[data-theme="dark"],html.neo.neo-glass.lite[data-theme="dark"]{--card:rgba(30,34,52,.82)!important;--soft:rgba(60,66,92,.6)!important;--dock:rgba(28,32,50,.88)!important}
 }
+
+/* Производительность: размытие фона (backdrop-filter) оставляем только у одиночных всплывающих окон.
+   У карточек, пар, вкладок дней, панелей и кнопок оно пересчитывалось каждый кадр поверх живого фона и тормозило даже флагманы.
+   Слой neo объявлен первым, поэтому эти !important сильнее и стеклянных стилей neo, и «Стиля карточек». */
+@layer neo{
+html:not(#a):not(#b):not(#c) body :is(.card,.lesson-card,.day-tab,.period-card,#dvUnit,#pairsLeft,#netPill,.rc,.fab,#menuFab,#diaryMini,#bulkMini,#calMini,#dockMenu,#bnav,.dv-head,.sticky-bar,.set-group,#jrCard,#mineCard,.sheet-card,.chip,.tile,button.main){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}

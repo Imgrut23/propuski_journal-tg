@@ -109,3 +109,15 @@ html body #stSheet#stSheet .tp-seg .ios-radio .ios-t{flex:0 0 auto!important;fon
 html body #stSheet#stSheet .tp-seg .ios-radio.sel{color:var(--acc-ink,#fff)!important}
 html body #stSheet#stSheet .tp-seg .ios-ck{display:none!important}
 @media (prefers-reduced-motion:reduce){html body #stSheet#stSheet .tp-seg .ios-list::before,html body #stSheet#stSheet .tp-seg .ios-radio::before{transition:none}}
+
+/* Настройки появляются сразу, целиком: без каскада по группам, без «парения» и без въезда страниц */
+html:not(#x) body #stSheet:not(#y) .st,
+html:not(#x) body #stSheet:not(#y) .st *,
+html:not(#x) body #stSheet:not(#y) .ios-page.on,
+html:not(#x) body #stSheet:not(#y) .ios-grp,
+html:not(#x) body #stSheet:not(#y) .ios-nav,
+html:not(#x) body #stSheet:not(#y) .ios-hero-i,
+html:not(#x) body #stSheet:not(#y) .ios-hero-t,
+html:not(#x) body #stSheet:not(#y) .ios-cap,
+html:not(#x) body #stSheet:not(#y) .tp-card{animation:none!important;animation-delay:0s!important}
+html body #stSheet .tp-live:before{animation:none!important}
