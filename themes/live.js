@@ -17,6 +17,11 @@
   var QKEY = "tp:lq", lvl = 0, slowN = 0, calmN = 0;
   function qGet(id) { try { var m = JSON.parse(localStorage.getItem(QKEY) || "{}"); return m[id] | 0; } catch (e) { return 0; } }
   function qSet(id, v) { try { var m = JSON.parse(localStorage.getItem(QKEY) || "{}"); if (v) m[id] = v; else delete m[id]; localStorage.setItem(QKEY, JSON.stringify(m)); } catch (e) {} }
+  /* пока пролистывают страницу, фон рисуется реже: кадры нужны прокрутке, а не частицам */
+  var scrollAt = 0;
+  function onScroll() { scrollAt = performance.now(); }
+  window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+  window.addEventListener("touchmove", onScroll, { passive: true, capture: true });
   var rm = null; try { rm = matchMedia("(prefers-reduced-motion: reduce)"); } catch (e) {}
   var TAU = 6.283185307;
 
@@ -71,7 +76,7 @@
     cols = cfg.c[dark ? 0 : 1];
     fps = fpsCap() || 60; if (lvl >= 1) fps = Math.min(fps, 60); iv = 1000 / fps;
     sc = Math.max(.7, Math.min(1.5, H / 800));
-    var n = Math.round(cfg.n * Math.min(1.4, Math.max(.6, W * H / 400000)) * (lvl >= 2 ? .5 : 1));
+    var n = Math.round(cfg.n * Math.min(1.4, Math.max(.6, W * H / 400000)) * (lvl >= 2 ? .5 : 1) * (fps >= 60 ? .6 : .5));
     parts = []; drops = []; shoot = null; bulbs = [];
     if (cfg.k !== "wave" && cfg.k !== "grid" && cfg.k !== "matrix") for (var i = 0; i < n; i++) parts.push(mk(true));
     if (cfg.k === "matrix") {
@@ -92,7 +97,7 @@
   }
   function size() {
     if (!cv) return;
-    var cap = fpsCap() >= 120 ? 2 : 1.5;
+    var cap = 1;   /* выше 1.5x на фоне из мелких частиц разницы не видно, а нагрузка растёт вдвое */
     dpr = lvl >= 2 ? 1 : Math.min(cap, window.devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -280,11 +285,12 @@
     raf = 0;
     if (!allowed() || document.hidden) { stop(); return; }
     raf = requestAnimationFrame(frame);
-    var iv2 = root.classList.contains("st-lock") ? Math.max(iv, 33.3) : iv;   /* пока открыты настройки — не больше 30 FPS */
+    var scrolling = t - scrollAt < 160;
+    var iv2 = (root.classList.contains("st-lock") || scrolling) ? Math.max(iv, 33.3) : iv;   /* настройки открыты или идёт прокрутка — не больше 30 FPS */
     if (t < due - 1.5) return;                        /* ограничение 60 / 120 FPS (без накопления ошибки) */
     due = Math.max(due + iv2, t + iv2 * .5);
     var dt = last ? Math.min(50, t - last) : iv; last = t;
-    if (underSplash()) return;
+    if (underSplash() || root.classList.contains("st-lock")) { statT = t; statN = 0; last = 0; return; }
     if (root.classList.contains("lb-lock")) { statT = t; statN = 0; last = 0; return; }   /* фон закрыт «Лекциями» — не тратим кадры */
     if (root.getAttribute("data-tp") + "|" + root.getAttribute("data-theme") !== key) setup();
     draw(t, dt);
@@ -292,7 +298,8 @@
     if (t - statT >= 1000) {
       statFps = Math.round(statN * 1000 / (t - statT)); statN = 0; statT = t;
       var tgt = 1000 / iv2;
-      if (statFps < tgt * .8 && !root.classList.contains("tp-sw")) { slowN++; calmN = 0; } else { slowN = 0; calmN++; }
+      if (scrolling) { slowN = 0; }                  /* прокрутка занижает счётчик — не считаем это «тормозами» темы */
+      else if (statFps < tgt * .85 && !root.classList.contains("tp-sw")) { slowN++; calmN = 0; } else { slowN = 0; calmN++; }
       if (slowN >= 2 && lvl < 3) {
         lvl++; slowN = 0; var id = root.getAttribute("data-tp"); qSet(id, lvl);
         if (lvl >= 3) { stop(); return; }
