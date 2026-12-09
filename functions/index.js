@@ -31,17 +31,20 @@ exports.tgLogin = onRequest(
   { region: "europe-west1", secrets: [BOT_TOKEN], cors: true },
   async (req, res) => {
     if (req.method !== "POST") return res.status(405).json({ error: "method" });
-    const data = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    let data;
+    try { data = typeof req.body === "string" ? JSON.parse(req.body) : req.body; } catch (e) { return res.status(400).json({ error: "Неверный запрос." }); }
     if (!verify(data, BOT_TOKEN.value())) {
       return res.status(401).json({ error: "Подпись Telegram не прошла проверку." });
     }
+    try {
 
     const db = admin.database();
     const [studentsSnap, cfgSnap] = await Promise.all([
       db.ref("journal/students").get(),
       db.ref("journal/cfg").get(),
     ]);
-    const students = studentsSnap.val() || [];
+    const sv = studentsSnap.val() || [];
+    const students = (Array.isArray(sv) ? sv : Object.values(sv)).filter(Boolean);
     const cfg = cfgSnap.val() || {};
     const tgIds = cfg.tgId || {}; // { telegramId: "Фамилия Имя" }
     const tgNames = cfg.tg || {}; // { "Фамилия Имя": "username" }
@@ -63,5 +66,9 @@ exports.tgLogin = onRequest(
       });
     }
     res.json({ name });
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: "Ошибка сервера. Попробуйте позже." });
+    }
   }
 );
