@@ -151,6 +151,7 @@
     order.push(head("Безопасность"),q("#rBio"),head("Прочее"));
     var links=document.createElement("div");links.className="st-links";
     [["Обозначения","legendBtn"],["Инфо и лог","infoBtn"],["Установить приложение","instBtn"]].forEach(function(p){
+      if(p[1]==="legendBtn"&&typeof journalOff==="function"&&journalOff()&&!isGuest)return;
       var src=p[1]==="instBtn"?document.querySelector("#sheet .tile.inst"):document.getElementById(p[1]);
       if(!src)return;var b=document.createElement("button");b.type="button";b.textContent=p[0];
       b.onclick=function(){var s=q("#stOk");if(s)s.click();setTimeout(function(){src.click()},150)};links.appendChild(b)});
