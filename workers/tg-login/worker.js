@@ -33,7 +33,10 @@ async function verify(data, token) {
   const secret = await crypto.subtle.digest("SHA-256", enc.encode(token));
   const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const calc = hex(await crypto.subtle.sign("HMAC", key, enc.encode(check)));
-  if (calc !== String(hash).toLowerCase()) return false;
+  const a = String(hash).toLowerCase();
+  let diff = calc.length ^ a.length;
+  for (let i = 0; i < calc.length; i++) diff |= calc.charCodeAt(i) ^ (a.charCodeAt(i) || 0);
+  if (diff !== 0) return false;
   return Date.now() / 1000 - Number(rest.auth_date) < 86400; // не старше суток
 }
 
@@ -129,11 +132,15 @@ export default {
     // код группы: из реестра; для 4501 по умолчанию — прежний
     const groupCode = String((reg && reg.code) || (group === "4501" ? env.GROUP_CODE || "4501" : (group === "4502" || group === "4503" ? group : "")));
 
-    const [students, cfg] = await Promise.all([
-      fetch(DB + "/students.json").then((r) => r.json()),
-      fetch(DB + "/cfg.json").then((r) => r.json()),
-    ]);
-    const list = students || [];
+    let students, cfg;
+    try {
+      [students, cfg] = await Promise.all([
+        fetch(DB + "/students.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
+        fetch(DB + "/cfg.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
+      ]);
+    } catch (e) { return json({ error: "База данных недоступна. Попробуйте позже." }, 503); }
+    // RTDB может вернуть массив с дырками как объект
+    const list = (Array.isArray(students) ? students : Object.values(students || {})).filter(Boolean);
     const tgIds = (cfg && cfg.tgId) || {};   // { telegramId: "Фамилия Имя" }
     const tgNames = (cfg && cfg.tg) || {};   // { "Фамилия Имя": "username" }
     const id = String(data.id);
