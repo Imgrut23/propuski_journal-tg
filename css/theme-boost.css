@@ -7,9 +7,9 @@ html body #stSheet .tp-live{-webkit-backdrop-filter:none!important;backdrop-filt
 html body #stSheet .tp-live:before{animation:none!important}
 /* бесконечная анимация тени у вкладки дня перерисовывала экран постоянно: оставляем статичное кольцо */
 html body #schedView .day-tab,html body #schedView .day-tab.active{animation:none!important}
-html[data-tp] body #schedView .day-tab.active{box-shadow:0 0 0 3px color-mix(in srgb,var(--tp-acc) 30%,transparent)!important}
+html[data-tp]:not(.neo) body #schedView .day-tab.active{box-shadow:0 0 0 3px color-mix(in srgb,var(--tp-acc) 30%,transparent)!important}
 /* карточки пар: чуть прозрачные и с цветным краем темы, фон просвечивает без blur */
-html[data-tp] body #schedule .lesson-card{background:color-mix(in srgb,var(--card) 88%,transparent)!important;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tp-acc) 30%,transparent),0 6px 18px color-mix(in srgb,var(--tp-acc) 16%,transparent)!important}
+html[data-tp]:not(.neo) body #schedule .lesson-card{background:color-mix(in srgb,var(--card) 88%,transparent)!important;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--tp-acc) 30%,transparent),0 6px 18px color-mix(in srgb,var(--tp-acc) 16%,transparent)!important}
 /* карточки не перерисовываются за экраном */
 html body #schedule .lesson-card{content-visibility:auto;contain-intrinsic-size:auto 150px}
 }
