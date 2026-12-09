@@ -2,13 +2,13 @@
 <html lang="ru" data-theme="light">
 <head><style>@layer neo,thnow,rnd,tp;</style><script>try{var _n=localStorage.getItem("absence:neo")||"1";if(_n!=="0")document.documentElement.classList.add("neo");if(_n==="g")document.documentElement.classList.add("neo-glass")}catch(e){document.documentElement.classList.add("neo")}</script><style>/* смена День/Ночь без «докрашивания»; слой объявлен первым, поэтому сильнее остальных !important */@layer thnow{html.th-now body,html.th-now body *{transition:none!important}}</style>
 <meta charset="utf-8">
-<script src="js/modes.js?v=2.3"></script><link rel="stylesheet" href="css/modes.css?v=2"><link rel="stylesheet" href="css/stylepack.css?v=1"><script src="js/stylepack.js?v=1"></script>
+<script id="tickGate">/* частые таймеры (≤3 с) не работают, пока вкладка скрыта: меньше нагрузка на CPU и батарею */(function(){var si=window.setInterval;window.setInterval=function(f,d){if(typeof f==="function"&&d<=3000){var a=[].slice.call(arguments,2);return si.call(window,function(){if(!document.hidden)f.apply(this,a)},d)}return si.apply(window,arguments)}})();</script><script src="js/modes.js?v=2.3"></script><link rel="stylesheet" href="css/modes.css?v=2"><link rel="stylesheet" href="css/stylepack.css?v=1"><script src="js/stylepack.js?v=1"></script>
 <style>@layer rnd,tp;</style><link rel="stylesheet" href="themes/base.css?v=3.2"><link rel="stylesheet" href="themes/ui.css?v=18"><link rel="stylesheet" href="themes/shape.css?v=4.1">
-<link rel="stylesheet" href="css/styles.css?v=3.2.1">
+<link rel="stylesheet" href="css/styles.css?v=3.2.2">
 <link rel="stylesheet" href="css/splash.css?v=1"><link rel="stylesheet" href="css/splash-min.css?v=1"><link rel="stylesheet" href="css/splash-fx.css?v=1">
 <link rel="stylesheet" href="css/mini.css?v=6.1"><link rel="stylesheet" href="css/flat.css?v=20.1">
 <link rel="stylesheet" href="css/diary-sheet.css?v=16.1"><link rel="stylesheet" href="css/lib.css?v=22">
-<link rel="stylesheet" href="css/settings-merge.css?v=8.1"><link rel="stylesheet" href="css/settings-modern.css?v=4"><link rel="stylesheet" href="css/round.css?v=2"><link rel="stylesheet" href="css/diary-compact.css?v=1"><link rel="stylesheet" href="css/menu-fix.css?v=3"><link rel="stylesheet" href="css/diary-head.css?v=2"><link rel="stylesheet" href="css/diary-fit.css?v=9"><link rel="stylesheet" href="css/fullscreen-fx.css?v=2"><link rel="stylesheet" href="css/neo.css?v=9"><link rel="stylesheet" href="css/theme-boost.css?v=1">
+<link rel="stylesheet" href="css/settings-merge.css?v=8.2"><link rel="stylesheet" href="css/settings-modern.css?v=4"><link rel="stylesheet" href="css/round.css?v=2"><link rel="stylesheet" href="css/diary-compact.css?v=1"><link rel="stylesheet" href="css/menu-fix.css?v=3"><link rel="stylesheet" href="css/diary-head.css?v=2"><link rel="stylesheet" href="css/diary-fit.css?v=9"><link rel="stylesheet" href="css/fullscreen-fx.css?v=2"><link rel="stylesheet" href="css/neo.css?v=9"><link rel="stylesheet" href="css/theme-boost.css?v=1">
 <script id="iosInstJs">
 // ── iosInstJs ──
 (function() {
@@ -659,7 +659,7 @@
 </script>
 <script>window.__ip=null,addEventListener("beforeinstallprompt",function(n){n.preventDefault(),window.__ip=n});</script>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f6f4" id="theme-color-meta">
+<meta name="theme-color" content="#f9f9ff" id="theme-color-meta">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1506,17 +1506,23 @@ function migrate() {
     });
   }
 }
+let pullFailed = false;
 async function pull() {
   let t = null;
+  pullFailed = false;
   if (DB_URL) try {
-    t = await (await fetch(base() + ".json")).json();
+    const r0 = await fetch(base() + ".json");
+    if (!r0.ok) throw new Error("http " + r0.status);
+    t = await r0.json();
+    if (t === null) t = {};   /* пустая группа — это не ошибка */
   } catch {
+    pullFailed = true;   /* данные не загрузились: ничего не писать в БД из заглушек */
   }
   else try {
     t = JSON.parse(lsGet("absence:db"));
   } catch {
   }
-  t && (db = { students: t.students || [], marks: t.marks || {}, users: t.users || {}, base: t.base || {}, cfg: t.cfg || {}, log: t.log || {}, picks: t.picks || {}, hrs: t.hrs || {} }), fixDv(), migrate(), db.students.length || (db.students = [...DEFAULT_STUDENTS], seeded = true);
+  t && (db = { students: t.students || [], marks: t.marks || {}, users: t.users || {}, base: t.base || {}, cfg: t.cfg || {}, log: t.log || {}, picks: t.picks || {}, hrs: t.hrs || {} }), fixDv(), migrate(), db.students.length || (db.students = [...DEFAULT_STUDENTS], seeded = !pullFailed);
 }
 const getMark = (t, e) => (db.marks[t] || {})[k(e)];
 function putMark(t, e) {
@@ -1671,10 +1677,10 @@ async function sessClaim(t) {
   sessTimer = null;
 }
 async function start(t, e) {
-  if (me = t, dirty = false, isGuest = false, document.documentElement.classList.remove("guest"), await pull(), isHead = HEADS.some((n) => norm(n) === norm(t)) || norm(t) === norm(SUPER_ADMIN) || isSvcName(t), isTempHead = false, isHead && norm(t) === norm(SUPER_ADMIN) && !HEADS.some((n) => norm(n) === norm(t)) && !(function () { try { return localStorage.getItem("set:headview") === "1"; } catch (e) { return false; } })() && (isHead = false), !isHead && db.cfg && db.cfg.tempHead && db.cfg.tempHead.n === norm(t) && Date.now() < db.cfg.tempHead.exp && (isHead = true, isTempHead = true), db.cfg && db.cfg.randAlert && (lastRandTime = db.cfg.randAlert.t), isHead && !(norm(t) === norm(SUPER_ADMIN) && GROUP !== "4501") && !db.students.some((n) => norm(n) === norm(t)) && (db.students.push(t), db.students.sort((n, s) => n.localeCompare(s, "ru")), putStudents()), isHead && seeded && (putStudents(), seeded = false), isHead && studentsFixed && (putStudents(), studentsFixed = false), isHead && migrated && (putStudents(), net("/marks", db.marks), net("/users", db.users), net("/base", db.base), migrated = false), tab = null, isHead) {
+  if (me = t, dirty = false, isGuest = false, document.documentElement.classList.remove("guest"), await pull(), isHead = HEADS.some((n) => norm(n) === norm(t)) || norm(t) === norm(SUPER_ADMIN) || isSvcName(t), isTempHead = false, isHead && norm(t) === norm(SUPER_ADMIN) && !HEADS.some((n) => norm(n) === norm(t)) && !(function () { try { return localStorage.getItem("set:headview") === "1"; } catch (e) { return false; } })() && (isHead = false), !isHead && db.cfg && db.cfg.tempHead && db.cfg.tempHead.n === norm(t) && Date.now() < db.cfg.tempHead.exp && (isHead = true, isTempHead = true), db.cfg && db.cfg.randAlert && (lastRandTime = db.cfg.randAlert.t), isHead && !pullFailed && !(norm(t) === norm(SUPER_ADMIN) && GROUP !== "4501") && !db.students.some((n) => norm(n) === norm(t)) && (db.students.push(t), db.students.sort((n, s) => n.localeCompare(s, "ru")), putStudents()), isHead && seeded && (putStudents(), seeded = false), isHead && studentsFixed && !pullFailed && (putStudents(), studentsFixed = false), isHead && migrated && !pullFailed && (putStudents(), net("/marks", db.marks), net("/users", db.users), net("/base", db.base), migrated = false), tab = null, isHead) {
     const n = Date.now() - 5184e6;
     Object.keys(db.log).forEach((s) => {
-      db.log[s].t < n && (delete db.log[s], net("/log/" + s, null));
+      (!db.log[s] || db.log[s].t < n) && (delete db.log[s], net("/log/" + s, null));
     });
   }
   lsSet("absence:mode", "head"), $("date").value = workDate(), lastWork = workDate(), show(), sessClaim(t);
@@ -3848,11 +3854,11 @@ $("date").value = workDate(), schedule(), (async () => {
 <script id="selfUpdate">
 // ── selfUpdate ──
 (function() {
-  var t = "4.0";
-  window.APP_VER = "4.0";
+  var t = "4.2";
+  window.APP_VER = "4.2";
   async function i() {
     var now = Date.now();
-    if (now - (window.__uvLast || 0) < 3e5) return;   /* не чаще раза в 5 минут: проверка тянет весь index.html */
+    if (now - (window.__uvLast || 0) < 9e5) return;   /* не чаще раза в 15 минут: проверка тянет весь index.html */
     window.__uvLast = now;
     if (!(!navigator.onLine || location.protocol === "file:")) try {
       var n = await (await fetch(location.pathname + "?_v=" + Date.now(), { cache: "no-store" })).text(), e = /APP_VER\s*=\s*"(\d[\d.]*)"/.exec(n);
@@ -4250,6 +4256,40 @@ $("date").value = workDate(), schedule(), (async () => {
         }), [].forEach.call(e.querySelectorAll(".lesson-card"), function(n) {
           n.style.setProperty("--sh", b(h(n))), n.dataset.sh = "1";
         });
+        try {
+          /* Сессия: после последнего зачёта страница показывает только экзамены/консультации и их дни */
+          var xsAll = (window.HZ_EXAMS || {})[U()] || [], xsLastZ = "", xsLastE = "";
+          xsAll.forEach(function(n) {
+            if ((n[5] === 1 || n[2] === "Зачёт") && n[0] > xsLastZ) xsLastZ = n[0];
+            if (n[0] > xsLastE) xsLastE = n[0];
+          });
+          var xsPm = /panel-[^-]+-(\w+)-(\d+)/.exec(e.className), xsWk = xsPm ? +xsPm[2] : null;
+          var xsOn = !!(xsLastZ && r && xsPm && r > xsLastZ && r <= xsLastE);
+          var xsTabs = [].slice.call(document.querySelectorAll("#schedView .day-tab"));
+          xsTabs.forEach(function(l) { l.classList.remove("x-ses", "x-has"); });
+          if (xsOn) {
+            [].forEach.call(e.querySelectorAll(".lesson-card:not(.exam-card), .dv-gap, .no-data"), function(el) { el.remove(); });
+            var xsBox = e.querySelector(".lessons");
+            if (!e.querySelector(".exam-card")) {
+              if (xsBox) xsBox.remove();
+              e.insertAdjacentHTML("beforeend", '<div class="card no-data x-none"><div class="big">Экзаменов нет</div><div class="small">В этот день нет ни экзамена, ни консультации</div></div>');
+            }
+            var xsFirst = -1;
+            Y.forEach(function(dn, i) {
+              var ds = $(new Date(2026, 7, 31 + xsWk * 7 + i)), has = xsAll.some(function(n) { return n[0] === ds; });
+              var lb = document.querySelector('label[for="day-' + dn + '"]');
+              if (lb) { lb.classList.add("x-ses"); if (has) lb.classList.add("x-has"); }
+              if (has && xsFirst < 0) xsFirst = i;
+            });
+            if (window.__xsWk !== xsWk && !s.length && xsFirst >= 0 && Y[xsFirst] !== xsPm[1]) {
+              window.__xsWk = xsWk;
+              var xsGo = document.querySelector('label[for="day-' + Y[xsFirst] + '"]');
+              if (xsGo) setTimeout(function() { xsGo.click(); }, 0);
+            }
+          }
+          window.__xsWk = xsWk;
+        } catch (xsErr) {
+        }
         var m = document.getElementById("day-glance");
         if (m && s.length) {
           var A = [], D = {};

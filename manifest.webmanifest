@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Журнал пропусков",
   "short_name": "Пропуски",
-  "description": "Журнал пропусков и дневник группы 4501",
+  "description": "Журнал пропусков, дневник и расписание группы",
   "lang": "ru",
   "dir": "ltr",
   "start_url": "./",
@@ -13,7 +13,7 @@
     "minimal-ui"
   ],
   "background_color": "#b3261e",
-  "theme_color": "#f6f6f4",
+  "theme_color": "#f9f9ff",
   "categories": [
     "education",
     "productivity"
