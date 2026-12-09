@@ -33,7 +33,10 @@ async function verify(data, token) {
   const secret = await crypto.subtle.digest("SHA-256", enc.encode(token));
   const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const calc = hex(await crypto.subtle.sign("HMAC", key, enc.encode(check)));
-  if (calc !== String(hash).toLowerCase()) return false;
+  const a = String(hash).toLowerCase();
+  let diff = calc.length ^ a.length;
+  for (let i = 0; i < calc.length; i++) diff |= calc.charCodeAt(i) ^ (a.charCodeAt(i) || 0);
+  if (diff !== 0) return false;
   return Date.now() / 1000 - Number(rest.auth_date) < 86400; // не старше суток
 }
 
@@ -59,7 +62,7 @@ async function oidcIdentity(o, env) {
     body: new URLSearchParams({ grant_type: "authorization_code", code: String(o.code), redirect_uri: String(o.redirect_uri), client_id: String(env.CLIENT_ID), code_verifier: String(o.verifier) }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.id_token) { console.log("token fail", r.status, JSON.stringify(j)); return { error: "Telegram не подтвердил вход (" + r.status + "): " + (j.error_description || j.error || "нет ответа") }; }
+  if (!r.ok || !j.id_token) return { error: "Telegram не подтвердил вход. Нажмите кнопку ещё раз." };
   const [h, p, sig] = String(j.id_token).split(".");
   if (!h || !p || !sig) return { error: "Неверный ответ Telegram." };
   const head = JSON.parse(textB64u(h));
@@ -71,7 +74,7 @@ async function oidcIdentity(o, env) {
   if (!(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, fromB64u(sig), enc.encode(h + "." + p)))) return { error: "Подпись Telegram не прошла проверку." };
   const c = JSON.parse(textB64u(p));
   const aud = [].concat(c.aud || []).map(String);
-  if (c.iss !== OIDC || !aud.includes(String(env.CLIENT_ID)) || !(c.exp * 1000 > Date.now())) { console.log("claims", JSON.stringify({ iss: c.iss, aud: c.aud, exp: c.exp })); return { error: "Токен Telegram недействителен (iss=" + c.iss + ", aud=" + aud.join(",") + ")." }; }
+  if (c.iss !== OIDC || !aud.includes(String(env.CLIENT_ID)) || !(c.exp * 1000 > Date.now())) return { error: "Токен Telegram недействителен." };
   const id = c.id || c.sub;
   if (!id) return { error: "Telegram не передал ID пользователя." };
   return { id: String(id), username: c.preferred_username || "" };
@@ -129,11 +132,15 @@ export default {
     // код группы: из реестра; для 4501 по умолчанию — прежний
     const groupCode = String((reg && reg.code) || (group === "4501" ? env.GROUP_CODE || "4501" : (group === "4502" || group === "4503" ? group : "")));
 
-    const [students, cfg] = await Promise.all([
-      fetch(DB + "/students.json").then((r) => r.json()),
-      fetch(DB + "/cfg.json").then((r) => r.json()),
-    ]);
-    const list = students || [];
+    let students, cfg;
+    try {
+      [students, cfg] = await Promise.all([
+        fetch(DB + "/students.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
+        fetch(DB + "/cfg.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
+      ]);
+    } catch (e) { return json({ error: "База данных недоступна. Попробуйте позже." }, 503); }
+    // RTDB может вернуть массив с дырками как объект
+    const list = (Array.isArray(students) ? students : Object.values(students || {})).filter(Boolean);
     const tgIds = (cfg && cfg.tgId) || {};   // { telegramId: "Фамилия Имя" }
     const tgNames = (cfg && cfg.tg) || {};   // { "Фамилия Имя": "username" }
     const id = String(data.id);
