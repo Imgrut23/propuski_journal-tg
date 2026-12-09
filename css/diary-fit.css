@@ -100,3 +100,6 @@ html.diary.journal-off body #bnav>*,html.diary.journal-off #navLens{display:none
 html.diary.journal-off body #dockMenu{background:var(--card,#1c1c1e)!important;border-radius:999px!important;box-shadow:0 4px 16px rgba(0,0,0,.28)!important;border:1px solid color-mix(in srgb,var(--acc,#2dd4bf) 22%,transparent)!important}
 html.diary.journal-off body #dockMenu.open{background:var(--acc,#2dd4bf)!important;color:var(--acc-ink,#fff)!important}
 }
+
+/* на время подбора ступени (js/diary-fit.js): без transform и без transition (у #schedule transition:all — иначе zoom/высота меряются на полпути) */
+#schedView.dv-measure :is(#schedule,.panel,.lessons,.lesson-card,.dv-gap,.lesson-time b,.subject,.details,.lesson-location){transform:none!important;translate:none!important;scale:none!important;rotate:none!important;transition:none!important}
