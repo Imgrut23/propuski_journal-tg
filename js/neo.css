@@ -1,0 +1,165 @@
+/* «Новый вид» — «Плакат». Полностью переработанный интерфейс. Включается классом html.neo (js/neo.js).
+   Язык оформления: бумажный фон с точечной сеткой, толстые контурные рамки, жёсткие смещённые тени,
+   малые радиусы, моноширинные подписи и цифры, крупные плотные заголовки, плитки-«билеты» вместо мягких «таблеток».
+   Слой neo объявлен первым в <head>, поэтому его !important сильнее всех остальных слоёв:
+   выключить новый вид = убрать класс neo, старое оформление не тронуто.
+   Цвет акцента (--acc) берётся из выбранной темы, меняются поверхности, формы, шрифты и компоновка.
+   Размытия (backdrop-filter) в новом виде нет вообще. */
+@layer neo{
+html.neo{--nb-r:8px;--nb-r2:6px;--nb-w:2px;
+  --neo-font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --neo-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
+html.neo[data-theme="light"]{--bg:#f2eee3!important;--card:#fffdf7!important;--soft:#e9e3d2!important;--ink:#14130f!important;--mute:#5c5848!important;
+  --line:rgba(20,19,15,.2)!important;--dock:#fffdf7!important;--nb:#14130f;--nb-dot:rgba(20,19,15,.16);
+  --nb-sh:4px 4px 0 var(--nb);--nb-sh2:6px 6px 0 var(--nb);--nb-sh-s:2px 2px 0 var(--nb);--shadow:var(--nb-sh)!important}
+html.neo[data-theme="dark"]{--bg:#0f0f12!important;--card:#18181d!important;--soft:#26262d!important;--ink:#f4f1e8!important;--mute:#a7a396!important;
+  --line:rgba(244,241,232,.22)!important;--dock:#18181d!important;--nb:#e9e5d8;--nb-dot:rgba(244,241,232,.12);
+  --nb-sh:4px 4px 0 color-mix(in srgb,var(--nb) 55%,transparent);--nb-sh2:6px 6px 0 color-mix(in srgb,var(--nb) 55%,transparent);--nb-sh-s:2px 2px 0 color-mix(in srgb,var(--nb) 55%,transparent);--shadow:var(--nb-sh)!important}
+
+/* ── база: бумага + точечная сетка ── */
+html.neo,html.neo body{background-color:var(--bg)!important;color:var(--ink)!important;font-family:var(--neo-font)!important;-webkit-font-smoothing:antialiased;letter-spacing:0}
+html.neo body{background-image:radial-gradient(var(--nb-dot) 1.1px,transparent 1.4px)!important;background-size:20px 20px!important;background-attachment:fixed!important}
+html.neo body *{font-family:inherit}
+html.neo .bg,html.neo body>.bg,html.neo .g6-sky,html.neo .g6-sun,html.neo .g6-grid{display:none!important}
+html.neo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.neo h1,html.neo h2,html.neo h3{letter-spacing:-.035em;font-weight:900!important}
+html.neo .mute{color:var(--mute)!important}
+html.neo :is(time,.lesson-time,.num,.sb-countdown-time,.day-num,#dvPct,.pc-badge,.week-range){font-family:var(--neo-mono)!important;font-variant-numeric:tabular-nums}
+
+/* ── карточки, окна, шторки ── */
+html.neo :is(.card,.floatBox,.pay-card,.cv-card,.period-card){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important;color:var(--ink)!important}
+html.neo :is(.sheet,#sheet,#stSheet){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-bottom:0!important;border-radius:var(--nb-r) var(--nb-r) 0 0!important;box-shadow:0 -6px 0 color-mix(in srgb,var(--acc) 85%,transparent)!important;color:var(--ink)!important}
+html.neo :is(.sheet-head,.svc-head,.bk-head){border-bottom:var(--nb-w) solid var(--nb)!important;background:transparent!important}
+html.neo :is(#sheetScrim,#calScrim,#bulkScrim,#absScrim){background:rgba(10,10,8,.6)!important}
+html.neo :is(.sheet-title,.svc-head h3){font-size:19px!important;text-transform:uppercase;letter-spacing:.02em!important}
+
+/* ── кнопки: «стикеры» с жёсткой тенью, при нажатии «вдавливаются» ── */
+html.neo button{font-weight:800;border-radius:var(--nb-r2)!important;transition:transform .08s ease,box-shadow .08s ease,background-color .15s ease!important}
+html.neo button:active{transform:translate(2px,2px)}
+html.neo button.main,html.neo button.main[type]{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border:var(--nb-w) solid var(--nb)!important;min-height:48px;box-shadow:var(--nb-sh-s)!important;text-transform:uppercase;letter-spacing:.04em;font-size:.92em}
+html.neo button.main:active{box-shadow:0 0 0 var(--nb)!important}
+html.neo button.main:disabled{opacity:.4;box-shadow:none!important}
+html.neo button.quiet{background:transparent!important;border:0!important;color:var(--mute)!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:3px}
+html.neo button.danger{background:transparent!important;color:var(--bad,#d92d20)!important;border:var(--nb-w) dashed var(--bad,#d92d20)!important;box-shadow:none!important}
+html.neo button:not(.main):not(.quiet):not(.danger):not(.tile):not(.day-tab):not(.fab):not(#bnav button):not(.st-seg button){background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;box-shadow:var(--nb-sh-s)!important}
+html.neo input,html.neo select,html.neo textarea{background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;box-shadow:none!important;outline:0}
+html.neo input:focus,html.neo select:focus,html.neo textarea:focus{background:var(--card)!important;box-shadow:3px 3px 0 var(--acc)!important}
+html.neo .chip{background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid var(--nb)!important;border-radius:4px!important;font-family:var(--neo-mono)!important;font-size:.85em;font-weight:700}
+
+/* ── нижняя панель: вкладки-«билеты» на жёсткой подложке ── */
+html.neo #navLens,html.neo #lensDefs{display:none!important}
+html.neo #bnav{background:var(--dock)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh2)!important;padding:4px!important;gap:4px!important}
+html.neo #bnav button{background:transparent!important;border:var(--nb-w) solid transparent!important;box-shadow:none!important;color:var(--mute)!important;border-radius:4px!important;position:relative;text-transform:uppercase;letter-spacing:.03em;font-size:.82em}
+html.neo #bnav button svg{stroke-width:2.4}
+html.neo #bnav button.on{color:var(--acc-ink,#fff)!important;background:var(--acc)!important;border-color:var(--nb)!important;box-shadow:var(--nb-sh-s)!important}
+html.neo #bnav button.on::before,html.neo #bnav button.on::after{display:none!important}
+
+/* ── круглые кнопки → квадратные «кнопки-жетоны» ── */
+html.neo :is(.fab,#menuFab,#diaryMini,#bulkMini,#calMini){background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
+html.neo :is(#diaryMini[aria-pressed="true"],#menuFab[aria-expanded="true"]){background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
+
+/* ── меню (плитки) ── */
+html.neo .sheet-grid{gap:12px!important}
+html.neo .tile{background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh-s)!important;font-weight:800}
+html.neo :is(.tile[aria-pressed="true"],.tile.on){background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
+html.neo .tile.out{color:var(--bad,#d92d20)!important;border-style:dashed!important}
+
+/* ── настройки: строки-«бланки» ── */
+html.neo .st-r{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;padding:14px 16px!important;margin:10px 0!important;box-shadow:var(--nb-sh-s)!important}
+html.neo .st-h{color:var(--ink)!important;text-transform:uppercase;font-family:var(--neo-mono)!important;font-size:11.5px!important;letter-spacing:.12em;font-weight:800!important;margin:22px 4px 6px!important;padding-bottom:4px;border-bottom:var(--nb-w) solid var(--nb)}
+html.neo .st-t{font-weight:800!important;color:var(--ink)!important}
+html.neo .st-d{color:var(--mute)!important}
+html.neo .st-seg{background:var(--soft)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;padding:3px!important;gap:3px}
+html.neo .st-seg button{background:transparent!important;color:var(--mute)!important;border:0!important;border-radius:4px!important;box-shadow:none!important}
+html.neo .st-seg button[aria-pressed="true"]{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
+html.neo .st-links button{background:var(--card)!important;border-radius:var(--nb-r2)!important}
+
+/* ── вход ── */
+html.neo #login{border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh2)!important}
+html.neo .lg-hero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--acc) 20%,var(--card)) 0 12px,var(--card) 12px 24px)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important}
+html.neo .lg-feats{opacity:1}
+html.neo .tabs{background:var(--soft)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;padding:3px!important;gap:3px}
+html.neo .tabs button{background:transparent!important;color:var(--mute)!important;border:0!important;box-shadow:none!important;min-height:40px}
+html.neo .tabs button.main{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;box-shadow:none!important}
+
+/* ── журнал: шапка, статистика, строки ── */
+html.neo #head,html.neo .h-head{background:transparent!important;border:0!important;box-shadow:none!important}
+html.neo #hTitle{font-size:30px!important;font-weight:900!important;letter-spacing:-.045em;text-transform:uppercase;line-height:1}
+html.neo #hSub{color:var(--mute)!important;font-family:var(--neo-mono)!important}
+html.neo :is(.srow,.urow,.row){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;box-shadow:var(--nb-sh-s)!important;margin-bottom:10px}
+html.neo #stat .srow{padding:12px 14px}
+html.neo table{border-collapse:separate;border-spacing:0 8px}
+html.neo :is(td,th){border:0!important}
+html.neo tbody tr{background:var(--card)!important;outline:var(--nb-w) solid var(--nb);outline-offset:-1px}
+html.neo tbody tr td:first-child{border-radius:var(--nb-r2) 0 0 var(--nb-r2)}html.neo tbody tr td:last-child{border-radius:0 var(--nb-r2) var(--nb-r2) 0}
+
+/* ── дневник ── */
+html.neo #schedView{background:transparent!important}
+html.neo .dv-head h1{font-size:32px!important;font-weight:900!important;letter-spacing:-.05em;text-transform:uppercase;line-height:1}
+html.neo :is(.week-range,.week-rel,.week-month){color:var(--mute)!important}
+html.neo .sticky-bar{background:var(--bg)!important;border:0!important;border-bottom:var(--nb-w) solid var(--nb)!important;box-shadow:none!important;border-radius:0!important}
+html.neo .day-tab{background:var(--card)!important;color:var(--mute)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;box-shadow:var(--nb-sh-s)!important;font-weight:800}
+html.neo .day-tab.active{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;transform:translate(2px,2px);box-shadow:none!important}
+html.neo .day-glance{color:var(--mute)!important;background:transparent!important}
+html.neo #schedule .lesson-card{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-left:8px solid var(--acc)!important;border-radius:var(--nb-r2)!important;box-shadow:var(--nb-sh)!important;position:relative;overflow:hidden}
+html.neo .lesson-card.is-done{opacity:.5;filter:grayscale(.6)}
+html.neo .lesson-card .subject{font-weight:900!important;letter-spacing:-.02em;color:var(--ink)!important}
+html.neo .lesson-card .lesson-time{color:var(--mute)!important}
+html.neo .lesson-card .lesson-time b{color:var(--ink)!important}
+html.neo .lesson-card .num{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:4px!important;font-weight:900}
+html.neo :is(.lesson-card .badge,.abs-chip){border-radius:4px!important;font-weight:800;border:1.5px solid var(--nb)!important;text-transform:uppercase;font-size:.78em;letter-spacing:.04em}
+html.neo :is(.lesson-card .details,.lesson-card .lesson-location){color:var(--mute)!important}
+html.neo .lesson-card :is(.seminar-q>summary,.lecture-plan,.lp-btn,.q-btn){background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid var(--nb)!important;border-radius:4px!important}
+html.neo :is(.seminar-q-item,.qs-plate){background:var(--soft)!important;border:1.5px solid var(--nb)!important;border-radius:var(--nb-r2)!important}
+html.neo .qs-sheet{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-bottom:0!important;border-radius:var(--nb-r) var(--nb-r) 0 0!important}
+
+/* плашка «до пары / ближайший зачёт» и «осталось пар» */
+html.neo :is(#dvUnit,#pairsLeft,.period-card){background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--card)) 0 10px,var(--card) 10px 20px)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
+html.neo .sb-countdown-time{font-weight:900!important;letter-spacing:-.04em;color:var(--ink)!important}
+html.neo .sb-progress{background:var(--soft)!important;border:1.5px solid var(--nb)!important;border-radius:2px!important;overflow:hidden}
+html.neo :is(.sb-progress-fill,.pc-bar){background:repeating-linear-gradient(135deg,var(--acc) 0 6px,color-mix(in srgb,var(--acc) 70%,#000) 6px 12px)!important;border-radius:0!important}
+html.neo .pc-badge{border-radius:4px!important;border:1.5px solid var(--nb)!important}
+
+html.neo .sb-main{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html.neo .status-bar{padding:12px 4px!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+html.neo :is(.status-bar::before,.status-bar::after,.sb-main::before,.sb-main::after){display:none!important}
+html.neo .dv-head{background:transparent!important;box-shadow:none!important;border:0!important;padding-left:2px!important;padding-right:2px!important}
+html.neo :is(.dv-head .group-pill,.dv-head #dvPct){background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid var(--nb)!important;border-radius:4px!important}
+html.neo .day-tab.active :is(.day-name,.day-num,.day-num.is-today){color:var(--acc-ink,#fff)!important;box-shadow:none!important}
+html.neo #stSheet .ios-hero,html.neo #stSheet .ios-hero *{color:#fff!important;text-shadow:none!important}
+html.neo #stSheet .ios-hero-t span{opacity:.88!important}
+
+/* ── всплывающее: статус сети, уведомления, подтверждения ── */
+html.neo :is(#netPill,.np-pop,.ntf){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
+html.neo .rc{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh2)!important}
+html.neo .rc-yes{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
+html.neo .rc-no{background:var(--soft)!important;color:var(--ink)!important}
+
+/* ── скроллбары и выделение ── */
+html.neo ::-webkit-scrollbar{width:0;height:0}
+html.neo ::selection{background:var(--acc);color:var(--acc-ink,#fff)}
+@media (prefers-reduced-motion:reduce){html.neo *{transition:none!important;animation:none!important}}
+}
+
+/* ── переключатель «Новый / Классический» в темах (виден в обоих видах) ── */
+.neo-pick{margin:6px 0 14px}
+.neo-pick-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:0 4px 8px}
+.neo-pick-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.neo-pick button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;text-align:left;border:2px solid transparent;border-radius:18px;background:rgba(128,128,140,.14);color:inherit;font:inherit}
+.neo-pick button[aria-pressed="true"]{border-color:var(--acc,#6366f1);background:color-mix(in srgb,var(--acc,#6366f1) 12%,transparent)}
+.neo-pick b{font-size:14px}.neo-pick small{font-size:12px;opacity:.65}
+.neo-pv{display:flex;flex-direction:column;gap:4px;width:100%;height:58px;padding:8px;border-radius:12px;margin-bottom:6px;box-sizing:border-box}
+.neo-pv i{display:block;height:11px;border-radius:6px}
+.neo-pv.pv-new{background:#f2eee3;background-image:radial-gradient(rgba(20,19,15,.25) 1px,transparent 1.3px);background-size:8px 8px;border-radius:8px}
+.neo-pv.pv-new i{background:#fffdf7;border:2px solid #14130f;box-shadow:2px 2px 0 #14130f;border-radius:3px;height:9px}
+.neo-pv.pv-new i:first-child{background:var(--acc,#6366f1)}
+.neo-pv.pv-old{background:#dfe3ea}.neo-pv.pv-old i{background:#c3c9d4;border-radius:3px}.neo-pv.pv-old i:first-child{background:#8a93a3}
+
+/* ── «Обозначения» не нужны, когда журнал выключен и остался только дневник (в обоих видах) ── */
+@layer neo{
+html.journal-off #legendBtn,html.journal-off #legendBox,html.journal-off .neo-no-legend{display:none!important}
+/* режим «только дневник»: плашка-док скрыта, остаётся квадратная кнопка меню */
+html.neo.journal-off #bnav{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html.neo #dockMenu{background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
+html.neo #dockMenu.open{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
+}
