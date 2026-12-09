@@ -1,147 +1,174 @@
-/* «Новый вид» — «Плакат». Полностью переработанный интерфейс. Включается классом html.neo (js/neo.js).
-   Язык оформления: бумажный фон с точечной сеткой, толстые контурные рамки, жёсткие смещённые тени,
-   малые радиусы, моноширинные подписи и цифры, крупные плотные заголовки, плитки-«билеты» вместо мягких «таблеток».
-   Слой neo объявлен первым в <head>, поэтому его !important сильнее всех остальных слоёв:
-   выключить новый вид = убрать класс neo, старое оформление не тронуто.
-   Цвет акцента (--acc) берётся из выбранной темы, меняются поверхности, формы, шрифты и компоновка.
-   Размытия (backdrop-filter) в новом виде нет вообще. */
+/* «Новый вид» — «Мягкий». Полностью новое оформление, включается классом html.neo (js/neo.js).
+   Язык: спокойные сплошные поверхности, крупные скругления, тонкая линия и мягкая тень, акцентные «таблетки»,
+   системный шрифт без капслока, статичный фон (никакой анимации и сеток). Блюра нет.
+   У нового вида свои темы (data-nt на <html>: indigo, ocean, forest, sunset, rose, violet, amber, graphite),
+   каждая со светлой и тёмной палитрой. Тема выбирается в Настройки → Тема. Классический вид их не использует.
+   Слой neo объявлен первым в <head>, поэтому его !important сильнее остальных слоёв:
+   выключить новый вид = убрать класс neo, классическое оформление не тронуто. */
 @layer neo{
-html.neo{--nb-r:8px;--nb-r2:6px;--nb-w:2px;
-  --neo-font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
-  --neo-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace}
-html.neo[data-theme="light"]{--bg:#f2eee3!important;--card:#fffdf7!important;--soft:#e9e3d2!important;--ink:#14130f!important;--mute:#5c5848!important;
-  --line:rgba(20,19,15,.2)!important;--dock:#fffdf7!important;--nb:#14130f;--nb-dot:rgba(20,19,15,.16);
-  --nb-sh:4px 4px 0 var(--nb);--nb-sh2:6px 6px 0 var(--nb);--nb-sh-s:2px 2px 0 var(--nb);--shadow:var(--nb-sh)!important}
-html.neo[data-theme="dark"]{--bg:#0f0f12!important;--card:#18181d!important;--soft:#26262d!important;--ink:#f4f1e8!important;--mute:#a7a396!important;
-  --line:rgba(244,241,232,.22)!important;--dock:#18181d!important;--nb:#e9e5d8;--nb-dot:rgba(244,241,232,.12);
-  --nb-sh:4px 4px 0 color-mix(in srgb,var(--nb) 55%,transparent);--nb-sh2:6px 6px 0 color-mix(in srgb,var(--nb) 55%,transparent);--nb-sh-s:2px 2px 0 color-mix(in srgb,var(--nb) 55%,transparent);--shadow:var(--nb-sh)!important}
+html.neo{--r:20px;--r2:14px;--r3:10px;
+  --neo-font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Inter","Helvetica Neue",Arial,sans-serif;
+  --sh-s:0 1px 2px rgba(10,12,24,.06);
+  --sh:0 1px 2px rgba(10,12,24,.05),0 10px 28px -14px rgba(10,12,24,.22);
+  --sh2:0 2px 4px rgba(10,12,24,.06),0 18px 40px -16px rgba(10,12,24,.3);
+  --shadow:var(--sh)!important}
+html.neo[data-theme="dark"]{--sh-s:0 1px 2px rgba(0,0,0,.4);--sh:0 1px 2px rgba(0,0,0,.35),0 12px 30px -14px rgba(0,0,0,.7);--sh2:0 2px 4px rgba(0,0,0,.4),0 20px 44px -16px rgba(0,0,0,.8)}
 
-/* ── база: бумага + точечная сетка ── */
+html.neo[data-theme="light"]{--bg:#eeeff9!important;--card:#fdfdfe!important;--soft:#dedfef!important;--ink:#141524!important;--mute:#5b5c71!important;--line:rgba(20,22,32,.10)!important;--dock:#fdfdfe!important;--acc:#5b5bf0!important;--acc2:#5b5bf0!important;--acc-ink:#ffffff!important;--page:#eeeff9!important;--neo-acc:#5b5bf0;--neo-on:#ffffff}
+html.neo[data-theme="dark"]{--bg:#0c0d17!important;--card:#151625!important;--soft:#212236!important;--ink:#f0f0f5!important;--mute:#a0a2b0!important;--line:rgba(255,255,255,.10)!important;--dock:#151625!important;--acc:#8b8bff!important;--acc2:#8b8bff!important;--acc-ink:#ffffff!important;--page:#0c0d17!important;--neo-acc:#8b8bff;--neo-on:#ffffff}
+html.neo[data-nt="ocean"][data-theme="light"]{--bg:#eef6f9!important;--card:#fdfefe!important;--soft:#ddecf0!important;--ink:#142024!important;--mute:#596c73!important;--line:rgba(20,22,32,.10)!important;--dock:#fdfefe!important;--acc:#0b8fb0!important;--acc2:#0b8fb0!important;--acc-ink:#ffffff!important;--page:#eef6f9!important;--neo-acc:#0b8fb0;--neo-on:#ffffff}
+html.neo[data-nt="ocean"][data-theme="dark"]{--bg:#0c1518!important;--card:#152226!important;--soft:#1f3137!important;--ink:#f0f4f5!important;--mute:#a0adb1!important;--line:rgba(255,255,255,.10)!important;--dock:#152226!important;--acc:#3cc3e6!important;--acc2:#3cc3e6!important;--acc-ink:#14161c!important;--page:#0c1518!important;--neo-acc:#3cc3e6;--neo-on:#14161c}
+html.neo[data-nt="forest"][data-theme="light"]{--bg:#eff8f4!important;--card:#fdfefe!important;--soft:#dfefe7!important;--ink:#15231c!important;--mute:#5c7066!important;--line:rgba(20,22,32,.10)!important;--dock:#fdfefe!important;--acc:#23885a!important;--acc2:#23885a!important;--acc-ink:#ffffff!important;--page:#eff8f4!important;--neo-acc:#23885a;--neo-on:#ffffff}
+html.neo[data-nt="forest"][data-theme="dark"]{--bg:#0d1712!important;--card:#16241d!important;--soft:#22352b!important;--ink:#f0f4f2!important;--mute:#a1afa8!important;--line:rgba(255,255,255,.10)!important;--dock:#16241d!important;--acc:#4cc88a!important;--acc2:#4cc88a!important;--acc-ink:#14161c!important;--page:#0d1712!important;--neo-acc:#4cc88a;--neo-on:#14161c}
+html.neo[data-nt="sunset"][data-theme="light"]{--bg:#f9f1ee!important;--card:#fefdfd!important;--soft:#f0e3dd!important;--ink:#241914!important;--mute:#736159!important;--line:rgba(20,22,32,.10)!important;--dock:#fefdfd!important;--acc:#e5551f!important;--acc2:#e5551f!important;--acc-ink:#ffffff!important;--page:#f9f1ee!important;--neo-acc:#e5551f;--neo-on:#ffffff}
+html.neo[data-nt="sunset"][data-theme="dark"]{--bg:#180f0c!important;--card:#261a15!important;--soft:#37271f!important;--ink:#f5f1f0!important;--mute:#b1a5a0!important;--line:rgba(255,255,255,.10)!important;--dock:#261a15!important;--acc:#ff8a57!important;--acc2:#ff8a57!important;--acc-ink:#14161c!important;--page:#180f0c!important;--neo-acc:#ff8a57;--neo-on:#14161c}
+html.neo[data-nt="rose"][data-theme="light"]{--bg:#f9eef2!important;--card:#fefdfe!important;--soft:#f0dde4!important;--ink:#241419!important;--mute:#735962!important;--line:rgba(20,22,32,.10)!important;--dock:#fefdfe!important;--acc:#d93a6e!important;--acc2:#d93a6e!important;--acc-ink:#ffffff!important;--page:#f9eef2!important;--neo-acc:#d93a6e;--neo-on:#ffffff}
+html.neo[data-nt="rose"][data-theme="dark"]{--bg:#180c10!important;--card:#26151a!important;--soft:#371f27!important;--ink:#f5f0f1!important;--mute:#b1a0a5!important;--line:rgba(255,255,255,.10)!important;--dock:#26151a!important;--acc:#ff7aa3!important;--acc2:#ff7aa3!important;--acc-ink:#ffffff!important;--page:#180c10!important;--neo-acc:#ff7aa3;--neo-on:#ffffff}
+html.neo[data-nt="violet"][data-theme="light"]{--bg:#f3eef9!important;--card:#fefdfe!important;--soft:#e6deef!important;--ink:#1c1424!important;--mute:#655b71!important;--line:rgba(20,22,32,.10)!important;--dock:#fefdfe!important;--acc:#7c4ddb!important;--acc2:#7c4ddb!important;--acc-ink:#ffffff!important;--page:#f3eef9!important;--neo-acc:#7c4ddb;--neo-on:#ffffff}
+html.neo[data-nt="violet"][data-theme="dark"]{--bg:#110c17!important;--card:#1d1525!important;--soft:#2b2136!important;--ink:#f2f0f5!important;--mute:#a8a0b0!important;--line:rgba(255,255,255,.10)!important;--dock:#1d1525!important;--acc:#a98bff!important;--acc2:#a98bff!important;--acc-ink:#ffffff!important;--page:#110c17!important;--neo-acc:#a98bff;--neo-on:#ffffff}
+html.neo[data-nt="amber"][data-theme="light"]{--bg:#f9f5ee!important;--card:#fefefd!important;--soft:#f0eadd!important;--ink:#241f14!important;--mute:#736a59!important;--line:rgba(20,22,32,.10)!important;--dock:#fefefd!important;--acc:#b97a05!important;--acc2:#b97a05!important;--acc-ink:#ffffff!important;--page:#f9f5ee!important;--neo-acc:#b97a05;--neo-on:#ffffff}
+html.neo[data-nt="amber"][data-theme="dark"]{--bg:#18140c!important;--card:#262015!important;--soft:#372f1f!important;--ink:#f5f3f0!important;--mute:#b1aba0!important;--line:rgba(255,255,255,.10)!important;--dock:#262015!important;--acc:#f2b42e!important;--acc2:#f2b42e!important;--acc-ink:#14161c!important;--page:#18140c!important;--neo-acc:#f2b42e;--neo-on:#14161c}
+html.neo[data-nt="graphite"][data-theme="light"]{--bg:#f3f3f4!important;--card:#fefefe!important;--soft:#e5e6e8!important;--ink:#1b1c1d!important;--mute:#646568!important;--line:rgba(20,22,32,.10)!important;--dock:#fefefe!important;--acc:#30343d!important;--acc2:#30343d!important;--acc-ink:#ffffff!important;--page:#f3f3f4!important;--neo-acc:#30343d;--neo-on:#ffffff}
+html.neo[data-nt="graphite"][data-theme="dark"]{--bg:#111213!important;--card:#1c1d1f!important;--soft:#292b2d!important;--ink:#f2f2f3!important;--mute:#a7a8aa!important;--line:rgba(255,255,255,.10)!important;--dock:#1c1d1f!important;--acc:#e4e6eb!important;--acc2:#e4e6eb!important;--acc-ink:#14161c!important;--page:#111213!important;--neo-acc:#e4e6eb;--neo-on:#14161c}
+
+
+/* ── база: чистый фон + едва заметное статичное свечение акцента сверху ── */
 html.neo,html.neo body{background-color:var(--bg)!important;color:var(--ink)!important;font-family:var(--neo-font)!important;-webkit-font-smoothing:antialiased;letter-spacing:0}
-html.neo body{background-image:radial-gradient(var(--nb-dot) 1.1px,transparent 1.4px)!important;background-size:20px 20px!important;background-attachment:fixed!important}
+html.neo body{background-image:radial-gradient(120% 55% at 50% -8%,color-mix(in srgb,var(--acc) 13%,transparent),transparent 70%)!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 html.neo body *{font-family:inherit}
-html.neo .bg,html.neo body>.bg,html.neo .g6-sky,html.neo .g6-sun,html.neo .g6-grid{display:none!important}
+html.neo #tpBg,html.neo #tpLive,html.neo .bg,html.neo body>.bg,html.neo .g6-sky,html.neo .g6-sun,html.neo .g6-grid{display:none!important}
 html.neo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.neo h1,html.neo h2,html.neo h3{letter-spacing:-.035em;font-weight:900!important}
+html.neo h1,html.neo h2,html.neo h3{letter-spacing:-.02em;font-weight:750!important}
 html.neo .mute{color:var(--mute)!important}
-html.neo :is(time,.lesson-time,.num,.sb-countdown-time,.day-num,#dvPct,.pc-badge,.week-range){font-family:var(--neo-mono)!important;font-variant-numeric:tabular-nums}
+html.neo :is(time,.lesson-time,.num,.sb-countdown-time,.day-num,#dvPct,.pc-badge,.week-range){font-variant-numeric:tabular-nums}
 
 /* ── карточки, окна, шторки ── */
-html.neo :is(.card,.floatBox,.pay-card,.cv-card,.period-card){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important;color:var(--ink)!important}
-html.neo :is(.sheet,#sheet,#stSheet){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-bottom:0!important;border-radius:var(--nb-r) var(--nb-r) 0 0!important;box-shadow:0 -6px 0 color-mix(in srgb,var(--acc) 85%,transparent)!important;color:var(--ink)!important}
-html.neo :is(.sheet-head,.svc-head,.bk-head){border-bottom:var(--nb-w) solid var(--nb)!important;background:transparent!important}
-html.neo :is(#sheetScrim,#calScrim,#bulkScrim,#absScrim){background:rgba(10,10,8,.6)!important}
-html.neo :is(.sheet-title,.svc-head h3){font-size:19px!important;text-transform:uppercase;letter-spacing:.02em!important}
+html.neo :is(.card,.floatBox,.pay-card,.cv-card,.period-card){background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--sh)!important;color:var(--ink)!important}
+html.neo :is(.sheet,#sheet,#stSheet){background:var(--card)!important;border:0!important;border-radius:26px 26px 0 0!important;box-shadow:0 -14px 44px -12px rgba(10,12,24,.34)!important;color:var(--ink)!important}
+html.neo :is(.sheet-head,.svc-head,.bk-head){border-bottom:1px solid var(--line)!important;background:transparent!important}
+html.neo :is(#sheetScrim,#calScrim,#bulkScrim,#absScrim){background:rgba(8,10,20,.5)!important}
+html.neo :is(.sheet-title,.svc-head h3){font-size:18px!important;letter-spacing:-.01em!important}
 
-/* ── кнопки: «стикеры» с жёсткой тенью, при нажатии «вдавливаются» ── */
-html.neo button{font-weight:800;border-radius:var(--nb-r2)!important;transition:transform .08s ease,box-shadow .08s ease,background-color .15s ease!important}
-html.neo button:active{transform:translate(2px,2px)}
-html.neo button.main,html.neo button.main[type]{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border:var(--nb-w) solid var(--nb)!important;min-height:48px;box-shadow:var(--nb-sh-s)!important;text-transform:uppercase;letter-spacing:.04em;font-size:.92em}
-html.neo button.main:active{box-shadow:0 0 0 var(--nb)!important}
-html.neo button.main:disabled{opacity:.4;box-shadow:none!important}
-html.neo button.quiet{background:transparent!important;border:0!important;color:var(--mute)!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:3px}
-html.neo button.danger{background:transparent!important;color:var(--bad,#d92d20)!important;border:var(--nb-w) dashed var(--bad,#d92d20)!important;box-shadow:none!important}
-html.neo button:not(.main):not(.quiet):not(.danger):not(.tile):not(.day-tab):not(.fab):not(#bnav button):not(.st-seg button){background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;box-shadow:var(--nb-sh-s)!important}
-html.neo input,html.neo select,html.neo textarea{background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;box-shadow:none!important;outline:0}
-html.neo input:focus,html.neo select:focus,html.neo textarea:focus{background:var(--card)!important;box-shadow:3px 3px 0 var(--acc)!important}
-html.neo .chip{background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid var(--nb)!important;border-radius:4px!important;font-family:var(--neo-mono)!important;font-size:.85em;font-weight:700}
+/* ── кнопки ── */
+html.neo button{font-weight:650;border-radius:var(--r2)!important;transition:transform .12s ease,background-color .15s ease,box-shadow .15s ease!important}
+html.neo button:active{transform:scale(.97)}
+html.neo button.main,html.neo button.main[type]{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border:0!important;min-height:48px;box-shadow:0 8px 20px -10px var(--acc)!important;font-size:.98em}
+html.neo button.main:disabled{opacity:.45;box-shadow:none!important}
+html.neo button.quiet{background:transparent!important;border:0!important;color:var(--mute)!important;box-shadow:none!important}
+html.neo button.danger{background:color-mix(in srgb,var(--bad,#d92d20) 12%,transparent)!important;color:var(--bad,#d92d20)!important;border:0!important;box-shadow:none!important}
+html.neo button:not(.main):not(.quiet):not(.danger):not(.tile):not(.day-tab):not(.fab):not(#bnav button):not(.st-seg button){background:var(--soft)!important;color:var(--ink)!important;border:0!important;box-shadow:none!important}
+html.neo input,html.neo select,html.neo textarea{background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid transparent!important;border-radius:var(--r2)!important;box-shadow:none!important;outline:0}
+html.neo input:focus,html.neo select:focus,html.neo textarea:focus{background:var(--card)!important;border-color:var(--acc)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent)!important}
+html.neo .chip{background:var(--soft)!important;color:var(--ink)!important;border:0!important;border-radius:999px!important;font-size:.88em;font-weight:600}
 
-/* ── нижняя панель: вкладки-«билеты» на жёсткой подложке ── */
+/* ── нижняя панель: плавающая «таблетка» ── */
 html.neo #navLens,html.neo #lensDefs{display:none!important}
-html.neo #bnav{background:var(--dock)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh2)!important;padding:4px!important;gap:4px!important}
-html.neo #bnav button{background:transparent!important;border:var(--nb-w) solid transparent!important;box-shadow:none!important;color:var(--mute)!important;border-radius:4px!important;position:relative;text-transform:uppercase;letter-spacing:.03em;font-size:.82em}
-html.neo #bnav button svg{stroke-width:2.4}
-html.neo #bnav button.on{color:var(--acc-ink,#fff)!important;background:var(--acc)!important;border-color:var(--nb)!important;box-shadow:var(--nb-sh-s)!important}
+html.neo #bnav{background:var(--dock)!important;border:1px solid var(--line)!important;border-radius:24px!important;box-shadow:var(--sh2)!important;padding:5px!important;gap:4px!important}
+html.neo #bnav button{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--mute)!important;border-radius:19px!important;position:relative;font-size:.8em;font-weight:650}
+html.neo #bnav button svg{stroke-width:2.1}
+html.neo #bnav button.on{color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 14%,transparent)!important}
 html.neo #bnav button.on::before,html.neo #bnav button.on::after{display:none!important}
 
-/* ── круглые кнопки → квадратные «кнопки-жетоны» ── */
-html.neo :is(.fab,#menuFab,#diaryMini,#bulkMini,#calMini){background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
-html.neo :is(#diaryMini[aria-pressed="true"],#menuFab[aria-expanded="true"]){background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
+/* #schedView задаёт свой --acc прямо на элементе — возвращаем акцент темы нового вида */
+html.neo body #schedView{--acc:var(--neo-acc)!important;--acc2:var(--neo-acc)!important;--acc-ink:var(--neo-on)!important}
+
+/* ── круглые кнопки ── */
+html.neo :is(.fab,#menuFab,#diaryMini,#bulkMini,#calMini){background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:var(--sh)!important}
+html.neo :is(#diaryMini[aria-pressed="true"],#menuFab[aria-expanded="true"]){background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border-color:transparent!important}
 
 /* ── меню (плитки) ── */
-html.neo .sheet-grid{gap:12px!important}
-html.neo .tile{background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh-s)!important;font-weight:800}
+html.neo .sheet-grid{gap:10px!important}
+html.neo .tile{background:var(--soft)!important;color:var(--ink)!important;border:0!important;border-radius:var(--r)!important;box-shadow:none!important;font-weight:650}
 html.neo :is(.tile[aria-pressed="true"],.tile.on){background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
-html.neo .tile.out{color:var(--bad,#d92d20)!important;border-style:dashed!important}
+html.neo .tile.out{color:var(--bad,#d92d20)!important;background:color-mix(in srgb,var(--bad,#d92d20) 10%,transparent)!important}
 
-/* ── настройки: строки-«бланки» ── */
-html.neo .st-r{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;padding:14px 16px!important;margin:10px 0!important;box-shadow:var(--nb-sh-s)!important}
-html.neo .st-h{color:var(--ink)!important;text-transform:uppercase;font-family:var(--neo-mono)!important;font-size:11.5px!important;letter-spacing:.12em;font-weight:800!important;margin:22px 4px 6px!important;padding-bottom:4px;border-bottom:var(--nb-w) solid var(--nb)}
-html.neo .st-t{font-weight:800!important;color:var(--ink)!important}
+/* ── настройки ── */
+html.neo .st-r{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;padding:14px 16px!important;margin:10px 0!important;box-shadow:var(--sh-s)!important}
+html.neo .st-h{color:var(--mute)!important;font-size:12px!important;letter-spacing:.06em;font-weight:700!important;text-transform:uppercase;margin:22px 6px 6px!important;padding:0;border:0}
+html.neo .st-t{font-weight:650!important;color:var(--ink)!important}
 html.neo .st-d{color:var(--mute)!important}
-html.neo .st-seg{background:var(--soft)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;padding:3px!important;gap:3px}
-html.neo .st-seg button{background:transparent!important;color:var(--mute)!important;border:0!important;border-radius:4px!important;box-shadow:none!important}
-html.neo .st-seg button[aria-pressed="true"]{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
-html.neo .st-links button{background:var(--card)!important;border-radius:var(--nb-r2)!important}
+html.neo .st-seg{background:var(--soft)!important;border:0!important;border-radius:var(--r2)!important;padding:3px!important;gap:3px}
+html.neo .st-seg button{background:transparent!important;color:var(--mute)!important;border:0!important;border-radius:11px!important;box-shadow:none!important}
+html.neo .st-seg button[aria-pressed="true"]{background:var(--card)!important;color:var(--acc)!important;box-shadow:var(--sh-s)!important}
+html.neo .st-links button{background:var(--soft)!important;border-radius:var(--r2)!important}
 
 /* ── вход ── */
-html.neo #login{border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh2)!important}
-html.neo .lg-hero{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--acc) 20%,var(--card)) 0 12px,var(--card) 12px 24px)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important}
+html.neo #login{border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--sh2)!important}
+html.neo .lg-hero{background:linear-gradient(145deg,var(--acc),color-mix(in srgb,var(--acc) 76%,#fff))!important;border:0!important;border-radius:var(--r)!important}
+html.neo .lg-hero,html.neo .lg-hero *{color:var(--acc-ink,#fff)!important;text-shadow:none!important}
 html.neo .lg-feats{opacity:1}
-html.neo .tabs{background:var(--soft)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;padding:3px!important;gap:3px}
+html.neo .tabs{background:var(--soft)!important;border:0!important;border-radius:var(--r2)!important;padding:3px!important;gap:3px}
 html.neo .tabs button{background:transparent!important;color:var(--mute)!important;border:0!important;box-shadow:none!important;min-height:40px}
-html.neo .tabs button.main{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;box-shadow:none!important}
+html.neo .tabs button.main{background:var(--card)!important;color:var(--acc)!important;box-shadow:var(--sh-s)!important}
 
-/* ── журнал: шапка, статистика, строки ── */
+/* ── журнал ── */
 html.neo #head,html.neo .h-head{background:transparent!important;border:0!important;box-shadow:none!important}
-html.neo #hTitle{font-size:30px!important;font-weight:900!important;letter-spacing:-.045em;text-transform:uppercase;line-height:1}
-html.neo #hSub{color:var(--mute)!important;font-family:var(--neo-mono)!important}
-html.neo :is(.srow,.urow,.row){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;box-shadow:var(--nb-sh-s)!important;margin-bottom:10px}
+html.neo #hTitle{font-size:28px!important;font-weight:800!important;letter-spacing:-.03em;line-height:1.05}
+html.neo #hSub{color:var(--mute)!important}
 html.neo #stat .srow{padding:12px 14px}
-html.neo table{border-collapse:separate;border-spacing:0 8px}
+html.neo table{border-collapse:separate;border-spacing:0 6px}
 html.neo :is(td,th){border:0!important}
-html.neo tbody tr{background:var(--card)!important;outline:var(--nb-w) solid var(--nb);outline-offset:-1px}
-html.neo tbody tr td:first-child{border-radius:var(--nb-r2) 0 0 var(--nb-r2)}html.neo tbody tr td:last-child{border-radius:0 var(--nb-r2) var(--nb-r2) 0}
+html.neo tbody tr{background:var(--card)!important;box-shadow:var(--sh-s)}
+html.neo tbody tr td:first-child{border-radius:var(--r3) 0 0 var(--r3)}html.neo tbody tr td:last-child{border-radius:0 var(--r3) var(--r3) 0}
 
 /* ── дневник ── */
 html.neo #schedView{background:transparent!important}
-html.neo .dv-head h1{font-size:32px!important;font-weight:900!important;letter-spacing:-.05em;text-transform:uppercase;line-height:1}
+html.neo .dv-head h1{display:none!important}
 html.neo :is(.week-range,.week-rel,.week-month){color:var(--mute)!important}
-html.neo .sticky-bar{background:var(--bg)!important;border:0!important;border-bottom:var(--nb-w) solid var(--nb)!important;box-shadow:none!important;border-radius:0!important}
-html.neo .day-tab{background:var(--card)!important;color:var(--mute)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r2)!important;box-shadow:var(--nb-sh-s)!important;font-weight:800}
-html.neo .day-tab.active{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;transform:translate(2px,2px);box-shadow:none!important}
+html.neo .week-month{color:var(--ink)!important;font-weight:750!important}
+html.neo .sticky-bar{background:var(--bg)!important;border:0!important;box-shadow:none!important;border-radius:0 0 var(--r) var(--r)!important}
+html.neo .day-tab{background:var(--card)!important;color:var(--mute)!important;border:1px solid var(--line)!important;border-radius:var(--r2)!important;box-shadow:var(--sh-s)!important;font-weight:650}
+html.neo .day-tab.active{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border-color:transparent!important;box-shadow:0 8px 18px -8px var(--acc)!important}
 html.neo .day-glance{color:var(--mute)!important;background:transparent!important}
-html.neo #schedule .lesson-card{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-left:8px solid var(--acc)!important;border-radius:var(--nb-r2)!important;box-shadow:var(--nb-sh)!important;position:relative;overflow:hidden}
-html.neo .lesson-card.is-done{opacity:.5;filter:grayscale(.6)}
-html.neo .lesson-card .subject{font-weight:900!important;letter-spacing:-.02em;color:var(--ink)!important}
+html.neo #schedule .lesson-card{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--sh)!important;position:relative;overflow:hidden}
+html.neo #schedule .lesson-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--acc)}
+html.neo .lesson-card.is-done{opacity:.55}
+html.neo .lesson-card .subject{font-weight:700!important;letter-spacing:-.01em;color:var(--ink)!important}
 html.neo .lesson-card .lesson-time{color:var(--mute)!important}
 html.neo .lesson-card .lesson-time b{color:var(--ink)!important}
-html.neo .lesson-card .num{background:var(--acc)!important;color:var(--acc-ink,#fff)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:4px!important;font-weight:900}
-html.neo :is(.lesson-card .badge,.abs-chip){border-radius:4px!important;font-weight:800;border:1.5px solid var(--nb)!important;text-transform:uppercase;font-size:.78em;letter-spacing:.04em}
+html.neo .lesson-card .num{background:color-mix(in srgb,var(--acc) 16%,transparent)!important;color:var(--acc)!important;border:0!important;border-radius:10px!important;font-weight:800}
+html.neo :is(.lesson-card .badge,.abs-chip){border-radius:999px!important;font-weight:650;border:0!important;font-size:.8em}
 html.neo :is(.lesson-card .details,.lesson-card .lesson-location){color:var(--mute)!important}
-html.neo .lesson-card :is(.seminar-q>summary,.lecture-plan,.lp-btn,.q-btn){background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid var(--nb)!important;border-radius:4px!important}
-html.neo :is(.seminar-q-item,.qs-plate){background:var(--soft)!important;border:1.5px solid var(--nb)!important;border-radius:var(--nb-r2)!important}
-html.neo .qs-sheet{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-bottom:0!important;border-radius:var(--nb-r) var(--nb-r) 0 0!important}
+html.neo .lesson-card :is(.seminar-q>summary,.lecture-plan,.lp-btn,.q-btn){background:var(--soft)!important;color:var(--ink)!important;border:0!important;border-radius:var(--r3)!important}
+html.neo :is(.seminar-q-item,.qs-plate){background:var(--soft)!important;border:0!important;border-radius:var(--r2)!important}
+html.neo .qs-sheet{background:var(--card)!important;border:0!important;border-radius:26px 26px 0 0!important}
 
 /* плашка «до пары / ближайший зачёт» и «осталось пар» */
-html.neo :is(#dvUnit,#pairsLeft,.period-card){background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--card)) 0 10px,var(--card) 10px 20px)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
-html.neo .sb-countdown-time{font-weight:900!important;letter-spacing:-.04em;color:var(--ink)!important}
-html.neo .sb-progress{background:var(--soft)!important;border:1.5px solid var(--nb)!important;border-radius:2px!important;overflow:hidden}
-html.neo :is(.sb-progress-fill,.pc-bar){background:repeating-linear-gradient(135deg,var(--acc) 0 6px,color-mix(in srgb,var(--acc) 70%,#000) 6px 12px)!important;border-radius:0!important}
-html.neo .pc-badge{border-radius:4px!important;border:1.5px solid var(--nb)!important}
+html.neo :is(#dvUnit,#pairsLeft,.period-card){background:color-mix(in srgb,var(--acc) 11%,var(--card))!important;border:1px solid color-mix(in srgb,var(--acc) 22%,transparent)!important;border-radius:var(--r)!important;box-shadow:none!important}
+html.neo .sb-countdown-time{font-weight:800!important;letter-spacing:-.03em;color:var(--ink)!important}
+html.neo .sb-progress{background:var(--soft)!important;border:0!important;border-radius:999px!important;overflow:hidden}
+html.neo :is(.sb-progress-fill,.pc-bar){background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 60%,#fff))!important;border-radius:999px!important}
+html.neo .pc-badge{border-radius:999px!important;border:0!important}
 
 html.neo .sb-main{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 html.neo .status-bar{padding:12px 4px!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}
 html.neo :is(.status-bar::before,.status-bar::after,.sb-main::before,.sb-main::after){display:none!important}
 html.neo .dv-head{background:transparent!important;box-shadow:none!important;border:0!important;padding-left:2px!important;padding-right:2px!important}
-html.neo :is(.dv-head .group-pill,.dv-head #dvPct){background:var(--soft)!important;color:var(--ink)!important;border:1.5px solid var(--nb)!important;border-radius:4px!important}
+html.neo :is(.dv-head .group-pill,.dv-head #dvPct){background:color-mix(in srgb,var(--acc) 14%,transparent)!important;color:var(--acc)!important;border:0!important;border-radius:999px!important;font-weight:700}
 html.neo .day-tab.active :is(.day-name,.day-num,.day-num.is-today){color:var(--acc-ink,#fff)!important;box-shadow:none!important}
 html.neo #stSheet .ios-hero,html.neo #stSheet .ios-hero *{color:#fff!important;text-shadow:none!important}
 html.neo #stSheet .ios-hero-t span{opacity:.88!important}
 
-/* ── всплывающее: статус сети, уведомления, подтверждения ── */
-html.neo :is(#netPill,.np-pop,.ntf){background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
-html.neo .rc{background:var(--card)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh2)!important}
+/* ── всплывающее ── */
+html.neo :is(#netPill,.np-pop,.ntf){background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--sh2)!important}
+html.neo .rc{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:var(--r)!important;box-shadow:var(--sh2)!important}
 html.neo .rc-yes{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
 html.neo .rc-no{background:var(--soft)!important;color:var(--ink)!important}
 
 /* ── скроллбары и выделение ── */
 html.neo ::-webkit-scrollbar{width:0;height:0}
-html.neo ::selection{background:var(--acc);color:var(--acc-ink,#fff)}
+html.neo ::selection{background:color-mix(in srgb,var(--acc) 35%,transparent);color:inherit}
 @media (prefers-reduced-motion:reduce){html.neo *{transition:none!important;animation:none!important}}
+
+html.neo:not(#_n):not(#_m):not(#_k) :is(.neo-pick,.nt-g) button{background:var(--soft)!important;border:2px solid transparent!important;border-radius:18px!important;box-shadow:none!important;color:var(--ink)!important}
+html.neo:not(#_n):not(#_m):not(#_k) :is(.neo-pick,.nt-g) button[aria-pressed="true"]{border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 10%,var(--card))!important}
+
+/* ── экран «Тема» в новом виде: классические темы скрыты, показываются темы нового вида ── */
+html.neo #stSheet .ios-page[data-id="theme"] :is(.tp-bar,.tp-scroll){display:none!important}
+html.neo #stSheet .ios-page.on[data-id="theme"]{overflow-y:auto!important}
 }
 
-/* ── переключатель «Новый / Классический» в темах (виден в обоих видах) ── */
+/* ── переключатель «Новый / Классический» и выбор тем нового вида (виден в настройках) ── */
 .neo-pick{margin:6px 0 14px}
 .neo-pick-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:0 4px 8px}
 .neo-pick-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -150,16 +177,25 @@ html.neo ::selection{background:var(--acc);color:var(--acc-ink,#fff)}
 .neo-pick b{font-size:14px}.neo-pick small{font-size:12px;opacity:.65}
 .neo-pv{display:flex;flex-direction:column;gap:4px;width:100%;height:58px;padding:8px;border-radius:12px;margin-bottom:6px;box-sizing:border-box}
 .neo-pv i{display:block;height:11px;border-radius:6px}
-.neo-pv.pv-new{background:#f2eee3;background-image:radial-gradient(rgba(20,19,15,.25) 1px,transparent 1.3px);background-size:8px 8px;border-radius:8px}
-.neo-pv.pv-new i{background:#fffdf7;border:2px solid #14130f;box-shadow:2px 2px 0 #14130f;border-radius:3px;height:9px}
-.neo-pv.pv-new i:first-child{background:var(--acc,#6366f1)}
+.neo-pv.pv-new{background:#f3f4fa}
+.neo-pv.pv-new i{background:#fff;border-radius:7px;box-shadow:0 1px 3px rgba(20,22,40,.16);height:10px}
+.neo-pv.pv-new i:first-child{background:var(--acc,#5b5bf0);box-shadow:none}
 .neo-pv.pv-old{background:#dfe3ea}.neo-pv.pv-old i{background:#c3c9d4;border-radius:3px}.neo-pv.pv-old i:first-child{background:#8a93a3}
 
-/* ── «Обозначения» не нужны, когда журнал выключен и остался только дневник (в обоих видах) ── */
+.nt-pick{margin:4px 0 18px}
+html:not(.neo) .nt-pick{display:none}
+.nt-g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.nt-g button{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 8px 10px;text-align:left;border:2px solid transparent;border-radius:18px;background:rgba(128,128,140,.14);color:inherit;font:inherit;cursor:pointer}
+.nt-g button[aria-pressed="true"]{border-color:var(--acc,#6366f1)}
+.nt-g b{font-size:14px;padding:0 4px}
+.nt-pv{display:flex;flex-direction:column;gap:5px;height:62px;padding:8px;border-radius:12px;box-sizing:border-box;background:var(--pb);box-shadow:inset 0 0 0 1px rgba(128,128,140,.25)}
+.nt-pv i{display:block;height:12px;border-radius:6px;background:var(--pc)}
+.nt-pv i:first-child{background:var(--pa);width:62%}
+
+/* ── «Обозначения» не нужны, когда журнал выключен и остался только дневник ── */
 @layer neo{
 html.journal-off #legendBtn,html.journal-off #legendBox,html.journal-off .neo-no-legend{display:none!important}
-/* режим «только дневник»: плашка-док скрыта, остаётся квадратная кнопка меню */
 html.neo.journal-off #bnav{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-html.neo #dockMenu{background:var(--card)!important;color:var(--ink)!important;border:var(--nb-w) solid var(--nb)!important;border-radius:var(--nb-r)!important;box-shadow:var(--nb-sh)!important}
+html.neo #dockMenu{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:20px!important;box-shadow:var(--sh)!important}
 html.neo #dockMenu.open{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
 }
