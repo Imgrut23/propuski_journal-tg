@@ -3,7 +3,7 @@
   "use strict";
   var root = document.documentElement, KEY = "set:style";
   var LIST = [
-    { id: "auto", name: "Как в теме", ico: "🎨" }, { id: "glass", name: "Стекло", ico: "🪟" }, { id: "flat", name: "Плоский", ico: "▭" },
+    { id: "auto", name: "Как в теме", ico: "🎨" }, { id: "flat", name: "Плоский", ico: "▭" },
     { id: "neo", name: "Неоморфизм", ico: "⚪" }, { id: "outline", name: "Контур", ico: "⭕" }, { id: "paper", name: "Бумага", ico: "📄" },
     { id: "gradient", name: "Градиент", ico: "🌈" }, { id: "bubble", name: "Пузыри", ico: "🫧" }, { id: "retro", name: "Ретро", ico: "🕹" },
     { id: "neon", name: "Неон", ico: "💡" }, { id: "sharp", name: "Строгий", ico: "📐" }, { id: "soft", name: "Мягкий", ico: "☁️" }

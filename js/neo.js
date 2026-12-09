@@ -4,12 +4,12 @@
 (function () {
   "use strict";
   var K = "absence:neo", root = document.documentElement;
-  /* значения: "1" — новый, "g" — новый «жидкое стекло», "0" — классический */
-  function get() { try { return localStorage.getItem(K) || "1"; } catch (e) { return "1"; } }
-  function mode() { return root.classList.contains("neo-glass") ? "g" : root.classList.contains("neo") ? "1" : "0"; }
-  function setCls(v) { root.classList.toggle("neo", v !== "0"); root.classList.toggle("neo-glass", v === "g"); }
+  /* значения: "1" — новый, "0" — классический («g» — удалённое жидкое стекло — считается новым) */
+  function get() { try { var v = localStorage.getItem(K) || "1"; return v === "0" ? "0" : "1"; } catch (e) { return "1"; } }
+  function mode() { return root.classList.contains("neo") ? "1" : "0"; }
+  function setCls(v) { root.classList.toggle("neo", v !== "0"); root.classList.remove("neo-glass"); }
   function apply(v) {
-    v = v === true ? "1" : v === false ? "0" : v === "glass" ? "g" : String(v);
+    v = v === true ? "1" : v === false ? "0" : v === "glass" || v === "g" ? "1" : String(v);
     setCls(v);
     try { localStorage.setItem(K, v); } catch (e) {}
     paint();
@@ -38,7 +38,6 @@
     var g = document.createElement("div"); g.className = "neo-pick-g";
     g.appendChild(card("Новый", "Свежий дизайн", "1", "pv-new"));
     g.appendChild(card("Классический", "Как раньше", "0", "pv-old"));
-    g.appendChild(card("Жидкое стекло", "Прозрачные блики и размытие", "g", "pv-glass"));
     w.appendChild(h); w.appendChild(g); boxes.push(w); paint();
     return w;
   }
