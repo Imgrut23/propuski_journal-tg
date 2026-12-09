@@ -578,7 +578,8 @@
       });
     } }) : null;
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
-    var genGrp = group("Основное", [ui.vib].concat(ui.hv ? [ui.hv] : [], ui.dio ? [ui.dio] : [], [ui.bioRow]));
+    ui.stress = row({ icon: "⚡", color: "orange", title: "Стресс-тест", value: "FPS", chev: true, onclick: function () { try { var sh = document.getElementById("stSheet"); sh && sh.classList.remove("show"); } catch (e) {} window.StressTest && StressTest.open(); } });
+    var genGrp = group("Основное", [ui.vib, ui.stress].concat(ui.hv ? [ui.hv] : [], ui.dio ? [ui.dio] : [], [ui.bioRow]));
 
     /* режим приложения: Лайт / Средний / Полный (modes.js) */
     if (window.MODE) {
