@@ -7,12 +7,12 @@
 @layer tp{
 /* ---- раскладка палитры по переменным приложения ---- */
 html[data-tp],html[data-tp] body #schedView{
---page:var(--tp-page)!important;--card:var(--tp-card)!important;--bg:var(--tp-card)!important;--soft:var(--tp-soft)!important;
+--page:var(--tp-page)!important;--card:color-mix(in srgb,var(--tp-card) 82%,var(--tp-acc) 18%)!important;--bg:color-mix(in srgb,var(--tp-card) 82%,var(--tp-acc) 18%)!important;--soft:color-mix(in srgb,var(--tp-soft) 70%,var(--tp-acc) 30%)!important;
 --ink:var(--tp-ink)!important;--mute:var(--tp-mute)!important;--line:var(--tp-line)!important;
 --acc:var(--tp-acc-t)!important;--acc2:var(--tp-acc2)!important;--acc-ink:var(--tp-acc-ink)!important;
 --shadow:0 1px 3px color-mix(in srgb,var(--tp-ink) 10%,transparent)!important;
---lg-fill:var(--tp-card)!important;--lg-fill2:var(--tp-card)!important;--lg-edge:var(--tp-line)!important;--lg-edge2:var(--tp-line)!important;--lg-shadow:var(--shadow)!important;
---g-fill:var(--tp-card)!important;--g-card:var(--tp-card)!important;
+--lg-fill:var(--card)!important;--lg-fill2:var(--card)!important;--lg-edge:var(--tp-line)!important;--lg-edge2:var(--tp-line)!important;--lg-shadow:var(--shadow)!important;
+--g-fill:var(--card)!important;--g-card:var(--card)!important;
 --sel:color-mix(in srgb,var(--tp-acc) 16%,var(--tp-card))!important;--sel-ink:var(--tp-ink)!important;
 --w1:color-mix(in srgb,var(--tp-acc) 22%,transparent)!important;--w2:color-mix(in srgb,var(--tp-acc2) 20%,transparent)!important;
 --w3:color-mix(in srgb,var(--tp-acc) 14%,transparent)!important;--w4:color-mix(in srgb,var(--tp-acc2) 14%,transparent)!important}
@@ -46,11 +46,12 @@ html[data-tp] body #bnav button.on{color:var(--tp-acc-ink)!important}
 /* пока открыта заставка, фон под ней не рисуем: она закрывает весь экран, а загрузке нужна вся мощность */
 html:has(#splash:not(.out)) #tpBg{visibility:hidden}
 html[data-tp] #tpBg{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
-background:radial-gradient(70vmax 50vmax at 0% -5%,color-mix(in srgb,var(--tp-acc) 20%,transparent),transparent 60%),
-radial-gradient(60vmax 45vmax at 105% 10%,color-mix(in srgb,var(--tp-acc2) 16%,transparent),transparent 62%),
-linear-gradient(165deg,var(--tp-bg1),var(--tp-bg2) 55%,var(--tp-bg3))}
+background:radial-gradient(90vmax 70vmax at 0% -5%,color-mix(in srgb,var(--tp-acc) 52%,transparent),transparent 62%),
+radial-gradient(80vmax 60vmax at 105% 25%,color-mix(in srgb,var(--tp-acc2) 44%,transparent),transparent 64%),
+radial-gradient(70vmax 50vmax at 40% 112%,color-mix(in srgb,var(--tp-acc) 34%,transparent),transparent 66%),
+linear-gradient(165deg,color-mix(in srgb,var(--tp-bg1) 80%,var(--tp-acc) 20%),color-mix(in srgb,var(--tp-bg2) 82%,var(--tp-acc2) 18%) 55%,color-mix(in srgb,var(--tp-bg3) 80%,var(--tp-acc) 20%))}
 #tpBg .o{position:absolute;left:var(--tp-x,50%);top:var(--tp-y,18%);width:52vmin;height:52vmin;margin:-26vmin 0 0 -26vmin;border-radius:50%;
-background:radial-gradient(circle,var(--tp-orb) 0,color-mix(in srgb,var(--tp-orb) 38%,transparent) 32%,transparent 68%);opacity:.6;
+background:radial-gradient(circle,var(--tp-orb) 0,color-mix(in srgb,var(--tp-orb) 38%,transparent) 32%,transparent 68%);opacity:.85;
 transition:left 1.4s cubic-bezier(.22,1,.36,1),top 1.4s cubic-bezier(.22,1,.36,1)}
 html[data-tp][data-theme="dark"] #tpBg .o{width:34vmin;height:34vmin;margin:-17vmin 0 0 -17vmin;opacity:.5}
 #tpBg .s,#tpBg .a{position:absolute;inset:0;opacity:0;transition:opacity 1.2s}
@@ -94,7 +95,7 @@ html[data-tp="sapphire"][data-theme="dark"] #tpBg .a{opacity:1;background:radial
 html[data-tp="rose"] #tpBg .a{opacity:1;background:radial-gradient(60vmax 30vmax at 100% 100%,rgba(232,115,140,.2),transparent 70%)}
 html[data-tp="rainy"] #tpBg .a{opacity:1;background:linear-gradient(180deg,rgba(90,110,130,.22),transparent 55%)}
 @media (prefers-reduced-motion:no-preference){
- html:not(.perf-low):not(.eco):not(.lite) #tpBg .a{animation:tpDrift 38s ease-in-out infinite alternate}
+ /* tpDrift отключён: бесконечная анимация большого слоя забирала кадры */
 }
 @keyframes tpDrift{0%{transform:translate3d(-3%,0,0) scale(1)}100%{transform:translate3d(3%,2%,0) scale(1.08)}}
 }

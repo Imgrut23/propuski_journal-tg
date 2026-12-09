@@ -22,6 +22,8 @@
   function onScroll() { scrollAt = performance.now(); }
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("touchmove", onScroll, { passive: true, capture: true });
+  window.addEventListener("touchstart", onScroll, { passive: true, capture: true });
+  window.addEventListener("click", onScroll, { passive: true, capture: true });
   var rm = null; try { rm = matchMedia("(prefers-reduced-motion: reduce)"); } catch (e) {}
   var TAU = 6.283185307;
 
@@ -290,6 +292,7 @@
     if (t < due - 1.5) return;                        /* ограничение 60 / 120 FPS (без накопления ошибки) */
     due = Math.max(due + iv2, t + iv2 * .5);
     var dt = last ? Math.min(50, t - last) : iv; last = t;
+    if (scrolling) { statT = t; statN = 0; last = 0; return; }   /* прокрутка/касание: фон замирает, все кадры отдаём интерфейсу */
     if (underSplash() || root.classList.contains("st-lock")) { statT = t; statN = 0; last = 0; return; }
     if (root.classList.contains("lb-lock")) { statT = t; statN = 0; last = 0; return; }   /* фон закрыт «Лекциями» — не тратим кадры */
     if (root.getAttribute("data-tp") + "|" + root.getAttribute("data-theme") !== key) setup();
