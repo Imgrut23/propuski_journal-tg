@@ -170,6 +170,7 @@
         if (!fromPop && history.state && history.state.stPage) history.back();
       }
     } catch (e) {}
+    if (id === "theme" && ui.buildTheme) ui.buildTheme();
     cur = id;
     Object.keys(pages).forEach(function (k) { pages[k].classList.toggle("on", k === id); });
     ios.querySelector(".ios-title").textContent = titles[id];
@@ -360,9 +361,20 @@
     var TP = window.TP, M = window.MODE;
     return TP.packs.filter(function (p) { return !M || p.id !== "sky" || M.allows("sky"); });
   }
+  /* карточки добавляются порциями по кадрам: экран появляется сразу, а не «собирается» на глазах и не вешает поток */
   function tpGrid(items) {
-    var g = div("tp-grid");
-    items.forEach(function (p, i) { g.appendChild(packCard(p, i)); });
+    var g = div("tp-grid"), n = 0, tok = ui.tpTok = (ui.tpTok | 0) + 1, TP = window.TP;
+    function more() {
+      if (tok !== ui.tpTok) return;
+      var from = n, end = Math.min(items.length, n + (n ? 12 : 8)), cur = TP && TP.get();
+      for (; n < end; n++) {
+        var c = packCard(items[n], n);
+        var on = c.dataset.id === cur; if (on) c.classList.add("sel"); c.setAttribute("aria-checked", String(on));
+        g.appendChild(c);
+      }
+      if (n < items.length) requestAnimationFrame(more);
+    }
+    more();
     return g;
   }
   /* список тем: один плоский список без разделов (поиск и фильтр «Живые» — в закреплённой панели сверху) */
@@ -429,8 +441,8 @@
     /* частота живого фона зависит от режима */
     var f = M && M.fps ? M.fps() : 0, mode = M ? M.get() : "full";
     ui.animRow = row({ icon: "🎞", color: "teal", title: "Анимация фона", value: fpsText(), chev: true, onclick: function () { go("mode"); } });
-    page.appendChild(group("", [ui.animRow], f >= 120 ? "Живой фон работает на 120 кадрах в секунду (на экране 60 Гц будет 60). Отключается при экономии заряда и если в системе включено «Уменьшение движения»."
-      : "Живой фон работает на 60 кадрах в секунду. 120 кадров доступны в режиме «Полный»: Настройки → Режим."));
+    page.appendChild(group("", [ui.animRow], f >= 60 ? "Живой фон работает на 60 кадрах в секунду. Отключается при экономии заряда и если в системе включено «Уменьшение движения»."
+      : "Живой фон работает на 30 кадрах в секунду. 60 кадров доступны в режиме «Полный»: Настройки → Режим."));
 
     ui.tpHero = div("tp-hero"); page.appendChild(ui.tpHero); paintHero();
     var bar = div("tp-bar");
@@ -503,28 +515,32 @@
     root.appendChild(div("ios-hero", '<div class="ios-hero-i">📒</div><div class="ios-hero-t"><b>Журнал пропусков</b><span></span></div>'));
     var hs = root.querySelector(".ios-hero-t span"); if (hs) { hs.textContent = heroSub || "Настройки приложения"; }
 
-    /* экран «Тема» */
+    /* экран «Тема»: тяжёлый (сетка карточек), поэтому строится только при первом открытии, а не при каждом входе в настройки */
     var pTheme = addPage("theme", "Тема");
-    var modeGrp = group("", radios("sgTheme"));
-    modeGrp.classList.add("tp-seg");
-    pTheme.appendChild(modeGrp);
-    buildPacks(pTheme);
-    /* порядок: «Сейчас» → День/Ночь/Авто → поиск → темы → анимация фона */
-    if (ui.tpBar && ui.tpBar.parentNode === pTheme) {
-      /* закреплённая панель сверху: День/Ночь/Авто + поиск + фильтры; темы прокручиваются под ней */
-      var pin = div("tp-pin");
-      pTheme.insertBefore(pin, ui.tpBar);
-      pin.appendChild(modeGrp); pin.appendChild(ui.tpBar);
-    }
-    var ag = null;
-    if (ui.animRow) { ag = ui.animRow.closest(".ios-grp"); if (ag) pTheme.appendChild(ag); }
-    /* прокручивается только список тем; шапка и панель фильтров стоят на месте */
-    if (ui.tpBody && ui.tpBody.parentNode === pTheme) {
-      var tpSc = div("tp-scroll");
-      pTheme.appendChild(tpSc);
-      tpSc.appendChild(ui.tpBody);
-      if (ag) tpSc.appendChild(ag);
-    }
+    var themeBuilt = false;
+    ui.buildTheme = function () {
+      if (themeBuilt) return; themeBuilt = true;
+      var modeGrp = group("", radios("sgTheme"));
+      modeGrp.classList.add("tp-seg");
+      pTheme.appendChild(modeGrp);
+      buildPacks(pTheme);
+      /* порядок: «Сейчас» → День/Ночь/Авто → поиск → темы → анимация фона */
+      if (ui.tpBar && ui.tpBar.parentNode === pTheme) {
+        /* закреплённая панель сверху: День/Ночь/Авто + поиск + фильтры; темы прокручиваются под ней */
+        var pin = div("tp-pin");
+        pTheme.insertBefore(pin, ui.tpBar);
+        pin.appendChild(modeGrp); pin.appendChild(ui.tpBar);
+      }
+      var ag = null;
+      if (ui.animRow) { ag = ui.animRow.closest(".ios-grp"); if (ag) pTheme.appendChild(ag); }
+      /* прокручивается только список тем; шапка и панель фильтров стоят на месте */
+      if (ui.tpBody && ui.tpBody.parentNode === pTheme) {
+        var tpSc = div("tp-scroll");
+        pTheme.appendChild(tpSc);
+        tpSc.appendChild(ui.tpBody);
+        if (ag) tpSc.appendChild(ag);
+      }
+    };
     /* экран «Биометрия» */
     var pBio = addPage("bio", "Вход по биометрии");
     ui.bioSw = row({ title: "Вход по биометрии", sw: true, onclick: function () { var b = $("stBio"); if (b && !b.disabled) b.click(); } });
@@ -562,7 +578,7 @@
       });
     } }) : null;
     ui.bioRow = row({ icon: "🔐", color: "blue", title: "Биометрия", value: "", chev: true, onclick: function () { go("bio"); } });
-    root.appendChild(group("", [ui.theme, ui.vib].concat(ui.hv ? [ui.hv] : [], ui.dio ? [ui.dio] : [], [ui.bioRow])));
+    var genGrp = group("Основное", [ui.vib].concat(ui.hv ? [ui.hv] : [], ui.dio ? [ui.dio] : [], [ui.bioRow]));
 
     /* режим приложения: Лайт / Средний / Полный (modes.js) */
     if (window.MODE) {
@@ -574,7 +590,7 @@
         return r;
       });
       pMode.appendChild(group("Что показывать", modeRows, "После выбора приложение перезапустится. Журнал и дневник доступны во всех режимах."));
-      root.appendChild(group("", [row({ icon: "🎚", color: "orange", title: "Режим", value: MODE.info[curMode].short, chev: true, onclick: function () { go("mode"); } })]));
+      ui.modeRoot = row({ icon: "🎚", color: "orange", title: "Режим работы", value: MODE.info[curMode].short, chev: true, onclick: function () { go("mode"); } });
     }
 
 
@@ -591,7 +607,6 @@
       });
       pStyle.appendChild(group("Вид карточек и кнопок", stRows, "Работает с любой темой: цвета берутся из выбранной темы. «Как в теме» — родной вид темы."));
       ui.styleRoot = row({ icon: "🎭", color: "purple", title: "Стиль карточек", value: STYLEPACK.label(), chev: true, onclick: function () { go("style"); } });
-      root.appendChild(group("", [ui.styleRoot]));
     }
 
     /* анимации: переходы между днями, карточки, фон, «рябь» (anim.js) */
@@ -621,8 +636,12 @@
       ui.ripple = row({ icon: "💧", color: "blue", title: "Рябь при нажатии", sw: true, onclick: function () { ANIM.set("ripple", ANIM.get("ripple") === "1" ? "0" : "1"); refresh(); } });
       pAnim.appendChild(group("", [ui.ripple]));
       ui.animRoot = row({ icon: "✨", color: "pink", title: "Анимации", value: ANIM.label("day"), chev: true, onclick: function () { go("anim"); } });
-      root.appendChild(group("", [ui.animRoot]));
     }
+
+    /* новый порядок: сначала всё про вид и скорость в одном блоке, затем основное */
+    root.appendChild(group("Оформление и скорость", [ui.theme, ui.modeRoot, ui.styleRoot, ui.animRoot].filter(Boolean),
+      "Работает медленно? Выбери режим «Лайт» или «Средний»: они отключают тяжёлые эффекты."));
+    root.appendChild(genGrp);
 
     if (r !== "user") {
       var gr = itemRows(["grpRoles", "grpSkin", "grpBase"]);
@@ -719,6 +738,8 @@
   }
 
   document.addEventListener("click", function (e) {
-    if (e.target.closest && e.target.closest("#stTile")) setTimeout(sync, 40);
+    if (!(e.target.closest && e.target.closest("#stTile"))) return;
+    /* шторка уже создана — собираем настройки до первого кадра открытия; при самом первом открытии ждём, пока её создаст settingsJs */
+    if (document.getElementById("stSheet")) sync(); else setTimeout(sync, 40);
   }, true);
 })();
