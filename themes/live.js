@@ -30,6 +30,7 @@
   function fpsCap() { try { return window.MODE && MODE.fps ? MODE.fps() : 0; } catch (e) { return 0; } }
   function themeCfg() { var id = root.getAttribute("data-tp"); return id && window.TP && TP.live ? TP.live(id) : null; }
   function allowed() {
+    return false;                                                  /* живой фон отключён совсем: лагал, остаётся статичный */
     if (root.classList.contains("neo")) return false;              /* «Новый вид»: живого фона нет */
     if (!fpsCap()) return false;                                   /* «Лайт»: без анимации */
     if (rm && rm.matches) return false;
