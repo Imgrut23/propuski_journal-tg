@@ -22,11 +22,17 @@ class UpdateInfo {
   });
 }
 
+class UpdateCheckResult {
+  final UpdateInfo? update;
+  final String? error;
+  const UpdateCheckResult({this.update, this.error});
+}
+
 class UpdateService {
   static const String repoOwner = 'Imgrut23';
   static const String repoName = 'propuski_journal-tg';
 
-  static Future<UpdateInfo?> checkForUpdate() async {
+  static Future<UpdateCheckResult> checkDetailed() async {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
@@ -37,16 +43,21 @@ class UpdateService {
       );
       final response = await http.get(
         uri,
-        headers: {'Accept': 'application/vnd.github+json'},
-      ).timeout(const Duration(seconds: 8));
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'ZhurnalPropuskovApp/$currentVersion',
+        },
+      ).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) {
+        return UpdateCheckResult(error: 'GitHub API: HTTP ${response.statusCode}');
+      }
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final tagName = (data['tag_name'] as String? ?? '').trim();
       final cleanTag = tagName.startsWith('v') ? tagName.substring(1) : tagName;
 
-      // Парсим формат "0.1.0+15"
+      // Парсим формат "0.4.0+15"
       final parts = cleanTag.split('+');
       final remoteVersion = parts[0];
       final remoteBuild = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
@@ -57,7 +68,7 @@ class UpdateService {
         currentVersion,
         currentBuild,
       )) {
-        return null;
+        return const UpdateCheckResult();
       }
 
       final assets = (data['assets'] as List<dynamic>? ?? []);
@@ -70,18 +81,27 @@ class UpdateService {
         }
       }
 
-      if (apkDownloadUrl == null) return null;
+      if (apkDownloadUrl == null) {
+        return const UpdateCheckResult(error: 'В релизе не найден .apk файл');
+      }
 
-      return UpdateInfo(
-        tagName: tagName,
-        versionName: remoteVersion,
-        buildNumber: remoteBuild,
-        apkUrl: apkDownloadUrl,
-        releaseNotes: (data['body'] as String? ?? '').trim(),
+      return UpdateCheckResult(
+        update: UpdateInfo(
+          tagName: tagName,
+          versionName: remoteVersion,
+          buildNumber: remoteBuild,
+          apkUrl: apkDownloadUrl,
+          releaseNotes: (data['body'] as String? ?? '').trim(),
+        ),
       );
-    } catch (_) {
-      return null;
+    } catch (e) {
+      return UpdateCheckResult(error: 'Ошибка сети: $e');
     }
+  }
+
+  static Future<UpdateInfo?> checkForUpdate() async {
+    final res = await checkDetailed();
+    return res.update;
   }
 
   static bool _isNewer(
@@ -138,6 +158,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
     try {
       final client = http.Client();
       final request = http.Request('GET', Uri.parse(widget.info.apkUrl));
+      request.headers['User-Agent'] = 'ZhurnalPropuskovApp';
       final response = await client.send(request);
 
       if (response.statusCode != 200) {
@@ -168,10 +189,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       if (!mounted) return;
       Navigator.of(context).pop();
 
-      await OpenFilex.open(
+      final result = await OpenFilex.open(
         file.path,
         type: 'application/vnd.android.package-archive',
       );
+      if (result.type != ResultType.done && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Установщик: ${result.message}')),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
