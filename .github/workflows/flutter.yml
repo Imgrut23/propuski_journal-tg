@@ -89,12 +89,13 @@ jobs:
           open(p, "w").write(s)
           '
 
-      - name: Извлечь версию и номер сборки
+      - name: Извлечь версию и номер сборки (автоинкремент)
         id: meta
         working-directory: app
         run: |
-          VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d'+' -f1 | tr -d '"\r')
+          BASE_VER=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d'+' -f1 | cut -d'.' -f1,2 | tr -d '"\r')
           BUILD_NUMBER=${{ github.run_number }}
+          VERSION_NAME="${BASE_VER}.${BUILD_NUMBER}"
           echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
           echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
           echo "tag=v${VERSION_NAME}+${BUILD_NUMBER}" >> $GITHUB_OUTPUT
