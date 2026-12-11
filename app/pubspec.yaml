@@ -1,7 +1,7 @@
 name: zhurnal
-description: Журнал пропусков — нативная оболочка для оригинального веб-интерфейса с автообновлением.
+description: Журнал пропусков — нативное приложение для Android (4501 и другие группы).
 publish_to: "none"
-version: 0.6.2+1
+version: 0.7.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -9,8 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  webview_flutter: ^4.10.0
   http: ^1.2.2
+  shared_preferences: ^2.3.2
   package_info_plus: ^8.0.2
   path_provider: ^2.1.4
   open_filex: ^4.5.0
@@ -24,18 +24,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/www/
-    - assets/www/css/
-    - assets/www/data/
-    - assets/www/icons/
-    - assets/www/js/
-    - assets/www/js/_unused/
-    - assets/www/js/core/
-    - assets/www/js/dev/
-    - assets/www/js/diary/
-    - assets/www/js/features/
-    - assets/www/js/fx/
-    - assets/www/js/library/
-    - assets/www/themes/
-    - assets/www/vendor/
-    - assets/www/vendor/pdfjs/
+    - assets/schedule.json
+    - assets/codes.bin
+    - assets/prac.bin

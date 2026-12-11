@@ -1,148 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'services/local_server.dart';
+import 'data/schedule.dart';
+import 'services/journal_service.dart';
+import 'services/theme_registry.dart';
 import 'services/update_service.dart';
+import 'ui/home_shell.dart';
+import 'ui/login_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF111318),
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
   runApp(const ZhurnalApp());
 }
 
-class ZhurnalApp extends StatelessWidget {
+class ZhurnalApp extends StatefulWidget {
   const ZhurnalApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Журнал пропусков',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(useMaterial3: true),
-      home: const WebAppShell(),
-    );
-  }
+  State<ZhurnalApp> createState() => _ZhurnalAppState();
 }
 
-class WebAppShell extends StatefulWidget {
-  const WebAppShell({super.key});
-
-  @override
-  State<WebAppShell> createState() => _WebAppShellState();
-}
-
-class _WebAppShellState extends State<WebAppShell> with WidgetsBindingObserver {
-  final LocalWebServer _server = LocalWebServer();
-  WebViewController? _controller;
-  bool _ready = false;
-  String? _bootError;
+class _ZhurnalAppState extends State<ZhurnalApp> {
+  final JournalController _journal = JournalController();
+  late Future<Schedule> _scheduleFuture;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _initApp();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _controller != null) {
-      _controller!.runJavaScript(
-        'if(window._tgTick)window._tgTick();document.dispatchEvent(new Event("visibilitychange"));',
-      );
-    }
-  }
-
-  Future<void> _initApp() async {
-    try {
-      final pkg = await PackageInfo.fromPlatform();
-      final startUrl = await _server.start('${pkg.version}_${pkg.buildNumber}');
-
-      final controller = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(const Color(0xFF111318))
-        ..setNavigationDelegate(
-          NavigationDelegate(
-            onNavigationRequest: (NavigationRequest request) {
-              final uri = Uri.tryParse(request.url);
-              if (uri != null &&
-                  uri.host != '127.0.0.1' &&
-                  uri.host != 'localhost' &&
-                  uri.scheme != 'about' &&
-                  uri.scheme != 'data' &&
-                  uri.scheme != 'blob') {
-                launchUrl(uri, mode: LaunchMode.externalApplication);
-                return NavigationDecision.prevent;
-              }
-              return NavigationDecision.navigate;
-            },
-          ),
-        );
-
-      await controller.loadRequest(Uri.parse(startUrl));
-
-      if (!mounted) return;
-      setState(() {
-        _controller = controller;
-        _ready = true;
-      });
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        UpdateService.showUpdateDialogIfAvailable(context);
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _bootError = 'Ошибка запуска: $e');
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _server.stop();
-    super.dispose();
+    _scheduleFuture = Schedule.load();
+    _journal.init();
   }
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        if (_controller != null && await _controller!.canGoBack()) {
-          await _controller!.goBack();
-        } else {
-          SystemNavigator.pop();
-        }
+    return AnimatedBuilder(
+      animation: _journal,
+      builder: (context, _) {
+        final palette =
+            resolveActivePalette(_journal.themeId, _journal.themeBrightness);
+        final isDark = palette.isDark;
+        SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: palette.card,
+          systemNavigationBarIconBrightness:
+              isDark ? Brightness.light : Brightness.dark,
+        ));
+
+        return MaterialApp(
+          title: 'Журнал пропусков',
+          debugShowCheckedModeBanner: false,
+          theme: palette.toThemeData(),
+          home: FutureBuilder<Schedule>(
+            future: _scheduleFuture,
+            builder: (_, snap) {
+              if (!snap.hasData) {
+                return Scaffold(
+                  backgroundColor: palette.page,
+                  body: const Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (!_journal.isAuthenticated) {
+                return LoginScreen(
+                  schedule: snap.data!,
+                  journal: _journal,
+                );
+              }
+              return HomeShell(
+                schedule: snap.data!,
+                journal: _journal,
+                onCheckUpdates: (ctx) =>
+                    UpdateService.showUpdateDialogIfAvailable(ctx),
+              );
+            },
+          ),
+        );
       },
-      child: Scaffold(
-        backgroundColor: const Color(0xFF111318),
-        body: SafeArea(
-          child: _bootError != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      _bootError!,
-                      style: const TextStyle(color: Colors.redAccent),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              : _ready && _controller != null
-                  ? WebViewWidget(controller: _controller!)
-                  : const Center(
-                      child: CircularProgressIndicator(),
-                    ),
-        ),
-      ),
     );
   }
 }
