@@ -21,13 +21,18 @@ class UpdateInfo {
   });
 }
 
+class UpdateCheckResult {
+  final UpdateInfo? update;
+  final String? error;
+
+  const UpdateCheckResult({this.update, this.error});
+}
+
 class UpdateService {
   static const String repoOwner = 'Imgrut23';
   static const String repoName = 'propuski_journal-tg';
 
-  /// Проверяет последний релиз через редирект github.com/releases/latest
-  /// (не использует api.github.com, поэтому не упирается в лимит 403).
-  static Future<UpdateInfo?> checkForUpdate() async {
+  static Future<UpdateCheckResult> checkDetailed() async {
     final client = http.Client();
     try {
       final packageInfo = await PackageInfo.fromPlatform();
@@ -42,9 +47,15 @@ class UpdateService {
         ..headers['User-Agent'] = 'ZhurnalPropuskovApp/$currentVersion';
 
       final res = await client.send(req).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 403 || res.statusCode == 429) {
+        return UpdateCheckResult(
+          error: 'GitHub временно ограничил запросы (${res.statusCode}). Попробуйте позже.',
+        );
+      }
+
       final location = res.headers['location'] ?? '';
       if (location.isEmpty || !location.contains('/releases/tag/')) {
-        return null;
+        return const UpdateCheckResult(update: null);
       }
 
       final rawTag = location.split('/releases/tag/').last.split('?').first;
@@ -61,25 +72,36 @@ class UpdateService {
         currentVersion,
         currentBuild,
       )) {
-        return null;
+        return const UpdateCheckResult(update: null);
       }
 
       final encodedTag = Uri.encodeComponent(tagName);
       final apkUrl =
           'https://github.com/$repoOwner/$repoName/releases/download/$encodedTag/zhurnal-native-v$remoteVersion-$remoteBuild.apk';
 
-      return UpdateInfo(
-        tagName: tagName,
-        versionName: remoteVersion,
-        buildNumber: remoteBuild,
-        apkUrl: apkUrl,
-        releaseNotes: 'Доступна новая сборка приложения ($tagName).',
+      return UpdateCheckResult(
+        update: UpdateInfo(
+          tagName: tagName,
+          versionName: remoteVersion,
+          buildNumber: remoteBuild,
+          apkUrl: apkUrl,
+          releaseNotes: 'Доступна новая сборка приложения ($tagName).',
+        ),
       );
-    } catch (_) {
-      return null;
+    } catch (e) {
+      return UpdateCheckResult(
+        error: 'Ошибка проверки обновлений: $e',
+      );
     } finally {
       client.close();
     }
+  }
+
+  /// Проверяет последний релиз через редирект github.com/releases/latest
+  /// (не использует api.github.com, поэтому не упирается в лимит 403).
+  static Future<UpdateInfo?> checkForUpdate() async {
+    final detailed = await checkDetailed();
+    return detailed.update;
   }
 
   static bool _isNewer(
