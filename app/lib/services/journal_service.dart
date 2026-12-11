@@ -212,7 +212,15 @@ class JournalController extends ChangeNotifier {
   String _themeId = 'espresso';
   String _themeBrightness = 'dark';
   String _stylePack = 'auto';
-$auth_additions
+  String _authMethod = 'none'; // 'tg', 'qr', 'guest', 'none'
+  String? _savedQrCode;
+  String? _tgUsername;
+  Map<String, String> _tgIdMap = {}; // telegramId -> studentName
+
+  String get authMethod => _authMethod;
+  bool get isAuthenticated => _authMethod != 'none';
+  String? get tgUsername => _tgUsername;
+  Map<String, String> get tgIdMap => Map.unmodifiable(_tgIdMap);
   bool _loading = false;
   String? _syncError;
 

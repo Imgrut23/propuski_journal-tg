@@ -487,9 +487,9 @@ class _DiaryScreenState extends State<DiaryScreen> {
       builder: (context, _) {
         final cs = Theme.of(context).colorScheme;
         final palette = resolveActivePalette(widget.journal.themeId, widget.journal.themeBrightness);
-        final heroCard = _buildHeroCard(context, lessons, palette);
         final group = widget.journal.group;
         final lessons = widget.schedule.lessonsOn(group, _selectedDate);
+        final heroCard = _buildHeroCard(context, lessons, palette);
         final period = widget.schedule.periodOn(group, _selectedDate);
         final dayExams = widget.schedule.examsOn(group, _selectedDate);
         final payReminder = widget.journal.activePaymentReminder();
