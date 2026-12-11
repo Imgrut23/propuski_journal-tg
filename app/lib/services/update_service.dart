@@ -1,0 +1,255 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:open_filex/open_filex.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
+
+class UpdateInfo {
+  final String tagName;
+  final String versionName;
+  final int buildNumber;
+  final String apkUrl;
+  final String releaseNotes;
+
+  UpdateInfo({
+    required this.tagName,
+    required this.versionName,
+    required this.buildNumber,
+    required this.apkUrl,
+    required this.releaseNotes,
+  });
+}
+
+class UpdateCheckResult {
+  final UpdateInfo? update;
+  final String? error;
+
+  const UpdateCheckResult({this.update, this.error});
+}
+
+class UpdateService {
+  static const String repoOwner = 'Imgrut23';
+  static const String repoName = 'propuski_journal-tg';
+
+  static Future<UpdateCheckResult> checkDetailed() async {
+    final client = http.Client();
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      final currentVersion = packageInfo.version;
+      final currentBuild = int.tryParse(packageInfo.buildNumber) ?? 0;
+
+      final uri = Uri.parse(
+        'https://github.com/$repoOwner/$repoName/releases/latest',
+      );
+      final req = http.Request('GET', uri)
+        ..followRedirects = false
+        ..headers['User-Agent'] = 'ZhurnalPropuskovApp/$currentVersion';
+
+      final res = await client.send(req).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 403 || res.statusCode == 429) {
+        return UpdateCheckResult(
+          error: 'GitHub временно ограничил запросы (${res.statusCode}). Попробуйте позже.',
+        );
+      }
+
+      final location = res.headers['location'] ?? '';
+      if (location.isEmpty || !location.contains('/releases/tag/')) {
+        return const UpdateCheckResult(update: null);
+      }
+
+      final rawTag = location.split('/releases/tag/').last.split('?').first;
+      final tagName = Uri.decodeComponent(rawTag).trim();
+      final cleanTag = tagName.startsWith('v') ? tagName.substring(1) : tagName;
+
+      final parts = cleanTag.split('+');
+      final remoteVersion = parts[0];
+      final remoteBuild = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+
+      if (!_isNewer(
+        remoteVersion,
+        remoteBuild,
+        currentVersion,
+        currentBuild,
+      )) {
+        return const UpdateCheckResult(update: null);
+      }
+
+      final encodedTag = Uri.encodeComponent(tagName);
+      final apkUrl =
+          'https://github.com/$repoOwner/$repoName/releases/download/$encodedTag/zhurnal-native-v$remoteVersion-$remoteBuild.apk';
+
+      return UpdateCheckResult(
+        update: UpdateInfo(
+          tagName: tagName,
+          versionName: remoteVersion,
+          buildNumber: remoteBuild,
+          apkUrl: apkUrl,
+          releaseNotes: 'Доступна новая сборка приложения ($tagName).',
+        ),
+      );
+    } catch (e) {
+      return UpdateCheckResult(
+        error: 'Ошибка проверки обновлений: $e',
+      );
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Проверяет последний релиз через редирект github.com/releases/latest
+  /// (не использует api.github.com, поэтому не упирается в лимит 403).
+  static Future<UpdateInfo?> checkForUpdate() async {
+    final detailed = await checkDetailed();
+    return detailed.update;
+  }
+
+  static bool _isNewer(
+    String remoteVer,
+    int remoteBuild,
+    String localVer,
+    int localBuild,
+  ) {
+    final rParts =
+        remoteVer.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final lParts =
+        localVer.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+
+    final maxLen =
+        rParts.length > lParts.length ? rParts.length : lParts.length;
+    for (int i = 0; i < maxLen; i++) {
+      final r = i < rParts.length ? rParts[i] : 0;
+      final l = i < lParts.length ? lParts[i] : 0;
+      if (r > l) return true;
+      if (r < l) return false;
+    }
+    return remoteBuild > localBuild;
+  }
+
+  static Future<void> showUpdateDialogIfAvailable(BuildContext context) async {
+    final info = await checkForUpdate();
+    if (info == null || !context.mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => _UpdateDialog(info: info),
+    );
+  }
+}
+
+class _UpdateDialog extends StatefulWidget {
+  final UpdateInfo info;
+  const _UpdateDialog({required this.info});
+
+  @override
+  State<_UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends State<_UpdateDialog> {
+  bool _downloading = false;
+  double? _progress;
+  String? _error;
+
+  Future<void> _downloadAndInstall() async {
+    setState(() {
+      _downloading = true;
+      _progress = 0;
+      _error = null;
+    });
+
+    try {
+      final client = http.Client();
+      final request = http.Request('GET', Uri.parse(widget.info.apkUrl));
+      request.headers['User-Agent'] = 'ZhurnalPropuskovApp';
+      final response = await client.send(request);
+
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+
+      final totalBytes = response.contentLength ?? 0;
+      int receivedBytes = 0;
+
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/update_${widget.info.tagName}.apk');
+      final sink = file.openWrite();
+
+      await for (final chunk in response.stream) {
+        sink.add(chunk);
+        receivedBytes += chunk.length;
+        if (totalBytes > 0 && mounted) {
+          setState(() {
+            _progress = receivedBytes / totalBytes;
+          });
+        }
+      }
+
+      await sink.flush();
+      await sink.close();
+      client.close();
+
+      if (!mounted) return;
+      Navigator.of(context).pop();
+
+      await OpenFilex.open(
+        file.path,
+        type: 'application/vnd.android.package-archive',
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _downloading = false;
+          _error = 'Не удалось скачать обновление: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Доступно обновление ${widget.info.tagName}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.info.releaseNotes.isNotEmpty) ...[
+            Text(
+              widget.info.releaseNotes,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (_downloading) ...[
+            LinearProgressIndicator(value: _progress),
+            const SizedBox(height: 8),
+            Text(
+              _progress != null
+                  ? 'Загрузка: ${(_progress! * 100).toStringAsFixed(0)}%'
+                  : 'Загрузка APK...',
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        if (!_downloading)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Позже'),
+          ),
+        FilledButton(
+          onPressed: _downloading ? null : _downloadAndInstall,
+          child: const Text('Обновить'),
+        ),
+      ],
+    );
+  }
+}
