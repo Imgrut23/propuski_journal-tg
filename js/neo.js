@@ -16,7 +16,7 @@
     var cur = ntGet(), dark = root.getAttribute("data-theme") === "dark";
     document.querySelectorAll(".nt-g button").forEach(function (b) {
       var t = NT.filter(function (x) { return x.id === b.dataset.nt; })[0], c = dark ? t.d : t.l;
-      b.setAttribute("aria-pressed", String(b.dataset.nt === cur));
+      b.setAttribute("aria-pressed", String(b.dataset.nt === cur)); b.style.setProperty("--sw1", t.l[2]); b.style.setProperty("--sw2", t.d[2]);
       var pv = b.firstChild; pv.style.setProperty("--pb", c[0]); pv.style.setProperty("--pc", c[1]); pv.style.setProperty("--pa", c[2]);
     });
   }
@@ -65,7 +65,7 @@
     w.className = "neo-pick";
     var h = document.createElement("div"); h.className = "neo-pick-h"; h.textContent = "Вид интерфейса";
     var g = document.createElement("div"); g.className = "neo-pick-g";
-    g.appendChild(card("Новый", "Свежий дизайн", "1", "pv-new"));
+    g.appendChild(card("Новый", "Новая компоновка", "1", "pv-new"));
     g.appendChild(card("Классический", "Как раньше", "0", "pv-old"));
     w.appendChild(h); w.appendChild(g); boxes.push(w); paint();
     return w;

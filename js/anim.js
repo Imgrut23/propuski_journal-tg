@@ -48,7 +48,7 @@
     if (v == null) return DEF[k];
     if (k === "day") return v === "mix" || v === "none" || find(DAY, v) ? v : DEF.day;
     if (k === "card") return v === "mix" || v === "none" || find(CARD, v) ? v : DEF.card;
-    if (k === "bg") return find(BG, v) ? v : DEF.bg;
+    if (k === "bg") return "off"; /* выбор фона убран из настроек */
     return v;
   }
   function set(k, v) {

@@ -440,9 +440,6 @@
     }
     /* частота живого фона зависит от режима */
     var f = M && M.fps ? M.fps() : 0, mode = M ? M.get() : "full";
-    ui.animRow = row({ icon: "🎞", color: "teal", title: "Анимация фона", value: fpsText(), chev: true, onclick: function () { go("mode"); } });
-    page.appendChild(group("", [ui.animRow], f >= 60 ? "Живой фон работает на 60 кадрах в секунду. Отключается при экономии заряда и если в системе включено «Уменьшение движения»."
-      : "Живой фон работает на 30 кадрах в секунду. 60 кадров доступны в режиме «Полный»: Настройки → Режим."));
 
     ui.tpHero = div("tp-hero"); page.appendChild(ui.tpHero); paintHero();
     var bar = div("tp-bar");
@@ -633,7 +630,6 @@
       };
       pAnim.appendChild(animGroup("day", "Переключение дней", ANIM.DAY, [{ id: "mix", name: "Микс — каждый раз новая", ico: "🎲" }, { id: "none", name: "Без анимации", ico: "⏹" }], "Выбранный вариант проигрывается на списке сразу при выборе."));
       pAnim.appendChild(animGroup("card", "Появление карточек", ANIM.CARD, [{ id: "mix", name: "Микс", ico: "🎲" }, { id: "none", name: "Без анимации", ico: "⏹" }], ""));
-      pAnim.appendChild(animGroup("bg", "Фон", ANIM.BG, [], "Фон живёт отдельно от дневника: при переключении дней он не дёргается. В экономном режиме частиц меньше."));
       ui.ripple = row({ icon: "💧", color: "blue", title: "Рябь при нажатии", sw: true, onclick: function () { ANIM.set("ripple", ANIM.get("ripple") === "1" ? "0" : "1"); refresh(); } });
       pAnim.appendChild(group("", [ui.ripple]));
       ui.animRoot = row({ icon: "✨", color: "pink", title: "Анимации", value: ANIM.label("day"), chev: true, onclick: function () { go("anim"); } });
