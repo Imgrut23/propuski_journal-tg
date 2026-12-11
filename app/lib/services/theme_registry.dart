@@ -19,6 +19,27 @@ const List<ThemeCategory> themeCategories = [
   ThemeCategory('mood', 'Настроение'),
 ];
 
+class StylePackOption {
+  final String id;
+  final String name;
+  final String icon;
+  const StylePackOption(this.id, this.name, this.icon);
+}
+
+const List<StylePackOption> stylePackOptions = [
+  StylePackOption('auto', 'Как в теме', '🎨'),
+  StylePackOption('neo', 'Неоморфизм', '⚪'),
+  StylePackOption('gradient', 'Градиент', '🌈'),
+  StylePackOption('flat', 'Плоский', '▭'),
+  StylePackOption('outline', 'Контур', '⭕'),
+  StylePackOption('paper', 'Бумага', '📄'),
+  StylePackOption('bubble', 'Пузыри', '🫧'),
+  StylePackOption('retro', 'Ретро', '🕹'),
+  StylePackOption('neon', 'Неон', '💡'),
+  StylePackOption('sharp', 'Строгий', '📐'),
+  StylePackOption('soft', 'Мягкий', '☁️'),
+];
+
 class ThemePalette {
   final Color page;
   final Color card;
@@ -27,6 +48,9 @@ class ThemePalette {
   final Color mute;
   final Color acc;
   final Color acc2;
+  final Color bg1;
+  final Color bg2;
+  final Color bg3;
 
   const ThemePalette({
     required this.page,
@@ -36,16 +60,103 @@ class ThemePalette {
     required this.mute,
     required this.acc,
     required this.acc2,
+    required this.bg1,
+    required this.bg2,
+    required this.bg3,
   });
 
   bool get isDark => page.computeLuminance() < 0.35;
+
+  BoxDecoration cardDecoration(String styleId, {bool highlighted = false, Color? accentColor}) {
+    final dark = isDark;
+    final ac = accentColor ?? acc;
+    switch (styleId) {
+      case 'flat':
+        return BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: highlighted ? ac : mute.withOpacity(0.28), width: highlighted ? 1.5 : 1),
+        );
+      case 'neo':
+        return BoxDecoration(
+          color: page,
+          borderRadius: BorderRadius.circular(22),
+          border: highlighted ? Border.all(color: ac.withOpacity(0.65), width: 1.5) : null,
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(dark ? 0.45 : 0.12), offset: const Offset(6, 6), blurRadius: 14),
+            BoxShadow(color: (dark ? soft : Colors.white).withOpacity(dark ? 0.35 : 0.85), offset: const Offset(-5, -5), blurRadius: 12),
+          ],
+        );
+      case 'outline':
+        return BoxDecoration(
+          color: card.withOpacity(0.35),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: ac, width: 1.6),
+        );
+      case 'paper':
+        return BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: ink.withOpacity(0.75), width: 1.8),
+          boxShadow: [BoxShadow(color: ink.withOpacity(0.22), offset: const Offset(3, 3), blurRadius: 0)],
+        );
+      case 'gradient':
+        return BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [card, Color.alphaBlend(ac.withOpacity(0.14), soft)],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: highlighted ? ac : ac.withOpacity(0.28)),
+        );
+      case 'bubble':
+        return BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: highlighted ? ac : mute.withOpacity(0.22)),
+          boxShadow: [BoxShadow(color: ac.withOpacity(0.08), blurRadius: 14, offset: const Offset(0, 5))],
+        );
+      case 'retro':
+        return BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: ac, width: 2),
+          boxShadow: [BoxShadow(color: ac.withOpacity(0.45), offset: const Offset(4, 4), blurRadius: 0)],
+        );
+      case 'neon':
+        return BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: ac, width: 1.5),
+          boxShadow: [BoxShadow(color: ac.withOpacity(0.32), blurRadius: 16, spreadRadius: 0)],
+        );
+      case 'sharp':
+        return BoxDecoration(
+          color: card,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: highlighted ? ac : mute.withOpacity(0.32)),
+        );
+      case 'soft':
+        return BoxDecoration(
+          color: soft.withOpacity(0.65),
+          borderRadius: BorderRadius.circular(24),
+        );
+      default:
+        return BoxDecoration(
+          color: highlighted ? Color.alphaBlend(ac.withOpacity(0.10), card) : card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: highlighted ? ac.withOpacity(0.75) : mute.withOpacity(0.24), width: highlighted ? 1.5 : 1),
+        );
+    }
+  }
 
   ThemeData toThemeData() {
     final dark = isDark;
     return ThemeData(
       useMaterial3: true,
       brightness: dark ? Brightness.dark : Brightness.light,
-      scaffoldBackgroundColor: page,
+      scaffoldBackgroundColor: Colors.transparent,
       colorScheme: ColorScheme(
         brightness: dark ? Brightness.dark : Brightness.light,
         primary: acc,
@@ -78,19 +189,20 @@ class ThemePalette {
         ),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: page,
+        backgroundColor: Colors.transparent,
         foregroundColor: ink,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: card,
-        indicatorColor: acc.withOpacity(0.20),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: acc.withOpacity(0.22),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final active = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 11.5,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 11,
+            fontWeight: active ? FontWeight.w800 : FontWeight.w500,
             color: active ? acc : mute,
           );
         }),
@@ -126,22 +238,26 @@ class AppThemePreset {
   });
 }
 
+String resolveSeasonThemeId(DateTime d) {
+  final m = d.month;
+  final day = d.day;
+  if ((m == 12 && day >= 15) || (m == 1 && day <= 10)) return 'newyear';
+  if ((m == 10 && day >= 24) || (m == 11 && day <= 2)) return 'halloween';
+  if (m == 12 || m == 1 || m == 2) return 'winter';
+  if (m >= 3 && m <= 5) return 'spring';
+  if (m >= 6 && m <= 8) return 'summer';
+  return 'autumn';
+}
+
 ThemePalette resolveSkyPalette(int hour) {
-  // Рассвет (4:00 - 7:00)
-  if (hour >= 4 && hour < 7) return ThemePalette(page: Color(0xFF1B1426), card: Color(0xFF281D36), soft: Color(0xFF342746), ink: Color(0xFFFBEEE8), mute: Color(0xFFC3ADBD), acc: Color(0xFFFF9A7A), acc2: Color(0xFFFFCF8A));
-  // Утро (7:00 - 11:00)
-  if (hour >= 7 && hour < 11) return ThemePalette(page: Color(0xFFE8F3FB), card: Color(0xFFFFFFFF), soft: Color(0xFFD9EAF6), ink: Color(0xFF14283A), mute: Color(0xFF4C667C), acc: Color(0xFF156FAD), acc2: Color(0xFF5CC8FF));
-  // День (11:00 - 16:00)
-  if (hour >= 11 && hour < 16) return ThemePalette(page: Color(0xFFF1F6FD), card: Color(0xFFFFFFFF), soft: Color(0xFFE2ECF8), ink: Color(0xFF17243A), mute: Color(0xFF53647F), acc: Color(0xFF2563EB), acc2: Color(0xFF38BDF8));
-  // Золотой час (16:00 - 19:00)
-  if (hour >= 16 && hour < 19) return ThemePalette(page: Color(0xFFFBEFDC), card: Color(0xFFFFFAF1), soft: Color(0xFFF4E2C7), ink: Color(0xFF3A2612), mute: Color(0xFF775C3D), acc: Color(0xFFA1530B), acc2: Color(0xFFF2A93B));
-  // Закат (19:00 - 21:00)
-  if (hour >= 19 && hour < 21) return ThemePalette(page: Color(0xFF1E1530), card: Color(0xFF2A1E42), soft: Color(0xFF37284F), ink: Color(0xFFF7EAF5), mute: Color(0xFFBDA7C8), acc: Color(0xFFFF7A9C), acc2: Color(0xFFFFB36B));
-  // Ночь (21:00 - 24:00)
-  if (hour >= 21 && hour < 24) return ThemePalette(page: Color(0xFF0A1022), card: Color(0xFF121A33), soft: Color(0xFF1B2544), ink: Color(0xFFE9EEFC), mute: Color(0xFF9AA7C9), acc: Color(0xFF6EA8FF), acc2: Color(0xFF9D8CFF));
-  // Глубокая ночь (0:00 - 4:00)
-  if (hour >= 0 && hour < 4) return ThemePalette(page: Color(0xFF070B1A), card: Color(0xFF0F1630), soft: Color(0xFF18213F), ink: Color(0xFFE8EDFF), mute: Color(0xFF9EAAD2), acc: Color(0xFF8AA4FF), acc2: Color(0xFFC08BFF));
-  return ThemePalette(page: Color(0xFF0A1022), card: Color(0xFF121A33), soft: Color(0xFF1B2544), ink: Color(0xFFE9EEFC), mute: Color(0xFF9AA7C9), acc: Color(0xFF6EA8FF), acc2: Color(0xFF9D8CFF));
+  if (hour >= 4 && hour < 7) return ThemePalette(page: Color(0xFF1B1426), card: Color(0xFF281D36), soft: Color(0xFF342746), ink: Color(0xFFFBEEE8), mute: Color(0xFFC3ADBD), acc: Color(0xFFFF9A7A), acc2: Color(0xFFFFCF8A), bg1: Color(0xFF1A1230), bg2: Color(0xFF3A2146), bg3: Color(0xFF5C3146));
+  if (hour >= 7 && hour < 11) return ThemePalette(page: Color(0xFFE8F3FB), card: Color(0xFFFFFFFF), soft: Color(0xFFD9EAF6), ink: Color(0xFF14283A), mute: Color(0xFF4C667C), acc: Color(0xFF156FAD), acc2: Color(0xFF5CC8FF), bg1: Color(0xFFD9EEFB), bg2: Color(0xFFF1F8FF), bg3: Color(0xFFFFF3DF));
+  if (hour >= 11 && hour < 16) return ThemePalette(page: Color(0xFFF1F6FD), card: Color(0xFFFFFFFF), soft: Color(0xFFE2ECF8), ink: Color(0xFF17243A), mute: Color(0xFF53647F), acc: Color(0xFF2563EB), acc2: Color(0xFF38BDF8), bg1: Color(0xFFDFEEFF), bg2: Color(0xFFF5F9FF), bg3: Color(0xFFE6F4FF));
+  if (hour >= 16 && hour < 19) return ThemePalette(page: Color(0xFFFBEFDC), card: Color(0xFFFFFAF1), soft: Color(0xFFF4E2C7), ink: Color(0xFF3A2612), mute: Color(0xFF775C3D), acc: Color(0xFFA1530B), acc2: Color(0xFFF2A93B), bg1: Color(0xFFFDE6BD), bg2: Color(0xFFFBDCBB), bg3: Color(0xFFF7DBC7));
+  if (hour >= 19 && hour < 21) return ThemePalette(page: Color(0xFF1E1530), card: Color(0xFF2A1E42), soft: Color(0xFF37284F), ink: Color(0xFFF7EAF5), mute: Color(0xFFBDA7C8), acc: Color(0xFFFF7A9C), acc2: Color(0xFFFFB36B), bg1: Color(0xFF24163D), bg2: Color(0xFF4A2552), bg3: Color(0xFF652C49));
+  if (hour >= 21 && hour < 24) return ThemePalette(page: Color(0xFF0A1022), card: Color(0xFF121A33), soft: Color(0xFF1B2544), ink: Color(0xFFE9EEFC), mute: Color(0xFF9AA7C9), acc: Color(0xFF6EA8FF), acc2: Color(0xFF9D8CFF), bg1: Color(0xFF070C1C), bg2: Color(0xFF0E1736), bg3: Color(0xFF16224A));
+  if (hour >= 0 && hour < 4) return ThemePalette(page: Color(0xFF070B1A), card: Color(0xFF0F1630), soft: Color(0xFF18213F), ink: Color(0xFFE8EDFF), mute: Color(0xFF9EAAD2), acc: Color(0xFF8AA4FF), acc2: Color(0xFFC08BFF), bg1: Color(0xFF050816), bg2: Color(0xFF0A1030), bg3: Color(0xFF101A44));
+  return ThemePalette(page: Color(0xFF0A1022), card: Color(0xFF121A33), soft: Color(0xFF1B2544), ink: Color(0xFFE9EEFC), mute: Color(0xFF9AA7C9), acc: Color(0xFF6EA8FF), acc2: Color(0xFF9D8CFF), bg1: Color(0xFF070C1C), bg2: Color(0xFF0E1736), bg3: Color(0xFF16224A));
 }
 
 const List<AppThemePreset> appThemes = [
@@ -151,8 +267,8 @@ const List<AppThemePreset> appThemes = [
     icon: '📔',
     subtitle: 'тёплый тёмный / светлый',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF6EFEA), card: Color(0xFFFFFBF8), soft: Color(0xFFEADCD3), ink: Color(0xFF2B1E1A), mute: Color(0xFF725B54), acc: Color(0xFF8C3B32), acc2: Color(0xFFB87A3D)),
-    dark: ThemePalette(page: Color(0xFF19110F), card: Color(0xFF261D1B), soft: Color(0xFF3A2B28), ink: Color(0xFFF1DFDC), mute: Color(0xFFD8C2BE), acc: Color(0xFFFFB4A9), acc2: Color(0xFFE1C38C)),
+    light: ThemePalette(page: Color(0xFFF6EFEA), card: Color(0xFFFFFBF8), soft: Color(0xFFEADCD3), ink: Color(0xFF2B1E1A), mute: Color(0xFF725B54), acc: Color(0xFF8C3B32), acc2: Color(0xFFB87A3D), bg1: Color(0xFFF2E6DE), bg2: Color(0xFFFAF4F0), bg3: Color(0xFFEFE0D6)),
+    dark: ThemePalette(page: Color(0xFF19110F), card: Color(0xFF261D1B), soft: Color(0xFF3A2B28), ink: Color(0xFFF1DFDC), mute: Color(0xFFD8C2BE), acc: Color(0xFFFFB4A9), acc2: Color(0xFFE1C38C), bg1: Color(0xFF150D0B), bg2: Color(0xFF211614), bg3: Color(0xFF2B1C19)),
   ),
   AppThemePreset(
     id: 'winter',
@@ -160,8 +276,8 @@ const List<AppThemePreset> appThemes = [
     icon: '❄️',
     subtitle: 'снег и иней',
     category: 'season',
-    light: ThemePalette(page: Color(0xFFEAF2FA), card: Color(0xFFFFFFFF), soft: Color(0xFFD8E6F3), ink: Color(0xFF14263A), mute: Color(0xFF4C637A), acc: Color(0xFF2B6CB0), acc2: Color(0xFF7CC4EE)),
-    dark: ThemePalette(page: Color(0xFF0A1420), card: Color(0xFF111F30), soft: Color(0xFF1A2B42), ink: Color(0xFFE6F1FC), mute: Color(0xFF91A8C2), acc: Color(0xFF7CC4EE), acc2: Color(0xFFB6DCFF)),
+    light: ThemePalette(page: Color(0xFFEAF2FA), card: Color(0xFFFFFFFF), soft: Color(0xFFD8E6F3), ink: Color(0xFF14263A), mute: Color(0xFF4C637A), acc: Color(0xFF2B6CB0), acc2: Color(0xFF7CC4EE), bg1: Color(0xFFDBE9F7), bg2: Color(0xFFEEF5FC), bg3: Color(0xFFE3EEF9)),
+    dark: ThemePalette(page: Color(0xFF0A1420), card: Color(0xFF111F30), soft: Color(0xFF1A2B42), ink: Color(0xFFE6F1FC), mute: Color(0xFF91A8C2), acc: Color(0xFF7CC4EE), acc2: Color(0xFFB6DCFF), bg1: Color(0xFF07101A), bg2: Color(0xFF0C1B2C), bg3: Color(0xFF12283F)),
   ),
   AppThemePreset(
     id: 'spring',
@@ -169,8 +285,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌷',
     subtitle: 'цветение и свежесть',
     category: 'season',
-    light: ThemePalette(page: Color(0xFFF1F8EC), card: Color(0xFFFFFFFF), soft: Color(0xFFE0EFD6), ink: Color(0xFF1D2E1A), mute: Color(0xFF546C4C), acc: Color(0xFF318034), acc2: Color(0xFFF08CB4)),
-    dark: ThemePalette(page: Color(0xFF0B140C), card: Color(0xFF122017), soft: Color(0xFF1A3022), ink: Color(0xFFE8F6E4), mute: Color(0xFF98B894), acc: Color(0xFF7ED67F), acc2: Color(0xFFFF9CC4)),
+    light: ThemePalette(page: Color(0xFFF1F8EC), card: Color(0xFFFFFFFF), soft: Color(0xFFE0EFD6), ink: Color(0xFF1D2E1A), mute: Color(0xFF546C4C), acc: Color(0xFF318034), acc2: Color(0xFFF08CB4), bg1: Color(0xFFE1F2D6), bg2: Color(0xFFF4FAEE), bg3: Color(0xFFF9E9F0)),
+    dark: ThemePalette(page: Color(0xFF0B140C), card: Color(0xFF122017), soft: Color(0xFF1A3022), ink: Color(0xFFE8F6E4), mute: Color(0xFF98B894), acc: Color(0xFF7ED67F), acc2: Color(0xFFFF9CC4), bg1: Color(0xFF08110A), bg2: Color(0xFF0E2012), bg3: Color(0xFF16301C)),
   ),
   AppThemePreset(
     id: 'summer',
@@ -178,8 +294,8 @@ const List<AppThemePreset> appThemes = [
     icon: '☀️',
     subtitle: 'солнце и тёплый вечер',
     category: 'season',
-    light: ThemePalette(page: Color(0xFFFFF7E0), card: Color(0xFFFFFDF5), soft: Color(0xFFFBEABB), ink: Color(0xFF3A2A05), mute: Color(0xFF7A6530), acc: Color(0xFFA05F08), acc2: Color(0xFF14B8C6)),
-    dark: ThemePalette(page: Color(0xFF141008), card: Color(0xFF1F180C), soft: Color(0xFF2C2212), ink: Color(0xFFFFF1D0), mute: Color(0xFFCDB98A), acc: Color(0xFFFFB534), acc2: Color(0xFF3FD3DD)),
+    light: ThemePalette(page: Color(0xFFFFF7E0), card: Color(0xFFFFFDF5), soft: Color(0xFFFBEABB), ink: Color(0xFF3A2A05), mute: Color(0xFF7A6530), acc: Color(0xFFA05F08), acc2: Color(0xFF14B8C6), bg1: Color(0xFFFFEBAF), bg2: Color(0xFFFFF6D6), bg3: Color(0xFFD5F2EE)),
+    dark: ThemePalette(page: Color(0xFF141008), card: Color(0xFF1F180C), soft: Color(0xFF2C2212), ink: Color(0xFFFFF1D0), mute: Color(0xFFCDB98A), acc: Color(0xFFFFB534), acc2: Color(0xFF3FD3DD), bg1: Color(0xFF100C05), bg2: Color(0xFF231A0A), bg3: Color(0xFF33240C)),
   ),
   AppThemePreset(
     id: 'autumn',
@@ -187,8 +303,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🍂',
     subtitle: 'листопад',
     category: 'season',
-    light: ThemePalette(page: Color(0xFFF8EDDC), card: Color(0xFFFFFAF1), soft: Color(0xFFEFDCBE), ink: Color(0xFF35210F), mute: Color(0xFF765B3B), acc: Color(0xFFB5470E), acc2: Color(0xFFD99A1D)),
-    dark: ThemePalette(page: Color(0xFF160D08), card: Color(0xFF22150D), soft: Color(0xFF321F12), ink: Color(0xFFF8E6D0), mute: Color(0xFFC4A27D), acc: Color(0xFFF08A3C), acc2: Color(0xFFE6B84A)),
+    light: ThemePalette(page: Color(0xFFF8EDDC), card: Color(0xFFFFFAF1), soft: Color(0xFFEFDCBE), ink: Color(0xFF35210F), mute: Color(0xFF765B3B), acc: Color(0xFFB5470E), acc2: Color(0xFFD99A1D), bg1: Color(0xFFF3DCB5), bg2: Color(0xFFFAEED8), bg3: Color(0xFFF4DCC0)),
+    dark: ThemePalette(page: Color(0xFF160D08), card: Color(0xFF22150D), soft: Color(0xFF321F12), ink: Color(0xFFF8E6D0), mute: Color(0xFFC4A27D), acc: Color(0xFFF08A3C), acc2: Color(0xFFE6B84A), bg1: Color(0xFF120A06), bg2: Color(0xFF25140A), bg3: Color(0xFF3A1F0D)),
   ),
   AppThemePreset(
     id: 'newyear',
@@ -196,8 +312,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🎄',
     subtitle: 'ёлка, снег и гирлянды',
     category: 'season',
-    light: ThemePalette(page: Color(0xFFF3F7F1), card: Color(0xFFFFFFFF), soft: Color(0xFFE1EBDC), ink: Color(0xFF12281A), mute: Color(0xFF4F6B57), acc: Color(0xFFC0262D), acc2: Color(0xFF1F8A4C)),
-    dark: ThemePalette(page: Color(0xFF07140E), card: Color(0xFF0E2118), soft: Color(0xFF163226), ink: Color(0xFFEAF6EC), mute: Color(0xFF94B8A0), acc: Color(0xFFFF5A5F), acc2: Color(0xFFFFCF4A)),
+    light: ThemePalette(page: Color(0xFFF3F7F1), card: Color(0xFFFFFFFF), soft: Color(0xFFE1EBDC), ink: Color(0xFF12281A), mute: Color(0xFF4F6B57), acc: Color(0xFFC0262D), acc2: Color(0xFF1F8A4C), bg1: Color(0xFFE4EEE0), bg2: Color(0xFFF6FAF4), bg3: Color(0xFFF7E3E3)),
+    dark: ThemePalette(page: Color(0xFF07140E), card: Color(0xFF0E2118), soft: Color(0xFF163226), ink: Color(0xFFEAF6EC), mute: Color(0xFF94B8A0), acc: Color(0xFFFF5A5F), acc2: Color(0xFFFFCF4A), bg1: Color(0xFF050F0A), bg2: Color(0xFF0A2016), bg3: Color(0xFF16301F)),
   ),
   AppThemePreset(
     id: 'halloween',
@@ -205,8 +321,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🎃',
     subtitle: 'тыква и тьма',
     category: 'season',
-    light: ThemePalette(page: Color(0xFFFBEEDF), card: Color(0xFFFFFAF3), soft: Color(0xFFF4DCC3), ink: Color(0xFF2B1408), mute: Color(0xFF74502D), acc: Color(0xFFB64705), acc2: Color(0xFF7A3FC2)),
-    dark: ThemePalette(page: Color(0xFF0D0710), card: Color(0xFF170D1C), soft: Color(0xFF231528), ink: Color(0xFFFFE9D0), mute: Color(0xFFC9A585), acc: Color(0xFFFF7A1A), acc2: Color(0xFFA35CFF)),
+    light: ThemePalette(page: Color(0xFFFBEEDF), card: Color(0xFFFFFAF3), soft: Color(0xFFF4DCC3), ink: Color(0xFF2B1408), mute: Color(0xFF74502D), acc: Color(0xFFB64705), acc2: Color(0xFF7A3FC2), bg1: Color(0xFFF7E0C6), bg2: Color(0xFFFCF1E4), bg3: Color(0xFFF2D7BD)),
+    dark: ThemePalette(page: Color(0xFF0D0710), card: Color(0xFF170D1C), soft: Color(0xFF231528), ink: Color(0xFFFFE9D0), mute: Color(0xFFC9A585), acc: Color(0xFFFF7A1A), acc2: Color(0xFFA35CFF), bg1: Color(0xFF08040B), bg2: Color(0xFF150A1C), bg3: Color(0xFF241033)),
   ),
   AppThemePreset(
     id: 'ocean',
@@ -214,8 +330,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌊',
     subtitle: 'бирюза и глубина',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFE6F4F7), card: Color(0xFFFFFFFF), soft: Color(0xFFD3EAEF), ink: Color(0xFF0E2A35), mute: Color(0xFF46697A), acc: Color(0xFF0D758A), acc2: Color(0xFF27B8C9)),
-    dark: ThemePalette(page: Color(0xFF06161D), card: Color(0xFF0C242E), soft: Color(0xFF123340), ink: Color(0xFFDEF3F7), mute: Color(0xFF93B8C4), acc: Color(0xFF3CC4DD), acc2: Color(0xFF62E0C9)),
+    light: ThemePalette(page: Color(0xFFE6F4F7), card: Color(0xFFFFFFFF), soft: Color(0xFFD3EAEF), ink: Color(0xFF0E2A35), mute: Color(0xFF46697A), acc: Color(0xFF0D758A), acc2: Color(0xFF27B8C9), bg1: Color(0xFFD7EFF5), bg2: Color(0xFFEAF8FA), bg3: Color(0xFFE0F2F1)),
+    dark: ThemePalette(page: Color(0xFF06161D), card: Color(0xFF0C242E), soft: Color(0xFF123340), ink: Color(0xFFDEF3F7), mute: Color(0xFF93B8C4), acc: Color(0xFF3CC4DD), acc2: Color(0xFF62E0C9), bg1: Color(0xFF04121A), bg2: Color(0xFF07202B), bg3: Color(0xFF0A2C36)),
   ),
   AppThemePreset(
     id: 'forest',
@@ -223,8 +339,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌲',
     subtitle: 'мох и хвоя',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFEEF3E8), card: Color(0xFFFBFDF8), soft: Color(0xFFE0EAD6), ink: Color(0xFF1B2A1A), mute: Color(0xFF52684E), acc: Color(0xFF2F7D32), acc2: Color(0xFF8BC34A)),
-    dark: ThemePalette(page: Color(0xFF0B140D), card: Color(0xFF131F15), soft: Color(0xFF1C2C1F), ink: Color(0xFFE3F0E0), mute: Color(0xFF9FBA9F), acc: Color(0xFF6FCF6F), acc2: Color(0xFFB4E06A)),
+    light: ThemePalette(page: Color(0xFFEEF3E8), card: Color(0xFFFBFDF8), soft: Color(0xFFE0EAD6), ink: Color(0xFF1B2A1A), mute: Color(0xFF52684E), acc: Color(0xFF2F7D32), acc2: Color(0xFF8BC34A), bg1: Color(0xFFE2EFD6), bg2: Color(0xFFF2F7EA), bg3: Color(0xFFE8F2E0)),
+    dark: ThemePalette(page: Color(0xFF0B140D), card: Color(0xFF131F15), soft: Color(0xFF1C2C1F), ink: Color(0xFFE3F0E0), mute: Color(0xFF9FBA9F), acc: Color(0xFF6FCF6F), acc2: Color(0xFFB4E06A), bg1: Color(0xFF08110A), bg2: Color(0xFF0E1C10), bg3: Color(0xFF14281A)),
   ),
   AppThemePreset(
     id: 'sakura',
@@ -232,8 +348,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌸',
     subtitle: 'нежно-розовая',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFFCECF1), card: Color(0xFFFFF9FB), soft: Color(0xFFF8DCE6), ink: Color(0xFF3A1F2B), mute: Color(0xFF805667), acc: Color(0xFFC0376D), acc2: Color(0xFFFF8FB8)),
-    dark: ThemePalette(page: Color(0xFF1A0E15), card: Color(0xFF261620), soft: Color(0xFF33202C), ink: Color(0xFFFDE7F0), mute: Color(0xFFBF98AB), acc: Color(0xFFFF8FB8), acc2: Color(0xFFFFB3D0)),
+    light: ThemePalette(page: Color(0xFFFCECF1), card: Color(0xFFFFF9FB), soft: Color(0xFFF8DCE6), ink: Color(0xFF3A1F2B), mute: Color(0xFF805667), acc: Color(0xFFC0376D), acc2: Color(0xFFFF8FB8), bg1: Color(0xFFFFE3EC), bg2: Color(0xFFFFF1F5), bg3: Color(0xFFFDE8F0)),
+    dark: ThemePalette(page: Color(0xFF1A0E15), card: Color(0xFF261620), soft: Color(0xFF33202C), ink: Color(0xFFFDE7F0), mute: Color(0xFFBF98AB), acc: Color(0xFFFF8FB8), acc2: Color(0xFFFFB3D0), bg1: Color(0xFF150A10), bg2: Color(0xFF22121B), bg3: Color(0xFF2E1826)),
   ),
   AppThemePreset(
     id: 'desert',
@@ -241,8 +357,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🏜',
     subtitle: 'песок и закат',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFF6ECDC), card: Color(0xFFFFFAF0), soft: Color(0xFFEDDCC2), ink: Color(0xFF36250F), mute: Color(0xFF72583B), acc: Color(0xFFAD4B15), acc2: Color(0xFFE8A33D)),
-    dark: ThemePalette(page: Color(0xFF17100A), card: Color(0xFF221811), soft: Color(0xFF2F2218), ink: Color(0xFFF3E6D3), mute: Color(0xFFB9A286), acc: Color(0xFFF08C3A), acc2: Color(0xFFFFC26B)),
+    light: ThemePalette(page: Color(0xFFF6ECDC), card: Color(0xFFFFFAF0), soft: Color(0xFFEDDCC2), ink: Color(0xFF36250F), mute: Color(0xFF72583B), acc: Color(0xFFAD4B15), acc2: Color(0xFFE8A33D), bg1: Color(0xFFF3E2C3), bg2: Color(0xFFF8EFDC), bg3: Color(0xFFF4DCC0)),
+    dark: ThemePalette(page: Color(0xFF17100A), card: Color(0xFF221811), soft: Color(0xFF2F2218), ink: Color(0xFFF3E6D3), mute: Color(0xFFB9A286), acc: Color(0xFFF08C3A), acc2: Color(0xFFFFC26B), bg1: Color(0xFF120C07), bg2: Color(0xFF1D140C), bg3: Color(0xFF2A1B10)),
   ),
   AppThemePreset(
     id: 'aurora',
@@ -250,8 +366,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌌',
     subtitle: 'северное небо',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFE8F6F3), card: Color(0xFFFFFFFF), soft: Color(0xFFD6EFE9), ink: Color(0xFF0F2A2E), mute: Color(0xFF446B69), acc: Color(0xFF087868), acc2: Color(0xFF7B6CF6)),
-    dark: ThemePalette(page: Color(0xFF060D16), card: Color(0xFF0C1624), soft: Color(0xFF14223A), ink: Color(0xFFE3F3F0), mute: Color(0xFF92BAB9), acc: Color(0xFF3DE0B4), acc2: Color(0xFF9A7CFF)),
+    light: ThemePalette(page: Color(0xFFE8F6F3), card: Color(0xFFFFFFFF), soft: Color(0xFFD6EFE9), ink: Color(0xFF0F2A2E), mute: Color(0xFF446B69), acc: Color(0xFF087868), acc2: Color(0xFF7B6CF6), bg1: Color(0xFFDFF5EF), bg2: Color(0xFFECE9FB), bg3: Color(0xFFE3F4F8)),
+    dark: ThemePalette(page: Color(0xFF060D16), card: Color(0xFF0C1624), soft: Color(0xFF14223A), ink: Color(0xFFE3F3F0), mute: Color(0xFF92BAB9), acc: Color(0xFF3DE0B4), acc2: Color(0xFF9A7CFF), bg1: Color(0xFF040A12), bg2: Color(0xFF0A1A2A), bg3: Color(0xFF102A36)),
   ),
   AppThemePreset(
     id: 'volcano',
@@ -259,8 +375,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌋',
     subtitle: 'лава и пепел',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFF8ECE6), card: Color(0xFFFFFAF7), soft: Color(0xFFF0D9CE), ink: Color(0xFF2D120A), mute: Color(0xFF7C4A39), acc: Color(0xFFB82D0C), acc2: Color(0xFFD97A14)),
-    dark: ThemePalette(page: Color(0xFF120604), card: Color(0xFF1E0C08), soft: Color(0xFF2C140D), ink: Color(0xFFFFE9DE), mute: Color(0xFFCF9D8F), acc: Color(0xFFFF5A2B), acc2: Color(0xFFFFB23D)),
+    light: ThemePalette(page: Color(0xFFF8ECE6), card: Color(0xFFFFFAF7), soft: Color(0xFFF0D9CE), ink: Color(0xFF2D120A), mute: Color(0xFF7C4A39), acc: Color(0xFFB82D0C), acc2: Color(0xFFD97A14), bg1: Color(0xFFF6DCCF), bg2: Color(0xFFFBEEE6), bg3: Color(0xFFF5D2C0)),
+    dark: ThemePalette(page: Color(0xFF120604), card: Color(0xFF1E0C08), soft: Color(0xFF2C140D), ink: Color(0xFFFFE9DE), mute: Color(0xFFCF9D8F), acc: Color(0xFFFF5A2B), acc2: Color(0xFFFFB23D), bg1: Color(0xFF0D0402), bg2: Color(0xFF1F0A05), bg3: Color(0xFF33110A)),
   ),
   AppThemePreset(
     id: 'mint',
@@ -268,8 +384,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🍃',
     subtitle: 'свежая и лёгкая',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFE9F8F2), card: Color(0xFFFFFFFF), soft: Color(0xFFD2F0E5), ink: Color(0xFF0F2D26), mute: Color(0xFF416C66), acc: Color(0xFF0E7F63), acc2: Color(0xFF5AD1B3)),
-    dark: ThemePalette(page: Color(0xFF061715), card: Color(0xFF0C2523), soft: Color(0xFF12332F), ink: Color(0xFFDEF7EF), mute: Color(0xFF8FBDB2), acc: Color(0xFF4FE0B8), acc2: Color(0xFF8DF0D8)),
+    light: ThemePalette(page: Color(0xFFE9F8F2), card: Color(0xFFFFFFFF), soft: Color(0xFFD2F0E5), ink: Color(0xFF0F2D26), mute: Color(0xFF416C66), acc: Color(0xFF0E7F63), acc2: Color(0xFF5AD1B3), bg1: Color(0xFFD4F3E8), bg2: Color(0xFFEEFAF6), bg3: Color(0xFFDCF5EF)),
+    dark: ThemePalette(page: Color(0xFF061715), card: Color(0xFF0C2523), soft: Color(0xFF12332F), ink: Color(0xFFDEF7EF), mute: Color(0xFF8FBDB2), acc: Color(0xFF4FE0B8), acc2: Color(0xFF8DF0D8), bg1: Color(0xFF041210), bg2: Color(0xFF082220), bg3: Color(0xFF0D322E)),
   ),
   AppThemePreset(
     id: 'arctic',
@@ -277,8 +393,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🐧',
     subtitle: 'лёд и тишина',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFE9F7FB), card: Color(0xFFFFFFFF), soft: Color(0xFFD0EEF6), ink: Color(0xFF0B2A35), mute: Color(0xFF426A78), acc: Color(0xFF087692), acc2: Color(0xFF6FE0F0)),
-    dark: ThemePalette(page: Color(0xFF04141A), card: Color(0xFF0A222B), soft: Color(0xFF103340), ink: Color(0xFFE0F7FC), mute: Color(0xFF90BFCB), acc: Color(0xFF5FD8F0), acc2: Color(0xFFA8F0FF)),
+    light: ThemePalette(page: Color(0xFFE9F7FB), card: Color(0xFFFFFFFF), soft: Color(0xFFD0EEF6), ink: Color(0xFF0B2A35), mute: Color(0xFF426A78), acc: Color(0xFF087692), acc2: Color(0xFF6FE0F0), bg1: Color(0xFFD3F1F8), bg2: Color(0xFFEEFAFD), bg3: Color(0xFFDFF4F6)),
+    dark: ThemePalette(page: Color(0xFF04141A), card: Color(0xFF0A222B), soft: Color(0xFF103340), ink: Color(0xFFE0F7FC), mute: Color(0xFF90BFCB), acc: Color(0xFF5FD8F0), acc2: Color(0xFFA8F0FF), bg1: Color(0xFF03101A), bg2: Color(0xFF07202C), bg3: Color(0xFF0D3342)),
   ),
   AppThemePreset(
     id: 'emerald',
@@ -286,8 +402,8 @@ const List<AppThemePreset> appThemes = [
     icon: '💚',
     subtitle: 'лесной камень',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFE6F6EE), card: Color(0xFFFFFFFF), soft: Color(0xFFCDEEDD), ink: Color(0xFF072A1A), mute: Color(0xFF3C6C54), acc: Color(0xFF087E4B), acc2: Color(0xFF3FD18C)),
-    dark: ThemePalette(page: Color(0xFF04140D), card: Color(0xFF0A2218), soft: Color(0xFF103325), ink: Color(0xFFDCF8E8), mute: Color(0xFF86BFA2), acc: Color(0xFF2FE090), acc2: Color(0xFF8AF0BF)),
+    light: ThemePalette(page: Color(0xFFE6F6EE), card: Color(0xFFFFFFFF), soft: Color(0xFFCDEEDD), ink: Color(0xFF072A1A), mute: Color(0xFF3C6C54), acc: Color(0xFF087E4B), acc2: Color(0xFF3FD18C), bg1: Color(0xFFCDF0DE), bg2: Color(0xFFECFAF3), bg3: Color(0xFFD8F3E6)),
+    dark: ThemePalette(page: Color(0xFF04140D), card: Color(0xFF0A2218), soft: Color(0xFF103325), ink: Color(0xFFDCF8E8), mute: Color(0xFF86BFA2), acc: Color(0xFF2FE090), acc2: Color(0xFF8AF0BF), bg1: Color(0xFF030F09), bg2: Color(0xFF072016), bg3: Color(0xFF0C3224)),
   ),
   AppThemePreset(
     id: 'rainy',
@@ -295,8 +411,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌧',
     subtitle: 'серо-голубой ливень',
     category: 'nature',
-    light: ThemePalette(page: Color(0xFFE8EDF2), card: Color(0xFFFFFFFF), soft: Color(0xFFD5DDE6), ink: Color(0xFF1A2430), mute: Color(0xFF516070), acc: Color(0xFF3F6A8F), acc2: Color(0xFF7AA6C8)),
-    dark: ThemePalette(page: Color(0xFF0C1117), card: Color(0xFF141B23), soft: Color(0xFF1D2630), ink: Color(0xFFE4EBF2), mute: Color(0xFF92A1B2), acc: Color(0xFF7FB0D6), acc2: Color(0xFFA9CBE6)),
+    light: ThemePalette(page: Color(0xFFE8EDF2), card: Color(0xFFFFFFFF), soft: Color(0xFFD5DDE6), ink: Color(0xFF1A2430), mute: Color(0xFF516070), acc: Color(0xFF3F6A8F), acc2: Color(0xFF7AA6C8), bg1: Color(0xFFD6DEE8), bg2: Color(0xFFEBF0F5), bg3: Color(0xFFDDE6EE)),
+    dark: ThemePalette(page: Color(0xFF0C1117), card: Color(0xFF141B23), soft: Color(0xFF1D2630), ink: Color(0xFFE4EBF2), mute: Color(0xFF92A1B2), acc: Color(0xFF7FB0D6), acc2: Color(0xFFA9CBE6), bg1: Color(0xFF090D12), bg2: Color(0xFF10171E), bg3: Color(0xFF17212B)),
   ),
   AppThemePreset(
     id: 'gta6',
@@ -304,8 +420,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌴',
     subtitle: 'закат Вайс-Сити',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFFFEEDE), card: Color(0xFFFFFAF5), soft: Color(0xFFFFDCC9), ink: Color(0xFF3A1233), mute: Color(0xFF7D4A66), acc: Color(0xFFC92068), acc2: Color(0xFF0097A8)),
-    dark: ThemePalette(page: Color(0xFF14072A), card: Color(0xFF20103D), soft: Color(0xFF2D1851), ink: Color(0xFFFFF0F8), mute: Color(0xFFCFB0DE), acc: Color(0xFFFF4F9A), acc2: Color(0xFFFFB347)),
+    light: ThemePalette(page: Color(0xFFFFEEDE), card: Color(0xFFFFFAF5), soft: Color(0xFFFFDCC9), ink: Color(0xFF3A1233), mute: Color(0xFF7D4A66), acc: Color(0xFFC92068), acc2: Color(0xFF0097A8), bg1: Color(0xFFFFD9A8), bg2: Color(0xFFFFCAB8), bg3: Color(0xFFFFC9D2)),
+    dark: ThemePalette(page: Color(0xFF14072A), card: Color(0xFF20103D), soft: Color(0xFF2D1851), ink: Color(0xFFFFF0F8), mute: Color(0xFFCFB0DE), acc: Color(0xFFFF4F9A), acc2: Color(0xFFFFB347), bg1: Color(0xFF1A0B3B), bg2: Color(0xFF4A1A78), bg3: Color(0xFF761E64)),
   ),
   AppThemePreset(
     id: 'cosmos',
@@ -313,8 +429,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🪐',
     subtitle: 'туманность',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFECEAF8), card: Color(0xFFFFFFFF), soft: Color(0xFFDEDCF0), ink: Color(0xFF1C1840), mute: Color(0xFF5B5788), acc: Color(0xFF5B3FD1), acc2: Color(0xFFE0409A)),
-    dark: ThemePalette(page: Color(0xFF05030F), card: Color(0xFF0D0A22), soft: Color(0xFF171238), ink: Color(0xFFECE9FF), mute: Color(0xFFA29CD5), acc: Color(0xFF8F7BFF), acc2: Color(0xFFFF5FB8)),
+    light: ThemePalette(page: Color(0xFFECEAF8), card: Color(0xFFFFFFFF), soft: Color(0xFFDEDCF0), ink: Color(0xFF1C1840), mute: Color(0xFF5B5788), acc: Color(0xFF5B3FD1), acc2: Color(0xFFE0409A), bg1: Color(0xFFE4E0FA), bg2: Color(0xFFF2E8FA), bg3: Color(0xFFE8ECFB)),
+    dark: ThemePalette(page: Color(0xFF05030F), card: Color(0xFF0D0A22), soft: Color(0xFF171238), ink: Color(0xFFECE9FF), mute: Color(0xFFA29CD5), acc: Color(0xFF8F7BFF), acc2: Color(0xFFFF5FB8), bg1: Color(0xFF03020A), bg2: Color(0xFF0B0620), bg3: Color(0xFF1A0B3A)),
   ),
   AppThemePreset(
     id: 'neon',
@@ -322,8 +438,8 @@ const List<AppThemePreset> appThemes = [
     icon: '⚡',
     subtitle: 'киберпанк',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFF3F4F8), card: Color(0xFFFFFFFF), soft: Color(0xFFE6E8F0), ink: Color(0xFF14161F), mute: Color(0xFF555A6D), acc: Color(0xFFC4128F), acc2: Color(0xFF00A8C6)),
-    dark: ThemePalette(page: Color(0xFF07070D), card: Color(0xFF0F0F1A), soft: Color(0xFF181828), ink: Color(0xFFF2F3FF), mute: Color(0xFFA0A2C6), acc: Color(0xFFFF3DF0), acc2: Color(0xFF00E5FF)),
+    light: ThemePalette(page: Color(0xFFF3F4F8), card: Color(0xFFFFFFFF), soft: Color(0xFFE6E8F0), ink: Color(0xFF14161F), mute: Color(0xFF555A6D), acc: Color(0xFFC4128F), acc2: Color(0xFF00A8C6), bg1: Color(0xFFF0F1F7), bg2: Color(0xFFFBF3FA), bg3: Color(0xFFEEF7FB)),
+    dark: ThemePalette(page: Color(0xFF07070D), card: Color(0xFF0F0F1A), soft: Color(0xFF181828), ink: Color(0xFFF2F3FF), mute: Color(0xFFA0A2C6), acc: Color(0xFFFF3DF0), acc2: Color(0xFF00E5FF), bg1: Color(0xFF05050A), bg2: Color(0xFF0B0716), bg3: Color(0xFF07141C)),
   ),
   AppThemePreset(
     id: 'synthwave',
@@ -331,8 +447,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🕹',
     subtitle: 'ретро-неон 80-х',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFF5EAFC), card: Color(0xFFFFFFFF), soft: Color(0xFFE8D6F6), ink: Color(0xFF2A1245), mute: Color(0xFF68478C), acc: Color(0xFFB114C9), acc2: Color(0xFF0A8FB3)),
-    dark: ThemePalette(page: Color(0xFF0D0221), card: Color(0xFF170A35), soft: Color(0xFF231049), ink: Color(0xFFF4E8FF), mute: Color(0xFFBBA3E2), acc: Color(0xFFFF2BD6), acc2: Color(0xFF29D9FF)),
+    light: ThemePalette(page: Color(0xFFF5EAFC), card: Color(0xFFFFFFFF), soft: Color(0xFFE8D6F6), ink: Color(0xFF2A1245), mute: Color(0xFF68478C), acc: Color(0xFFB114C9), acc2: Color(0xFF0A8FB3), bg1: Color(0xFFF1DDFF), bg2: Color(0xFFFBE3F5), bg3: Color(0xFFDCECFF)),
+    dark: ThemePalette(page: Color(0xFF0D0221), card: Color(0xFF170A35), soft: Color(0xFF231049), ink: Color(0xFFF4E8FF), mute: Color(0xFFBBA3E2), acc: Color(0xFFFF2BD6), acc2: Color(0xFF29D9FF), bg1: Color(0xFF0A0118), bg2: Color(0xFF1C0A3D), bg3: Color(0xFF2D0F55)),
   ),
   AppThemePreset(
     id: 'matrix',
@@ -340,8 +456,8 @@ const List<AppThemePreset> appThemes = [
     icon: '💻',
     subtitle: 'зелёный терминал',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFEAF5EA), card: Color(0xFFFFFFFF), soft: Color(0xFFD5EAD5), ink: Color(0xFF0D2410), mute: Color(0xFF3F6A46), acc: Color(0xFF11772A), acc2: Color(0xFF4FA631)),
-    dark: ThemePalette(page: Color(0xFF020A04), card: Color(0xFF07140A), soft: Color(0xFF0D2212), ink: Color(0xFFC9FFD5), mute: Color(0xFF80C790), acc: Color(0xFF2BFF6A), acc2: Color(0xFF9DFF7A)),
+    light: ThemePalette(page: Color(0xFFEAF5EA), card: Color(0xFFFFFFFF), soft: Color(0xFFD5EAD5), ink: Color(0xFF0D2410), mute: Color(0xFF3F6A46), acc: Color(0xFF11772A), acc2: Color(0xFF4FA631), bg1: Color(0xFFDCEFDC), bg2: Color(0xFFF1F8F1), bg3: Color(0xFFE2F1E0)),
+    dark: ThemePalette(page: Color(0xFF020A04), card: Color(0xFF07140A), soft: Color(0xFF0D2212), ink: Color(0xFFC9FFD5), mute: Color(0xFF80C790), acc: Color(0xFF2BFF6A), acc2: Color(0xFF9DFF7A), bg1: Color(0xFF010603), bg2: Color(0xFF04120A), bg3: Color(0xFF071D0F)),
   ),
   AppThemePreset(
     id: 'tokyo',
@@ -349,8 +465,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🏯',
     subtitle: 'неоновые улицы',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFEEF0FB), card: Color(0xFFFFFFFF), soft: Color(0xFFDDE1F5), ink: Color(0xFF181A3A), mute: Color(0xFF565B8E), acc: Color(0xFFD4145A), acc2: Color(0xFF3F5BD9)),
-    dark: ThemePalette(page: Color(0xFF090A1C), card: Color(0xFF12142D), soft: Color(0xFF1B1E40), ink: Color(0xFFEEF0FF), mute: Color(0xFFA7ACDB), acc: Color(0xFFFF3D81), acc2: Color(0xFF5B8CFF)),
+    light: ThemePalette(page: Color(0xFFEEF0FB), card: Color(0xFFFFFFFF), soft: Color(0xFFDDE1F5), ink: Color(0xFF181A3A), mute: Color(0xFF565B8E), acc: Color(0xFFD4145A), acc2: Color(0xFF3F5BD9), bg1: Color(0xFFE2E6FB), bg2: Color(0xFFF3E6F5), bg3: Color(0xFFE0EAFC)),
+    dark: ThemePalette(page: Color(0xFF090A1C), card: Color(0xFF12142D), soft: Color(0xFF1B1E40), ink: Color(0xFFEEF0FF), mute: Color(0xFFA7ACDB), acc: Color(0xFFFF3D81), acc2: Color(0xFF5B8CFF), bg1: Color(0xFF060713), bg2: Color(0xFF0F1030), bg3: Color(0xFF1A1448)),
   ),
   AppThemePreset(
     id: 'candy',
@@ -358,8 +474,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🍭',
     subtitle: 'сладкая вата',
     category: 'neon',
-    light: ThemePalette(page: Color(0xFFFFF0F7), card: Color(0xFFFFFFFF), soft: Color(0xFFFFDCEC), ink: Color(0xFF4A1B3A), mute: Color(0xFF8B4D74), acc: Color(0xFFCC227D), acc2: Color(0xFF2FA89B)),
-    dark: ThemePalette(page: Color(0xFF1D0D1C), card: Color(0xFF2A1429), soft: Color(0xFF3A1D38), ink: Color(0xFFFFE9F6), mute: Color(0xFFD6A6C8), acc: Color(0xFFFF6FB5), acc2: Color(0xFF6FE3D6)),
+    light: ThemePalette(page: Color(0xFFFFF0F7), card: Color(0xFFFFFFFF), soft: Color(0xFFFFDCEC), ink: Color(0xFF4A1B3A), mute: Color(0xFF8B4D74), acc: Color(0xFFCC227D), acc2: Color(0xFF2FA89B), bg1: Color(0xFFFFE0F0), bg2: Color(0xFFFFF3D9), bg3: Color(0xFFDDF7F3)),
+    dark: ThemePalette(page: Color(0xFF1D0D1C), card: Color(0xFF2A1429), soft: Color(0xFF3A1D38), ink: Color(0xFFFFE9F6), mute: Color(0xFFD6A6C8), acc: Color(0xFFFF6FB5), acc2: Color(0xFF6FE3D6), bg1: Color(0xFF170A16), bg2: Color(0xFF2A1228), bg3: Color(0xFF341A3A)),
   ),
   AppThemePreset(
     id: 'lavender',
@@ -367,8 +483,8 @@ const List<AppThemePreset> appThemes = [
     icon: '💜',
     subtitle: 'сиреневый покой',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF1EDFB), card: Color(0xFFFFFFFF), soft: Color(0xFFE5DEF6), ink: Color(0xFF271D42), mute: Color(0xFF625888), acc: Color(0xFF6646F0), acc2: Color(0xFFB388FF)),
-    dark: ThemePalette(page: Color(0xFF110C1F), card: Color(0xFF1A1330), soft: Color(0xFF261C44), ink: Color(0xFFECE6FF), mute: Color(0xFFAEA3D6), acc: Color(0xFFA98BFF), acc2: Color(0xFFD4A5FF)),
+    light: ThemePalette(page: Color(0xFFF1EDFB), card: Color(0xFFFFFFFF), soft: Color(0xFFE5DEF6), ink: Color(0xFF271D42), mute: Color(0xFF625888), acc: Color(0xFF6646F0), acc2: Color(0xFFB388FF), bg1: Color(0xFFE9E1FF), bg2: Color(0xFFF5F1FF), bg3: Color(0xFFEFE6FB)),
+    dark: ThemePalette(page: Color(0xFF110C1F), card: Color(0xFF1A1330), soft: Color(0xFF261C44), ink: Color(0xFFECE6FF), mute: Color(0xFFAEA3D6), acc: Color(0xFFA98BFF), acc2: Color(0xFFD4A5FF), bg1: Color(0xFF0D0919), bg2: Color(0xFF171030), bg3: Color(0xFF20153F)),
   ),
   AppThemePreset(
     id: 'gold',
@@ -376,8 +492,8 @@ const List<AppThemePreset> appThemes = [
     icon: '👑',
     subtitle: 'чёрный и золотой',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF6F0E0), card: Color(0xFFFFFDF6), soft: Color(0xFFECE1C3), ink: Color(0xFF2A210B), mute: Color(0xFF6E5F2D), acc: Color(0xFF866106), acc2: Color(0xFFC29A2E)),
-    dark: ThemePalette(page: Color(0xFF0B0905), card: Color(0xFF15110A), soft: Color(0xFF201A0E), ink: Color(0xFFF6ECD2), mute: Color(0xFFBDAD80), acc: Color(0xFFE6B422), acc2: Color(0xFFFFD978)),
+    light: ThemePalette(page: Color(0xFFF6F0E0), card: Color(0xFFFFFDF6), soft: Color(0xFFECE1C3), ink: Color(0xFF2A210B), mute: Color(0xFF6E5F2D), acc: Color(0xFF866106), acc2: Color(0xFFC29A2E), bg1: Color(0xFFEFE5C8), bg2: Color(0xFFF8F3E2), bg3: Color(0xFFEFE1B8)),
+    dark: ThemePalette(page: Color(0xFF0B0905), card: Color(0xFF15110A), soft: Color(0xFF201A0E), ink: Color(0xFFF6ECD2), mute: Color(0xFFBDAD80), acc: Color(0xFFE6B422), acc2: Color(0xFFFFD978), bg1: Color(0xFF070502), bg2: Color(0xFF14100A), bg3: Color(0xFF211A0D)),
   ),
   AppThemePreset(
     id: 'sunset',
@@ -385,8 +501,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌇',
     subtitle: 'от розового к оранжевому',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFFFF0E8), card: Color(0xFFFFFAF6), soft: Color(0xFFFFD9CC), ink: Color(0xFF3B1830), mute: Color(0xFF7F4F63), acc: Color(0xFFC63851), acc2: Color(0xFFFF9A4A)),
-    dark: ThemePalette(page: Color(0xFF1B0F1F), card: Color(0xFF281529), soft: Color(0xFF38203A), ink: Color(0xFFFFF0EA), mute: Color(0xFFCFA9BB), acc: Color(0xFFFF7A6B), acc2: Color(0xFFFFB25C)),
+    light: ThemePalette(page: Color(0xFFFFF0E8), card: Color(0xFFFFFAF6), soft: Color(0xFFFFD9CC), ink: Color(0xFF3B1830), mute: Color(0xFF7F4F63), acc: Color(0xFFC63851), acc2: Color(0xFFFF9A4A), bg1: Color(0xFFFFD5B8), bg2: Color(0xFFFFEEE4), bg3: Color(0xFFFBD3DA)),
+    dark: ThemePalette(page: Color(0xFF1B0F1F), card: Color(0xFF281529), soft: Color(0xFF38203A), ink: Color(0xFFFFF0EA), mute: Color(0xFFCFA9BB), acc: Color(0xFFFF7A6B), acc2: Color(0xFFFFB25C), bg1: Color(0xFF150A1A), bg2: Color(0xFF32142E), bg3: Color(0xFF5A2237)),
   ),
   AppThemePreset(
     id: 'midnight',
@@ -394,8 +510,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌙',
     subtitle: 'глубокий синий',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFEEF1FA), card: Color(0xFFFFFFFF), soft: Color(0xFFDDE3F3), ink: Color(0xFF141B36), mute: Color(0xFF54608A), acc: Color(0xFF3A4FD6), acc2: Color(0xFF8A7BFF)),
-    dark: ThemePalette(page: Color(0xFF060814), card: Color(0xFF0D1124), soft: Color(0xFF151A35), ink: Color(0xFFE6E9FB), mute: Color(0xFF8E98C4), acc: Color(0xFF7B8CFF), acc2: Color(0xFFB497FF)),
+    light: ThemePalette(page: Color(0xFFEEF1FA), card: Color(0xFFFFFFFF), soft: Color(0xFFDDE3F3), ink: Color(0xFF141B36), mute: Color(0xFF54608A), acc: Color(0xFF3A4FD6), acc2: Color(0xFF8A7BFF), bg1: Color(0xFFDFE5F8), bg2: Color(0xFFF1F4FC), bg3: Color(0xFFE6E3FA)),
+    dark: ThemePalette(page: Color(0xFF060814), card: Color(0xFF0D1124), soft: Color(0xFF151A35), ink: Color(0xFFE6E9FB), mute: Color(0xFF8E98C4), acc: Color(0xFF7B8CFF), acc2: Color(0xFFB497FF), bg1: Color(0xFF04050E), bg2: Color(0xFF090C20), bg3: Color(0xFF0F1535)),
   ),
   AppThemePreset(
     id: 'coffee',
@@ -403,8 +519,8 @@ const List<AppThemePreset> appThemes = [
     icon: '☕',
     subtitle: 'латте и эспрессо',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF3EADF), card: Color(0xFFFFFAF3), soft: Color(0xFFE6D6C3), ink: Color(0xFF33241A), mute: Color(0xFF6A5746), acc: Color(0xFF8B5A3C), acc2: Color(0xFFC49A6C)),
-    dark: ThemePalette(page: Color(0xFF14100D), card: Color(0xFF201915), soft: Color(0xFF2E251F), ink: Color(0xFFF2E6D8), mute: Color(0xFFB8A28C), acc: Color(0xFFC8956B), acc2: Color(0xFFE8C39A)),
+    light: ThemePalette(page: Color(0xFFF3EADF), card: Color(0xFFFFFAF3), soft: Color(0xFFE6D6C3), ink: Color(0xFF33241A), mute: Color(0xFF6A5746), acc: Color(0xFF8B5A3C), acc2: Color(0xFFC49A6C), bg1: Color(0xFFEADBC7), bg2: Color(0xFFF6EEE3), bg3: Color(0xFFE7D5BF)),
+    dark: ThemePalette(page: Color(0xFF14100D), card: Color(0xFF201915), soft: Color(0xFF2E251F), ink: Color(0xFFF2E6D8), mute: Color(0xFFB8A28C), acc: Color(0xFFC8956B), acc2: Color(0xFFE8C39A), bg1: Color(0xFF100C09), bg2: Color(0xFF1C1510), bg3: Color(0xFF2A1F17)),
   ),
   AppThemePreset(
     id: 'rose',
@@ -412,8 +528,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌹',
     subtitle: 'бордо и пудра',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFFDEEF0), card: Color(0xFFFFFAFA), soft: Color(0xFFF8D9DE), ink: Color(0xFF3A1119), mute: Color(0xFF85505A), acc: Color(0xFFB5173B), acc2: Color(0xFFE8738C)),
-    dark: ThemePalette(page: Color(0xFF170709), card: Color(0xFF240D11), soft: Color(0xFF341519), ink: Color(0xFFFDE8EC), mute: Color(0xFFCBA0AA), acc: Color(0xFFFF5D7E), acc2: Color(0xFFFFA3B6)),
+    light: ThemePalette(page: Color(0xFFFDEEF0), card: Color(0xFFFFFAFA), soft: Color(0xFFF8D9DE), ink: Color(0xFF3A1119), mute: Color(0xFF85505A), acc: Color(0xFFB5173B), acc2: Color(0xFFE8738C), bg1: Color(0xFFF9D6DC), bg2: Color(0xFFFEF3F4), bg3: Color(0xFFF9D7DE)),
+    dark: ThemePalette(page: Color(0xFF170709), card: Color(0xFF240D11), soft: Color(0xFF341519), ink: Color(0xFFFDE8EC), mute: Color(0xFFCBA0AA), acc: Color(0xFFFF5D7E), acc2: Color(0xFFFFA3B6), bg1: Color(0xFF12050A), bg2: Color(0xFF27090F), bg3: Color(0xFF3D1019)),
   ),
   AppThemePreset(
     id: 'graphite',
@@ -421,8 +537,8 @@ const List<AppThemePreset> appThemes = [
     icon: '⚫',
     subtitle: 'строгий монохром',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF1F1F2), card: Color(0xFFFFFFFF), soft: Color(0xFFE2E2E5), ink: Color(0xFF1B1B1F), mute: Color(0xFF5E5E65), acc: Color(0xFF2F3036), acc2: Color(0xFF8D8F99)),
-    dark: ThemePalette(page: Color(0xFF0E0E10), card: Color(0xFF17171A), soft: Color(0xFF232327), ink: Color(0xFFECECEF), mute: Color(0xFF9A9AA3), acc: Color(0xFFD8D8DE), acc2: Color(0xFF8D8F99)),
+    light: ThemePalette(page: Color(0xFFF1F1F2), card: Color(0xFFFFFFFF), soft: Color(0xFFE2E2E5), ink: Color(0xFF1B1B1F), mute: Color(0xFF5E5E65), acc: Color(0xFF2F3036), acc2: Color(0xFF8D8F99), bg1: Color(0xFFE6E6E9), bg2: Color(0xFFF4F4F5), bg3: Color(0xFFEBEBEE)),
+    dark: ThemePalette(page: Color(0xFF0E0E10), card: Color(0xFF17171A), soft: Color(0xFF232327), ink: Color(0xFFECECEF), mute: Color(0xFF9A9AA3), acc: Color(0xFFD8D8DE), acc2: Color(0xFF8D8F99), bg1: Color(0xFF0A0A0C), bg2: Color(0xFF131316), bg3: Color(0xFF1B1B20)),
   ),
   AppThemePreset(
     id: 'amber',
@@ -430,8 +546,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🟠',
     subtitle: 'мёд и смола',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFFDF3DC), card: Color(0xFFFFFBEE), soft: Color(0xFFF7E4B4), ink: Color(0xFF3A2800), mute: Color(0xFF795E23), acc: Color(0xFFA35E00), acc2: Color(0xFFF2B32A)),
-    dark: ThemePalette(page: Color(0xFF130D02), card: Color(0xFF201602), soft: Color(0xFF2F2204), ink: Color(0xFFFDEEC8), mute: Color(0xFFCDB072), acc: Color(0xFFFFB81F), acc2: Color(0xFFFFD978)),
+    light: ThemePalette(page: Color(0xFFFDF3DC), card: Color(0xFFFFFBEE), soft: Color(0xFFF7E4B4), ink: Color(0xFF3A2800), mute: Color(0xFF795E23), acc: Color(0xFFA35E00), acc2: Color(0xFFF2B32A), bg1: Color(0xFFFBE8B8), bg2: Color(0xFFFFF6E2), bg3: Color(0xFFF8E1A7)),
+    dark: ThemePalette(page: Color(0xFF130D02), card: Color(0xFF201602), soft: Color(0xFF2F2204), ink: Color(0xFFFDEEC8), mute: Color(0xFFCDB072), acc: Color(0xFFFFB81F), acc2: Color(0xFFFFD978), bg1: Color(0xFF0F0A01), bg2: Color(0xFF1F1503), bg3: Color(0xFF332305)),
   ),
   AppThemePreset(
     id: 'paper',
@@ -439,8 +555,8 @@ const List<AppThemePreset> appThemes = [
     icon: '📜',
     subtitle: 'сепия, как в книге',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF5ECD9), card: Color(0xFFFBF5E6), soft: Color(0xFFEADFC4), ink: Color(0xFF2E2618), mute: Color(0xFF695D43), acc: Color(0xFF8C4A2F), acc2: Color(0xFFB08A4F)),
-    dark: ThemePalette(page: Color(0xFF1A160F), card: Color(0xFF251F15), soft: Color(0xFF322A1D), ink: Color(0xFFE8DCC2), mute: Color(0xFFAB9D7C), acc: Color(0xFFD0905A), acc2: Color(0xFFC9B068)),
+    light: ThemePalette(page: Color(0xFFF5ECD9), card: Color(0xFFFBF5E6), soft: Color(0xFFEADFC4), ink: Color(0xFF2E2618), mute: Color(0xFF695D43), acc: Color(0xFF8C4A2F), acc2: Color(0xFFB08A4F), bg1: Color(0xFFEEE2C6), bg2: Color(0xFFF7EFDC), bg3: Color(0xFFEBDFC1)),
+    dark: ThemePalette(page: Color(0xFF1A160F), card: Color(0xFF251F15), soft: Color(0xFF322A1D), ink: Color(0xFFE8DCC2), mute: Color(0xFFAB9D7C), acc: Color(0xFFD0905A), acc2: Color(0xFFC9B068), bg1: Color(0xFF15110B), bg2: Color(0xFF201A11), bg3: Color(0xFF2B2317)),
   ),
   AppThemePreset(
     id: 'claude',
@@ -448,8 +564,8 @@ const List<AppThemePreset> appThemes = [
     icon: '✴️',
     subtitle: 'тёплая бумага и терракота',
     category: 'brand',
-    light: ThemePalette(page: Color(0xFFF4F3EE), card: Color(0xFFFBFAF7), soft: Color(0xFFE9E6DC), ink: Color(0xFF28261F), mute: Color(0xFF676356), acc: Color(0xFFAA5435), acc2: Color(0xFFD4A27F)),
-    dark: ThemePalette(page: Color(0xFF1F1E1D), card: Color(0xFF2A2927), soft: Color(0xFF353330), ink: Color(0xFFEDE9E0), mute: Color(0xFFA8A396), acc: Color(0xFFD97757), acc2: Color(0xFFD4A27F)),
+    light: ThemePalette(page: Color(0xFFF4F3EE), card: Color(0xFFFBFAF7), soft: Color(0xFFE9E6DC), ink: Color(0xFF28261F), mute: Color(0xFF676356), acc: Color(0xFFAA5435), acc2: Color(0xFFD4A27F), bg1: Color(0xFFEFECE3), bg2: Color(0xFFF6F4EE), bg3: Color(0xFFF1E6DC)),
+    dark: ThemePalette(page: Color(0xFF1F1E1D), card: Color(0xFF2A2927), soft: Color(0xFF353330), ink: Color(0xFFEDE9E0), mute: Color(0xFFA8A396), acc: Color(0xFFD97757), acc2: Color(0xFFD4A27F), bg1: Color(0xFF1A1918), bg2: Color(0xFF232220), bg3: Color(0xFF2C2825)),
   ),
   AppThemePreset(
     id: 'nord',
@@ -457,8 +573,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🏔',
     subtitle: 'холодная палитра севера',
     category: 'brand',
-    light: ThemePalette(page: Color(0xFFECEFF4), card: Color(0xFFFFFFFF), soft: Color(0xFFDDE3EC), ink: Color(0xFF2E3440), mute: Color(0xFF586275), acc: Color(0xFF4E6B8F), acc2: Color(0xFF88C0D0)),
-    dark: ThemePalette(page: Color(0xFF2E3440), card: Color(0xFF3B4252), soft: Color(0xFF434C5E), ink: Color(0xFFECEFF4), mute: Color(0xFFB8C1D1), acc: Color(0xFF88C0D0), acc2: Color(0xFF81A1C1)),
+    light: ThemePalette(page: Color(0xFFECEFF4), card: Color(0xFFFFFFFF), soft: Color(0xFFDDE3EC), ink: Color(0xFF2E3440), mute: Color(0xFF586275), acc: Color(0xFF4E6B8F), acc2: Color(0xFF88C0D0), bg1: Color(0xFFE5E9F0), bg2: Color(0xFFEEF1F6), bg3: Color(0xFFE1E8F0)),
+    dark: ThemePalette(page: Color(0xFF2E3440), card: Color(0xFF3B4252), soft: Color(0xFF434C5E), ink: Color(0xFFECEFF4), mute: Color(0xFFB8C1D1), acc: Color(0xFF88C0D0), acc2: Color(0xFF81A1C1), bg1: Color(0xFF2A303B), bg2: Color(0xFF323A48), bg3: Color(0xFF3B4456)),
   ),
   AppThemePreset(
     id: 'dracula',
@@ -466,8 +582,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🧛',
     subtitle: 'тёмная классика редакторов',
     category: 'brand',
-    light: ThemePalette(page: Color(0xFFF6F4FB), card: Color(0xFFFFFFFF), soft: Color(0xFFE8E3F5), ink: Color(0xFF282A36), mute: Color(0xFF5C6280), acc: Color(0xFF7C4DCC), acc2: Color(0xFFD6469A)),
-    dark: ThemePalette(page: Color(0xFF21222C), card: Color(0xFF282A36), soft: Color(0xFF343746), ink: Color(0xFFF8F8F2), mute: Color(0xFFA3A8C3), acc: Color(0xFFBD93F9), acc2: Color(0xFFFF79C6)),
+    light: ThemePalette(page: Color(0xFFF6F4FB), card: Color(0xFFFFFFFF), soft: Color(0xFFE8E3F5), ink: Color(0xFF282A36), mute: Color(0xFF5C6280), acc: Color(0xFF7C4DCC), acc2: Color(0xFFD6469A), bg1: Color(0xFFECE7F8), bg2: Color(0xFFF8F6FC), bg3: Color(0xFFF6E6F0)),
+    dark: ThemePalette(page: Color(0xFF21222C), card: Color(0xFF282A36), soft: Color(0xFF343746), ink: Color(0xFFF8F8F2), mute: Color(0xFFA3A8C3), acc: Color(0xFFBD93F9), acc2: Color(0xFFFF79C6), bg1: Color(0xFF1C1D26), bg2: Color(0xFF262836), bg3: Color(0xFF322F48)),
   ),
   AppThemePreset(
     id: 'gruvbox',
@@ -475,8 +591,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🪵',
     subtitle: 'тёплый ретро-терминал',
     category: 'brand',
-    light: ThemePalette(page: Color(0xFFFBF1C7), card: Color(0xFFFDF6D8), soft: Color(0xFFEBDBB2), ink: Color(0xFF3C3836), mute: Color(0xFF655C54), acc: Color(0xFFAF3A03), acc2: Color(0xFF79740E)),
-    dark: ThemePalette(page: Color(0xFF282828), card: Color(0xFF32302F), soft: Color(0xFF3C3836), ink: Color(0xFFEBDBB2), mute: Color(0xFFB4A48C), acc: Color(0xFFFE8019), acc2: Color(0xFFB8BB26)),
+    light: ThemePalette(page: Color(0xFFFBF1C7), card: Color(0xFFFDF6D8), soft: Color(0xFFEBDBB2), ink: Color(0xFF3C3836), mute: Color(0xFF655C54), acc: Color(0xFFAF3A03), acc2: Color(0xFF79740E), bg1: Color(0xFFF2E5B5), bg2: Color(0xFFFBF1C7), bg3: Color(0xFFEBDBB2)),
+    dark: ThemePalette(page: Color(0xFF282828), card: Color(0xFF32302F), soft: Color(0xFF3C3836), ink: Color(0xFFEBDBB2), mute: Color(0xFFB4A48C), acc: Color(0xFFFE8019), acc2: Color(0xFFB8BB26), bg1: Color(0xFF1D2021), bg2: Color(0xFF282828), bg3: Color(0xFF32302F)),
   ),
   AppThemePreset(
     id: 'solarized',
@@ -484,8 +600,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌗',
     subtitle: 'мягкий контраст',
     category: 'brand',
-    light: ThemePalette(page: Color(0xFFFDF6E3), card: Color(0xFFFFFBEE), soft: Color(0xFFEEE8D5), ink: Color(0xFF073642), mute: Color(0xFF4E686F), acc: Color(0xFF2074AE), acc2: Color(0xFF2AA198)),
-    dark: ThemePalette(page: Color(0xFF002B36), card: Color(0xFF073642), soft: Color(0xFF0D4553), ink: Color(0xFFEEE8D5), mute: Color(0xFFA7B1AD), acc: Color(0xFF43ACA4), acc2: Color(0xFFB58900)),
+    light: ThemePalette(page: Color(0xFFFDF6E3), card: Color(0xFFFFFBEE), soft: Color(0xFFEEE8D5), ink: Color(0xFF073642), mute: Color(0xFF4E686F), acc: Color(0xFF2074AE), acc2: Color(0xFF2AA198), bg1: Color(0xFFF5EED8), bg2: Color(0xFFFDF6E3), bg3: Color(0xFFEEE8D5)),
+    dark: ThemePalette(page: Color(0xFF002B36), card: Color(0xFF073642), soft: Color(0xFF0D4553), ink: Color(0xFFEEE8D5), mute: Color(0xFFA7B1AD), acc: Color(0xFF43ACA4), acc2: Color(0xFFB58900), bg1: Color(0xFF00252F), bg2: Color(0xFF002B36), bg3: Color(0xFF073642)),
   ),
   AppThemePreset(
     id: 'ruby',
@@ -493,8 +609,8 @@ const List<AppThemePreset> appThemes = [
     icon: '♦️',
     subtitle: 'глубокий красный',
     category: 'gem',
-    light: ThemePalette(page: Color(0xFFF8E7EA), card: Color(0xFFFDF9FA), soft: Color(0xFFEED3D7), ink: Color(0xFF310C12), mute: Color(0xFF77464E), acc: Color(0xFFA3142C), acc2: Color(0xFFD95C26)),
-    dark: ThemePalette(page: Color(0xFF16090B), card: Color(0xFF241114), soft: Color(0xFF331C20), ink: Color(0xFFF9E2E5), mute: Color(0xFFBF9299), acc: Color(0xFFF55C75), acc2: Color(0xFFF49F7B)),
+    light: ThemePalette(page: Color(0xFFF8E7EA), card: Color(0xFFFDF9FA), soft: Color(0xFFEED3D7), ink: Color(0xFF310C12), mute: Color(0xFF77464E), acc: Color(0xFFA3142C), acc2: Color(0xFFD95C26), bg1: Color(0xFFF4D2D8), bg2: Color(0xFFFBEFF1), bg3: Color(0xFFF5DDDB)),
+    dark: ThemePalette(page: Color(0xFF16090B), card: Color(0xFF241114), soft: Color(0xFF331C20), ink: Color(0xFFF9E2E5), mute: Color(0xFFBF9299), acc: Color(0xFFF55C75), acc2: Color(0xFFF49F7B), bg1: Color(0xFF0F0507), bg2: Color(0xFF1F0C0F), bg3: Color(0xFF2E1414)),
   ),
   AppThemePreset(
     id: 'matcha',
@@ -502,8 +618,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🍵',
     subtitle: 'японский чай',
     category: 'food',
-    light: ThemePalette(page: Color(0xFFEFF6EA), card: Color(0xFFFBFDFA), soft: Color(0xFFE0EAD7), ink: Color(0xFF1E2C11), mute: Color(0xFF556945), acc: Color(0xFF357F10), acc2: Color(0xFF26D962)),
-    dark: ThemePalette(page: Color(0xFF0F140B), card: Color(0xFF1A2214), soft: Color(0xFF27301F), ink: Color(0xFFEDF6E4), mute: Color(0xFFA7BA97), acc: Color(0xFF8FF55C), acc2: Color(0xFF7BF4A3)),
+    light: ThemePalette(page: Color(0xFFEFF6EA), card: Color(0xFFFBFDFA), soft: Color(0xFFE0EAD7), ink: Color(0xFF1E2C11), mute: Color(0xFF556945), acc: Color(0xFF357F10), acc2: Color(0xFF26D962), bg1: Color(0xFFE2EFD7), bg2: Color(0xFFF5F9F1), bg3: Color(0xFFE3F1DF)),
+    dark: ThemePalette(page: Color(0xFF0F140B), card: Color(0xFF1A2214), soft: Color(0xFF27301F), ink: Color(0xFFEDF6E4), mute: Color(0xFFA7BA97), acc: Color(0xFF8FF55C), acc2: Color(0xFF7BF4A3), bg1: Color(0xFF0A0E07), bg2: Color(0xFF151D0F), bg3: Color(0xFF1D2A18)),
   ),
   AppThemePreset(
     id: 'kyoto',
@@ -511,8 +627,8 @@ const List<AppThemePreset> appThemes = [
     icon: '⛩',
     subtitle: 'красные ворота',
     category: 'place',
-    light: ThemePalette(page: Color(0xFFF3ECED), card: Color(0xFFFCFAFA), soft: Color(0xFFE6DBDC), ink: Color(0xFF281517), mute: Color(0xFF6C5153), acc: Color(0xFFA3141E), acc2: Color(0xFF26D956)),
-    dark: ThemePalette(page: Color(0xFF120D0D), card: Color(0xFF1F1718), soft: Color(0xFF2C2324), ink: Color(0xFFF3E7E8), mute: Color(0xFFB49C9E), acc: Color(0xFFF55C66), acc2: Color(0xFF7BF49B)),
+    light: ThemePalette(page: Color(0xFFF3ECED), card: Color(0xFFFCFAFA), soft: Color(0xFFE6DBDC), ink: Color(0xFF281517), mute: Color(0xFF6C5153), acc: Color(0xFFA3141E), acc2: Color(0xFF26D956), bg1: Color(0xFFEADCDD), bg2: Color(0xFFF7F2F3), bg3: Color(0xFFEDE5E3)),
+    dark: ThemePalette(page: Color(0xFF120D0D), card: Color(0xFF1F1718), soft: Color(0xFF2C2324), ink: Color(0xFFF3E7E8), mute: Color(0xFFB49C9E), acc: Color(0xFFF55C66), acc2: Color(0xFF7BF49B), bg1: Color(0xFF0C0808), bg2: Color(0xFF1A1212), bg3: Color(0xFF261D1C)),
   ),
   AppThemePreset(
     id: 'newyork',
@@ -520,8 +636,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🗽',
     subtitle: 'жёлтое такси',
     category: 'place',
-    light: ThemePalette(page: Color(0xFFEEEFF1), card: Color(0xFFFBFBFC), soft: Color(0xFFDEDFE3), ink: Color(0xFF181C25), mute: Color(0xFF555A68), acc: Color(0xFF735926), acc2: Color(0xFF2671D9)),
-    dark: ThemePalette(page: Color(0xFF0E0F11), card: Color(0xFF191A1D), soft: Color(0xFF25262A), ink: Color(0xFFE9EBF1), mute: Color(0xFFA0A4B1), acc: Color(0xFFF5C25C), acc2: Color(0xFF7BADF4)),
+    light: ThemePalette(page: Color(0xFFEEEFF1), card: Color(0xFFFBFBFC), soft: Color(0xFFDEDFE3), ink: Color(0xFF181C25), mute: Color(0xFF555A68), acc: Color(0xFF735926), acc2: Color(0xFF2671D9), bg1: Color(0xFFE0E1E6), bg2: Color(0xFFF4F4F6), bg3: Color(0xFFE6E6EB)),
+    dark: ThemePalette(page: Color(0xFF0E0F11), card: Color(0xFF191A1D), soft: Color(0xFF25262A), ink: Color(0xFFE9EBF1), mute: Color(0xFFA0A4B1), acc: Color(0xFFF5C25C), acc2: Color(0xFF7BADF4), bg1: Color(0xFF090A0B), bg2: Color(0xFF141518), bg3: Color(0xFF1E1F24)),
   ),
   AppThemePreset(
     id: 'cozy',
@@ -529,8 +645,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🕯',
     subtitle: 'плед и свечи',
     category: 'mood',
-    light: ThemePalette(page: Color(0xFFF5F0EB), card: Color(0xFFFDFBFA), soft: Color(0xFFE9E0D8), ink: Color(0xFF2B1F12), mute: Color(0xFF6F5E4D), acc: Color(0xFFA34D14), acc2: Color(0xFFD9A926)),
-    dark: ThemePalette(page: Color(0xFF130F0B), card: Color(0xFF211B15), soft: Color(0xFF2F2820), ink: Color(0xFFF5EDE5), mute: Color(0xFFB8A899), acc: Color(0xFFF5995C), acc2: Color(0xFFF4D47B)),
+    light: ThemePalette(page: Color(0xFFF5F0EB), card: Color(0xFFFDFBFA), soft: Color(0xFFE9E0D8), ink: Color(0xFF2B1F12), mute: Color(0xFF6F5E4D), acc: Color(0xFFA34D14), acc2: Color(0xFFD9A926), bg1: Color(0xFFEDE3D9), bg2: Color(0xFFF8F5F1), bg3: Color(0xFFF0ECE0)),
+    dark: ThemePalette(page: Color(0xFF130F0B), card: Color(0xFF211B15), soft: Color(0xFF2F2820), ink: Color(0xFFF5EDE5), mute: Color(0xFFB8A899), acc: Color(0xFFF5995C), acc2: Color(0xFFF4D47B), bg1: Color(0xFF0D0A07), bg2: Color(0xFF1C1610), bg3: Color(0xFF292419)),
   ),
   AppThemePreset(
     id: 'sage',
@@ -538,8 +654,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌿',
     subtitle: 'спокойная зелень',
     category: 'mood',
-    light: ThemePalette(page: Color(0xFFEDF2ED), card: Color(0xFFFBFCFB), soft: Color(0xFFDDE4DD), ink: Color(0xFF172617), mute: Color(0xFF4F654F), acc: Color(0xFF287A3D), acc2: Color(0xFF80D926)),
-    dark: ThemePalette(page: Color(0xFF0E110E), card: Color(0xFF181D18), soft: Color(0xFF242B24), ink: Color(0xFFE9F2E9), mute: Color(0xFF9EB29E), acc: Color(0xFF5CF582), acc2: Color(0xFFB8F47B)),
+    light: ThemePalette(page: Color(0xFFEDF2ED), card: Color(0xFFFBFCFB), soft: Color(0xFFDDE4DD), ink: Color(0xFF172617), mute: Color(0xFF4F654F), acc: Color(0xFF287A3D), acc2: Color(0xFF80D926), bg1: Color(0xFFDEE8DE), bg2: Color(0xFFF3F7F3), bg3: Color(0xFFE5ECE6)),
+    dark: ThemePalette(page: Color(0xFF0E110E), card: Color(0xFF181D18), soft: Color(0xFF242B24), ink: Color(0xFFE9F2E9), mute: Color(0xFF9EB29E), acc: Color(0xFF5CF582), acc2: Color(0xFFB8F47B), bg1: Color(0xFF090C09), bg2: Color(0xFF131813), bg3: Color(0xFF1D251F)),
   ),
   AppThemePreset(
     id: 'sunrise',
@@ -547,8 +663,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌅',
     subtitle: 'персик и золото',
     category: 'mood',
-    light: ThemePalette(page: Color(0xFFF7ECE8), card: Color(0xFFFDFAF9), soft: Color(0xFFEDDAD4), ink: Color(0xFF2F160E), mute: Color(0xFF755348), acc: Color(0xFFA32C14), acc2: Color(0xFFD99D26)),
-    dark: ThemePalette(page: Color(0xFF150C0A), card: Color(0xFF231612), soft: Color(0xFF32221D), ink: Color(0xFFF8E8E3), mute: Color(0xFFBD9E93), acc: Color(0xFFF5755C), acc2: Color(0xFFF4CC7B)),
+    light: ThemePalette(page: Color(0xFFF7ECE8), card: Color(0xFFFDFAF9), soft: Color(0xFFEDDAD4), ink: Color(0xFF2F160E), mute: Color(0xFF755348), acc: Color(0xFFA32C14), acc2: Color(0xFFD99D26), bg1: Color(0xFFF2DBD4), bg2: Color(0xFFFAF2EF), bg3: Color(0xFFF3E8DD)),
+    dark: ThemePalette(page: Color(0xFF150C0A), card: Color(0xFF231612), soft: Color(0xFF32221D), ink: Color(0xFFF8E8E3), mute: Color(0xFFBD9E93), acc: Color(0xFFF5755C), acc2: Color(0xFFF4CC7B), bg1: Color(0xFF0F0806), bg2: Color(0xFF1E110D), bg3: Color(0xFF2D1F15)),
   ),
   AppThemePreset(
     id: 'twilight',
@@ -556,8 +672,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌆',
     subtitle: 'сиреневый вечер',
     category: 'mood',
-    light: ThemePalette(page: Color(0xFFEEE9F6), card: Color(0xFFFBF9FD), soft: Color(0xFFDDD5EB), ink: Color(0xFF1B0F2E), mute: Color(0xFF594A73), acc: Color(0xFF4D14A3), acc2: Color(0xFFD92680)),
-    dark: ThemePalette(page: Color(0xFF0E0A14), card: Color(0xFF191322), soft: Color(0xFF251E31), ink: Color(0xFFEBE4F7), mute: Color(0xFFA395BB), acc: Color(0xFF9F66F6), acc2: Color(0xFFF47BB8)),
+    light: ThemePalette(page: Color(0xFFEEE9F6), card: Color(0xFFFBF9FD), soft: Color(0xFFDDD5EB), ink: Color(0xFF1B0F2E), mute: Color(0xFF594A73), acc: Color(0xFF4D14A3), acc2: Color(0xFFD92680), bg1: Color(0xFFDFD5F0), bg2: Color(0xFFF3F0FA), bg3: Color(0xFFEADEF2)),
+    dark: ThemePalette(page: Color(0xFF0E0A14), card: Color(0xFF191322), soft: Color(0xFF251E31), ink: Color(0xFFEBE4F7), mute: Color(0xFFA395BB), acc: Color(0xFF9F66F6), acc2: Color(0xFFF47BB8), bg1: Color(0xFF09060E), bg2: Color(0xFF140E1D), bg3: Color(0xFF22172C)),
   ),
   AppThemePreset(
     id: 'fog',
@@ -565,8 +681,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🌫',
     subtitle: 'мягкий и тихий',
     category: 'mood',
-    light: ThemePalette(page: Color(0xFFEFF0F1), card: Color(0xFFFBFBFB), soft: Color(0xFFDFE1E2), ink: Color(0xFF1A2023), mute: Color(0xFF566166), acc: Color(0xFF2E6B8A), acc2: Color(0xFF263ED9)),
-    dark: ThemePalette(page: Color(0xFF0F1010), card: Color(0xFF1A1B1C), soft: Color(0xFF262829), ink: Color(0xFFEAEEF0), mute: Color(0xFFA1ABB0), acc: Color(0xFF5CC2F5), acc2: Color(0xFF7B8BF4)),
+    light: ThemePalette(page: Color(0xFFEFF0F1), card: Color(0xFFFBFBFB), soft: Color(0xFFDFE1E2), ink: Color(0xFF1A2023), mute: Color(0xFF566166), acc: Color(0xFF2E6B8A), acc2: Color(0xFF263ED9), bg1: Color(0xFFE1E4E5), bg2: Color(0xFFF4F5F6), bg3: Color(0xFFE7E8EA)),
+    dark: ThemePalette(page: Color(0xFF0F1010), card: Color(0xFF1A1B1C), soft: Color(0xFF262829), ink: Color(0xFFEAEEF0), mute: Color(0xFFA1ABB0), acc: Color(0xFF5CC2F5), acc2: Color(0xFF7B8BF4), bg1: Color(0xFF0A0A0B), bg2: Color(0xFF151617), bg3: Color(0xFF202123)),
   ),
   AppThemePreset(
     id: 'oled',
@@ -574,8 +690,8 @@ const List<AppThemePreset> appThemes = [
     icon: '🕳',
     subtitle: 'OLED без бликов',
     category: 'calm',
-    light: ThemePalette(page: Color(0xFFF4F4F6), card: Color(0xFFFFFFFF), soft: Color(0xFFE6E6EA), ink: Color(0xFF111114), mute: Color(0xFF606067), acc: Color(0xFF2C66E2), acc2: Color(0xFF7AA2FF)),
-    dark: ThemePalette(page: Color(0xFF000000), card: Color(0xFF0B0B0D), soft: Color(0xFF151518), ink: Color(0xFFF2F2F5), mute: Color(0xFF8E8E98), acc: Color(0xFF6EA0FF), acc2: Color(0xFFA9C3FF)),
+    light: ThemePalette(page: Color(0xFFF4F4F6), card: Color(0xFFFFFFFF), soft: Color(0xFFE6E6EA), ink: Color(0xFF111114), mute: Color(0xFF606067), acc: Color(0xFF2C66E2), acc2: Color(0xFF7AA2FF), bg1: Color(0xFFEEEEF2), bg2: Color(0xFFF7F7F9), bg3: Color(0xFFF0F0F4)),
+    dark: ThemePalette(page: Color(0xFF000000), card: Color(0xFF0B0B0D), soft: Color(0xFF151518), ink: Color(0xFFF2F2F5), mute: Color(0xFF8E8E98), acc: Color(0xFF6EA0FF), acc2: Color(0xFFA9C3FF), bg1: Color(0xFF000000), bg2: Color(0xFF000000), bg3: Color(0xFF050507)),
   ),
 ];
 
@@ -583,7 +699,8 @@ ThemePalette resolveActivePalette(String themeId, String themeModePref) {
   if (themeId == 'sky') {
     return resolveSkyPalette(DateTime.now().hour);
   }
-  final preset = appThemes.firstWhere((t) => t.id == themeId, orElse: () => appThemes.first);
+  final effectiveId = themeId == 'season' ? resolveSeasonThemeId(DateTime.now()) : themeId;
+  final preset = appThemes.firstWhere((t) => t.id == effectiveId, orElse: () => appThemes.first);
   if (themeModePref == 'light') return preset.light;
   return preset.dark;
 }

@@ -211,6 +211,7 @@ class JournalController extends ChangeNotifier {
   String? _currentUser; // null = Гость
   String _themeId = 'espresso';
   String _themeBrightness = 'dark';
+  String _stylePack = 'auto';
 $auth_additions
   bool _loading = false;
   String? _syncError;
@@ -255,6 +256,7 @@ $auth_additions
   String get lastRandomBy => _lastRandomBy;
   String get themeId => _themeId;
   String get themeBrightness => _themeBrightness;
+  String get stylePack => _stylePack;
   bool get loading => _loading;
   String? get syncError => _syncError;
   bool get canUndo => _undoStack.isNotEmpty;
@@ -289,6 +291,7 @@ $auth_additions
     _tgUsername = prefs.getString('absence:tgUsername');
     _themeId = prefs.getString('absence:themeId') ?? 'espresso';
     _themeBrightness = prefs.getString('absence:themeBrightness') ?? 'dark';
+    _stylePack = prefs.getString('absence:stylePack') ?? 'auto';
     _paidInstallments =
         (prefs.getStringList('absence:paid_list') ?? []).toSet();
     _loadCache(prefs);
@@ -606,6 +609,13 @@ $auth_additions
     _themeBrightness = mode;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('absence:themeBrightness', mode);
+    notifyListeners();
+  }
+
+  Future<void> setStylePack(String pack) async {
+    _stylePack = pack;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('absence:stylePack', pack);
     notifyListeners();
   }
 

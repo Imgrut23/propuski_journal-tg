@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/schedule.dart';
 import '../services/journal_service.dart';
+import '../services/theme_registry.dart';
 import 'lesson_card.dart';
 
 const _weekdayFull = [
@@ -176,6 +177,276 @@ class _DiaryScreenState extends State<DiaryScreen> {
     );
   }
 
+  void _openQuickThemeSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => AnimatedBuilder(
+        animation: widget.journal,
+        builder: (ctx, _) {
+          final cs = Theme.of(ctx).colorScheme;
+          final isDarkPref = widget.journal.themeBrightness != 'light';
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.72,
+            maxChildSize: 0.92,
+            builder: (_, scrollCtrl) => ListView(
+              controller: scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Оформление и темы',
+                        style: Theme.of(ctx)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'light', label: Text('День')),
+                        ButtonSegment(value: 'dark', label: Text('Ночь')),
+                      ],
+                      selected: {widget.journal.themeBrightness},
+                      onSelectionChanged: (s) =>
+                          widget.journal.setThemeBrightness(s.first),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('Вид карточек',
+                    style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13)),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final sp in stylePackOptions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text('${sp.icon} ${sp.name}'),
+                            selected: widget.journal.stylePack == sp.id,
+                            onSelected: (_) =>
+                                widget.journal.setStylePack(sp.id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text('Авто-темы',
+                    style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('🌤 Небо (7 фаз)'),
+                      selected: widget.journal.themeId == 'sky',
+                      onSelected: (_) => widget.journal.setTheme('sky'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('🗓 Сезон (авто)'),
+                      selected: widget.journal.themeId == 'season',
+                      onSelected: (_) => widget.journal.setTheme('season'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text('Все темы (${appThemes.length})',
+                    style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13)),
+                const SizedBox(height: 8),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisExtent: 74,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                  ),
+                  itemCount: appThemes.length,
+                  itemBuilder: (_, i) {
+                    final t = appThemes[i];
+                    final pal = isDarkPref ? t.dark : t.light;
+                    final sel = widget.journal.themeId == t.id;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => widget.journal.setTheme(t.id),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: pal.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: sel ? pal.acc : pal.mute.withOpacity(0.25),
+                            width: sel ? 2 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(t.icon, style: const TextStyle(fontSize: 18)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                t.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: pal.ink,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            if (sel)
+                              Icon(Icons.check_circle_rounded,
+                                  color: pal.acc, size: 16),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget? _buildHeroCard(
+      BuildContext context, List<Lesson> lessons, ThemePalette palette) {
+    final isToday = _selectedDate.year == _now.year &&
+        _selectedDate.month == _now.month &&
+        _selectedDate.day == _now.day;
+    if (!isToday || lessons.isEmpty) return null;
+
+    final minute = _now.hour * 60 + _now.minute;
+    Lesson? current;
+    double curProg = 0;
+    int curLeftMin = 0;
+    Lesson? next;
+    int nextInMin = 0;
+
+    for (final l in lessons) {
+      final sp = l.span;
+      if (sp == null) continue;
+      if (minute >= sp.$1 && minute < sp.$2) {
+        current = l;
+        curProg = (minute - sp.$1) / (sp.$2 - sp.$1);
+        curLeftMin = sp.$2 - minute;
+        break;
+      }
+      if (minute < sp.$1 && next == null) {
+        next = l;
+        nextInMin = sp.$1 - minute;
+      }
+    }
+
+    final target = current ?? next;
+    if (target == null) return null;
+    final isRunning = current != null;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(palette.acc.withOpacity(0.22), palette.card),
+            Color.alphaBlend(palette.acc2.withOpacity(0.16), palette.soft),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: palette.acc.withOpacity(0.45), width: 1.3),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: palette.acc,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  isRunning ? 'СЕЙЧАС ИДЁТ' : 'ДАЛЕЕ ПО РАСПИСАНИЮ',
+                  style: TextStyle(
+                    color: palette.isDark
+                        ? const Color(0xFF10131C)
+                        : Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                isRunning
+                    ? 'осталось $curLeftMin мин'
+                    : 'через $nextInMin мин',
+                style: TextStyle(
+                  color: palette.acc,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            target.subject,
+            style: TextStyle(
+              color: palette.ink,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${target.number} · ${target.time.replaceAll('\n', ' ')}',
+            style: TextStyle(color: palette.mute, fontSize: 13),
+          ),
+          if (isRunning) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: curProg.clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: palette.ink.withOpacity(0.12),
+                valueColor: AlwaysStoppedAnimation<Color>(palette.acc),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   double? _progress(DateTime day, Lesson lesson) {
     final span = lesson.span;
     if (span == null ||
@@ -215,6 +486,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
       animation: widget.journal,
       builder: (context, _) {
         final cs = Theme.of(context).colorScheme;
+        final palette = resolveActivePalette(widget.journal.themeId, widget.journal.themeBrightness);
+        final heroCard = _buildHeroCard(context, lessons, palette);
         final group = widget.journal.group;
         final lessons = widget.schedule.lessonsOn(group, _selectedDate);
         final period = widget.schedule.periodOn(group, _selectedDate);
@@ -291,6 +564,23 @@ class _DiaryScreenState extends State<DiaryScreen> {
                                     ),
                               ),
                             ],
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => _openQuickThemeSheet(context),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerHigh,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.palette_outlined,
+                              color: cs.onSurface,
+                              size: 20,
+                            ),
                           ),
                         ),
                         if (widget.schedule.allExams(group).isNotEmpty) ...[
@@ -480,6 +770,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                                 padding: EdgeInsets.fromLTRB(
                                     horizontalPad, 2, horizontalPad, 24),
                                 children: [
+                                  if (heroCard != null) heroCard,
                                   if (period != null)
                                     _PeriodBanner(period: period),
                                   for (final ex in dayExams)
@@ -487,6 +778,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                                   for (int i = 0; i < lessons.length; i++) ...[
                                     LessonCard(
                                       lesson: lessons[i],
+                                      palette: palette,
+                                      stylePack: widget.journal.stylePack,
                                       progress:
                                           _progress(_selectedDate, lessons[i]),
                                       userMarkCode: _markForIndex(

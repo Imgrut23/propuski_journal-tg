@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import '../data/schedule.dart';
+import '../services/theme_registry.dart';
 import 'progress_ring.dart';
 
 class LessonCard extends StatelessWidget {
   const LessonCard({
     super.key,
     required this.lesson,
+    required this.palette,
+    this.stylePack = 'auto',
     this.progress,
     this.userMarkCode = '',
   });
 
   final Lesson lesson;
+  final ThemePalette palette;
+  final String stylePack;
   final double? progress;
   final String userMarkCode;
 
@@ -30,21 +35,13 @@ class LessonCard extends StatelessWidget {
     final isNow = progress != null;
     final cleanTime = lesson.time.replaceAll('\n', ' ').trim();
     final cleanDetail = lesson.detail.replaceAll('\n', ' ').trim();
+    final deco = palette.cardDecoration(stylePack, highlighted: isNow, accentColor: accent);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
-      decoration: BoxDecoration(
-        color: isNow
-            ? Color.alphaBlend(accent.withOpacity(.10), cs.surfaceContainer)
-            : cs.surfaceContainer,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isNow ? accent.withOpacity(.75) : cs.outlineVariant,
-          width: isNow ? 1.5 : 1,
-        ),
-      ),
+      decoration: deco,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: (deco.borderRadius as BorderRadius?) ?? BorderRadius.circular(20),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

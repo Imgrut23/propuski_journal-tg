@@ -415,7 +415,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                   const SizedBox(height: 22),
 
-                  // Темы оформления (все 40 тем + «Небо» + режим День/Ночь)
+                  // Вид карточек (все 11 стилей из stylepack.js)
+                  Text('Вид карточек (стиль)',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurfaceVariant)),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final sp in stylePackOptions)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text('${sp.icon} ${sp.name}'),
+                              selected: widget.journal.stylePack == sp.id,
+                              onSelected: (_) =>
+                                  widget.journal.setStylePack(sp.id),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Темы оформления (все 47 тем + «Небо» + «Сезон» + режим День/Ночь)
                   Row(
                     children: [
                       Expanded(
@@ -479,6 +504,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+
+                  // Авто-тема «Сезон» (меняется по датам)
+                  if (_selectedCat == 'all')
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => widget.journal.setTheme('season'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainer,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: widget.journal.themeId == 'season'
+                                  ? cs.primary
+                                  : cs.outlineVariant,
+                              width:
+                                  widget.journal.themeId == 'season' ? 1.6 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Text('🗓', style: TextStyle(fontSize: 24)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Сезон (Авто)',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                    Text(
+                                      'Меняется сама по датам: Зима, Весна, Лето, Осень, Новый год, Хэллоуин',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                              color: cs.onSurfaceVariant),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (widget.journal.themeId == 'season')
+                                Icon(Icons.check_circle_rounded,
+                                    color: cs.primary),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
 
                   // Авто-тема «Небо» (7 фаз суток)
                   if (_selectedCat == 'all')

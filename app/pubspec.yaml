@@ -1,7 +1,7 @@
 name: zhurnal
 description: Журнал пропусков — нативное Flutter-приложение (вход через Telegram и QR, дневник, журнал, кодексы, практикум, статистика, все темы, автообновление).
 publish_to: "none"
-version: 0.4.0+1
+version: 0.5.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
