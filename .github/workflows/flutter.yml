@@ -1,25 +1,73 @@
-name: Flutter APK
+name: Build & Release Flutter APK
+
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - '.github/workflows/flutter.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  apk:
+  build-and-release:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: subosito/flutter-action@v2
-        with: { channel: stable }
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
       - name: Создать android/ и иконку
         run: |
-          flutter create --platforms=android --org by.propuski --project-name zhurnal .
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --org by.propuski --project-name zhurnal .
+          fi
           flutter pub get
-          for d in android/app/src/main/res/mipmap-*; do cp ../icons/icon-192.png $d/ic_launcher.png; done
-      - run: flutter build apk --release
+          for d in android/app/src/main/res/mipmap-*; do
+            if [ -d "$d" ]; then
+              cp ../icons/icon-192.png "$d/ic_launcher.png"
+            fi
+          done
+
+      - name: Добавить разрешения в AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "REQUEST_INSTALL_PACKAGES" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' "$MANIFEST"
+          fi
+
+      - name: Извлечь версию и номер сборки
+        id: meta
+        run: |
+          VERSION_NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d'+' -f1 | tr -d '"\r')
+          BUILD_NUMBER=${{ github.run_number }}
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
+          echo "tag=v${VERSION_NAME}+${BUILD_NUMBER}" >> $GITHUB_OUTPUT
+
+      - name: Сборка Release APK
+        run: |
+          flutter build apk --release \
+            --build-name=${{ steps.meta.outputs.version_name }} \
+            --build-number=${{ steps.meta.outputs.build_number }}
+
       - name: Подпись своим ключом
         working-directory: .
         env:
@@ -29,12 +77,22 @@ jobs:
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           if [ -z "$KS_B64" ]; then
+            echo "Нет KEYSTORE_BASE64 — подписываю временным ключом (обновление поверх не получится)"
             keytool -genkeypair -keystore ks.jks -storepass temp1234 -keypass temp1234 -alias k -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Journal"
             KS_PASS=temp1234; KS_ALIAS=k
           else
             echo "$KS_B64" | base64 -d > ks.jks
           fi
           $BT/zipalign -f -p 4 app/build/app/outputs/flutter-apk/app-release.apk aligned.apk
-          $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias $KS_ALIAS --out zhurnal-native.apk aligned.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: zhurnal-native-apk, path: zhurnal-native.apk }
+          $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias $KS_ALIAS --out zhurnal-native-${{ steps.meta.outputs.tag }}.apk aligned.apk
+
+      - name: Создать GitHub Release
+        working-directory: .
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Журнал пропусков ${{ steps.meta.outputs.tag }}"
+          body: |
+            Автоматическая сборка Flutter-приложения из коммита `${{ github.sha }}`.
+            Скачайте и установите `.apk` файл для обновления поверх текущей версии.
+          files: zhurnal-native-${{ steps.meta.outputs.tag }}.apk
