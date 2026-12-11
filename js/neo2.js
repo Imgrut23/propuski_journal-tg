@@ -37,12 +37,12 @@
       if (!on() || !sv || sv.classList.contains("hidden")) { if (heroEl) heroEl.style.display = "none"; return; }
       var hero = ensureHero(); if (!hero) return; hero.style.display = "";
       var cards = [].slice.call(document.querySelectorAll("#schedule .lesson-card")), parent = cards[0] && cards[0].parentNode;
-      var tab = document.querySelector("#schedView .day-tab.active"), isToday = !!(tab && tab.querySelector(".day-num.is-today"));
+      var tab = document.querySelector("#schedView .day-tab.active"), dayLab = function () { var n = tab && tab.querySelector(".day-name"), d = tab && tab.querySelector(".day-num"); return ((n ? n.textContent.trim() : "") + " " + (d ? d.textContent.trim() : "")).trim().toUpperCase() || "ДЕНЬ"; }, isToday = !!(tab && tab.querySelector(".day-num.is-today"));
       var now = new Date(), nm = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
       var k = hero.querySelector(".nv-k"), t = hero.querySelector(".nv-t"), m = hero.querySelector(".nv-m"), bar = hero.querySelector(".nv-bar i"), left = hero.querySelector(".nv-left");
       document.querySelectorAll("#schedule .lesson-card.nv-hero,#schedule .lesson-card.nv-next,#schedule .lesson-card.nv-past").forEach(function (c) { c.classList.remove("nv-hero", "nv-next", "nv-past"); });
       if (!cards.length) {
-        hero.classList.add("nv-idle"); k.textContent = tab ? tab.textContent.replace(/\s+/g, " ").trim().toUpperCase() : "ДЕНЬ"; t.textContent = "Пар нет"; m.textContent = "Свободный день"; left.textContent = "";
+        hero.classList.add("nv-idle"); k.textContent = dayLab(); t.textContent = "Пар нет"; m.textContent = "Свободный день"; left.textContent = "";
         return;
       }
       var L = cards.map(cardInfo), N = L.length, cur = -1, nxt = -1;
@@ -62,19 +62,19 @@
       } else if (isToday) {
         hero.classList.add("nv-idle"); k.textContent = "НА СЕГОДНЯ ВСЁ"; t.textContent = "Пары закончились"; m.textContent = "Было " + N + " " + pl(N, "пара", "пары", "пар"); left.textContent = "";
       } else {
-        hero.classList.add("nv-idle"); k.textContent = (tab ? tab.textContent.replace(/\s+/g, " ").trim().toUpperCase() + " · " : "") + N + " " + pl(N, "ПАРА", "ПАРЫ", "ПАР");
-        t.textContent = H.subj; m.textContent = "Первая в " + H.t1 + (H.loc ? " · " + H.loc : ""); left.textContent = "";
+        hero.classList.add("nv-idle"); k.textContent = dayLab() + " · " + N + " " + pl(N, "ПАРА", "ПАРЫ", "ПАР");
+        t.textContent = "Первая пара · " + H.subj; m.textContent = H.t1 + " – " + H.t2 + (H.loc ? " · " + H.loc : ""); left.textContent = "";
       }
       if (parent) {
         parent.classList.add("nv-col");
         var wasOpen = H && H.el.classList.contains("nv-open");
         L.forEach(function (x, j) {
-          if (j === h && H) x.el.classList.add("nv-hero");
+          if (j === h && H && isToday) x.el.classList.add("nv-hero");
           else if (isToday && x.z != null && x.z <= nm) x.el.classList.add("nv-past");
           else x.el.classList.add("nv-next");
           if (j !== h) x.el.classList.remove("nv-open");
         });
-        var nNext = L.filter(function (x, j) { return j !== h && x.el.classList.contains("nv-next"); }).length, nPast = L.filter(function (x) { return x.el.classList.contains("nv-past"); }).length;
+        var nNext = L.filter(function (x) { return x.el.classList.contains("nv-next"); }).length, nPast = L.filter(function (x) { return x.el.classList.contains("nv-past"); }).length;
         setLab(parent, "nv-l-next", isToday ? "Дальше" : "Расписание дня", nNext > 0);
         setLab(parent, "nv-l-past", "Было", nPast > 0);
       }
@@ -97,22 +97,55 @@
     fab = document.createElement("button"); fab.id = "nvFab"; fab.type = "button"; fab.setAttribute("aria-label", "Разделы"); fab.textContent = "+";
     document.body.appendChild(scrim); document.body.appendChild(fan); document.body.appendChild(fab);
     function close() { root.classList.remove("nv-open"); }
-    scrim.onclick = close;
-    fab.onclick = function () { if (root.classList.contains("nv-open")) { close(); return; } fill(); root.classList.add("nv-open"); };
+    scrim.onclick = function () { matOpen = false; close(); };
+    fab.onclick = function () { if (root.classList.contains("nv-open")) { matOpen = false; close(); return; } fill(); root.classList.add("nv-open"); };
   }
-  function pill(label, src, isOn) {
-    var b = document.createElement("button"); b.type = "button"; b.textContent = label; if (isOn) b.className = "on";
+  function pill(label, src, isOn, kind, ico) {
+    var b = document.createElement("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); if (ico && ico.html) b.innerHTML = ico.html; else b.textContent = (ico && ico.text) || label.charAt(0); b.className = (isOn ? "on " : "") + (kind || "");
     b.onclick = function () { root.classList.remove("nv-open"); setTimeout(function () { src.click(); }, 30); };
     return b;
   }
+  function shown(e) { if (!e || e.hidden || e.classList.contains("hidden")) return false; var d = getComputedStyle(e).display; return d !== "none"; }
   function fill() {
     fan.innerHTML = "";
-    var nb = [].slice.call(document.querySelectorAll("#bnav button")).filter(function (b) { return !b.hidden && getComputedStyle(b).display !== "none"; });
-    nb.forEach(function (b) { fan.appendChild(pill(b.getAttribute("aria-label") || b.title || "Раздел", b, b.classList.contains("on"))); });
-    [["bulkMini", "bk-hide"], ["calMini", "cal-hide"]].forEach(function (x) {
-      var e = $(x[0]); if (e && !e.classList.contains("hidden") && !(x[1] && e.classList.contains(x[1])) && !(e.hidden)) fan.appendChild(pill(e.getAttribute("aria-label") || e.title, e, false));
+    /* разделы (бывшая нижняя панель) */
+    [].slice.call(document.querySelectorAll("#bnav button")).filter(shown).forEach(function (b) {
+      fan.appendChild(pill(b.getAttribute("aria-label") || b.title || "Раздел", b, b.classList.contains("on"), "", { html: b.innerHTML }));
     });
-    var mf = $("menuFab"); if (mf) fan.appendChild(pill("Меню", mf, false));
+    /* переключатель «Староста / Учащийся» из шапки меню */
+    var ms = $("modeSwitch");
+    if (ms && shown(ms)) [].slice.call(ms.querySelectorAll("button")).forEach(function (b) { fan.appendChild(pill(b.textContent.trim().replace(/^\S+\s+/, ""), b, b.classList.contains("on") || b.getAttribute("aria-pressed") === "true", "sec", { text: b.textContent.trim().split(/\s/)[0] })); });
+    /* бывшие кнопки рядом с панелью */
+    [["bulkMini", "bk-hide"], ["calMini", "cal-hide"]].forEach(function (x) {
+      var e = $(x[0]); if (e && shown(e) !== null && !e.classList.contains("hidden") && !(x[1] && e.classList.contains(x[1])) && !e.hidden) fan.appendChild(pill(e.getAttribute("aria-label") || e.title, e, false, "sec", { html: e.innerHTML }));
+    });
+    /* бывшее меню: плитки превращаются в обычные кнопки веера */
+    [].slice.call(document.querySelectorAll("#sheet .sheet-grid .tile")).filter(shown).forEach(function (t) {
+      var sp = t.querySelector("span"), em = t.querySelector("em"), icon = sp ? sp.textContent.trim() : "";
+      var label = em ? em.textContent.trim() : (t.textContent || "").replace(icon, "").trim();
+      if (!label) return;
+      if (t.id === "codesTile") { fan.appendChild(matRow(label, icon)); return; }
+      fan.appendChild(pill(label, t, t.getAttribute("aria-pressed") === "true", t.classList.contains("out") ? "out" : "sec", { text: icon || label.charAt(0) }));
+    });
+  }
+  /* «Материалы»: Кодексы / Практикумы / Презентации выезжают иконками влево от кнопки, без отдельного окна */
+  var matOpen = false;
+  function matList() {
+    var all = [["codes", "⚖️", "Кодексы", "openCodes"], ["prac", "📝", "Практикумы", "openPrac"], ["lib", "📊", "Презентации", "openLib"]];
+    return all.filter(function (x) { return x[0] === "lib" || !window.MODE || !MODE.allows || MODE.allows(x[0]); });
+  }
+  function matRow(label, icon) {
+    var row = document.createElement("div"); row.className = "nv-row" + (matOpen ? " open" : "");
+    var sub = document.createElement("div"); sub.className = "nv-sub";
+    matList().forEach(function (x, i) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "sec"; b.title = x[2]; b.setAttribute("aria-label", x[2]); b.textContent = x[1]; b.style.animationDelay = (i * 40) + "ms";
+      b.onclick = function () { matOpen = false; root.classList.remove("nv-open"); setTimeout(function () { var f = window[x[3]]; if (typeof f === "function") f(); }, 140); };
+      sub.appendChild(b);
+    });
+    var main = document.createElement("button"); main.type = "button"; main.className = "sec"; main.title = label; main.setAttribute("aria-label", label); main.textContent = icon || "📚";
+    main.onclick = function () { matOpen = !matOpen; row.classList.toggle("open", matOpen); };
+    row.appendChild(sub); row.appendChild(main);
+    return row;
   }
   function navVis() {
     var nb = $("bnav"), has = !!(nb && nb.querySelector("button"));
@@ -139,7 +172,7 @@
 
   function init() {
     buildNav(); navVis(); watch(); decorate(); tiles();
-    var nb = $("bnav"); if (nb) new MutationObserver(navVis).observe(nb, { childList: true });
+    var nb = $("bnav"); if (nb) new MutationObserver(function () { navVis(); if (root.classList.contains("nv-open")) fill(); }).observe(nb, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     new MutationObserver(navVis).observe(root, { attributes: true, attributeFilter: ["class"] });
     var tt = 0; new MutationObserver(function () { clearTimeout(tt); tt = setTimeout(tiles, 60); }).observe(document.body, { childList: true, subtree: true });
     setInterval(function () { if (!document.hidden) decorate(); }, 20000);
