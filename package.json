@@ -1,0 +1,15 @@
+{
+  "name": "propuski-journal",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "www": "node scripts/build-www.mjs",
+    "android:add": "cap add android",
+    "sync": "node scripts/build-www.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
