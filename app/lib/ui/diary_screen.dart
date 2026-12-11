@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/schedule.dart';
+import '../services/update_service.dart';
 import 'lesson_card.dart';
 
 const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -36,6 +37,9 @@ class _DiaryScreenState extends State<DiaryScreen> {
       if (saved != null && widget.schedule.groups.contains(saved) && mounted) {
         setState(() => _group = saved);
       }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      UpdateService.showUpdateDialogIfAvailable(context);
     });
   }
 
