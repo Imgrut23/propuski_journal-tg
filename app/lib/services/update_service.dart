@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -26,27 +25,30 @@ class UpdateService {
   static const String repoOwner = 'Imgrut23';
   static const String repoName = 'propuski_journal-tg';
 
+  /// Проверяет последний релиз через редирект github.com/releases/latest
+  /// (не использует api.github.com, поэтому не упирается в лимит 403).
   static Future<UpdateInfo?> checkForUpdate() async {
+    final client = http.Client();
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
       final currentBuild = int.tryParse(packageInfo.buildNumber) ?? 0;
 
       final uri = Uri.parse(
-        'https://api.github.com/repos/$repoOwner/$repoName/releases/latest',
+        'https://github.com/$repoOwner/$repoName/releases/latest',
       );
-      final response = await http.get(
-        uri,
-        headers: {
-          'Accept': 'application/vnd.github+json',
-          'User-Agent': 'ZhurnalPropuskovApp/$currentVersion',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final req = http.Request('GET', uri)
+        ..followRedirects = false
+        ..headers['User-Agent'] = 'ZhurnalPropuskovApp/$currentVersion';
 
-      if (response.statusCode != 200) return null;
+      final res = await client.send(req).timeout(const Duration(seconds: 10));
+      final location = res.headers['location'] ?? '';
+      if (location.isEmpty || !location.contains('/releases/tag/')) {
+        return null;
+      }
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final tagName = (data['tag_name'] as String? ?? '').trim();
+      final rawTag = location.split('/releases/tag/').last.split('?').first;
+      final tagName = Uri.decodeComponent(rawTag).trim();
       final cleanTag = tagName.startsWith('v') ? tagName.substring(1) : tagName;
 
       final parts = cleanTag.split('+');
@@ -62,27 +64,21 @@ class UpdateService {
         return null;
       }
 
-      final assets = (data['assets'] as List<dynamic>? ?? []);
-      String? apkDownloadUrl;
-      for (final asset in assets) {
-        final name = asset['name'] as String? ?? '';
-        if (name.endsWith('.apk')) {
-          apkDownloadUrl = asset['browser_download_url'] as String?;
-          break;
-        }
-      }
-
-      if (apkDownloadUrl == null) return null;
+      final encodedTag = Uri.encodeComponent(tagName);
+      final apkUrl =
+          'https://github.com/$repoOwner/$repoName/releases/download/$encodedTag/zhurnal-native-v$remoteVersion-$remoteBuild.apk';
 
       return UpdateInfo(
         tagName: tagName,
         versionName: remoteVersion,
         buildNumber: remoteBuild,
-        apkUrl: apkDownloadUrl,
-        releaseNotes: (data['body'] as String? ?? '').trim(),
+        apkUrl: apkUrl,
+        releaseNotes: 'Доступна новая сборка приложения ($tagName).',
       );
     } catch (_) {
       return null;
+    } finally {
+      client.close();
     }
   }
 
@@ -92,10 +88,13 @@ class UpdateService {
     String localVer,
     int localBuild,
   ) {
-    final rParts = remoteVer.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final lParts = localVer.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final rParts =
+        remoteVer.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final lParts =
+        localVer.split('.').map((e) => int.tryParse(e) ?? 0).toList();
 
-    final maxLen = rParts.length > lParts.length ? rParts.length : lParts.length;
+    final maxLen =
+        rParts.length > lParts.length ? rParts.length : lParts.length;
     for (int i = 0; i < maxLen; i++) {
       final r = i < rParts.length ? rParts[i] : 0;
       final l = i < lParts.length ? lParts[i] : 0;
