@@ -15,7 +15,7 @@
     var sc = $("schedule"); if (!sc) return null;
     if (heroEl && heroEl.isConnected) return heroEl;
     heroEl = document.createElement("div"); heroEl.id = "nvHero";
-    heroEl.innerHTML = '<div class="nv-k"></div><div class="nv-t"></div><div class="nv-m"></div><div class="nv-bar"><i></i></div><div class="nv-left"></div>';
+    heroEl.innerHTML = '<div class="nv-top"><div class="nv-k"></div><div class="nv-chip"></div></div><div class="nv-t"></div><div class="nv-m"></div><div class="nv-bar"><i></i></div><div class="nv-left"></div>';
     heroEl.addEventListener("click", function () { var c = document.querySelector("#schedule .lesson-card.nv-hero"); if (c) { c.classList.toggle("nv-open"); if (c.classList.contains("nv-open")) c.scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
     sc.parentNode.insertBefore(heroEl, sc);
     return heroEl;
@@ -41,10 +41,31 @@
       var now = new Date(), nm = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
       var k = hero.querySelector(".nv-k"), t = hero.querySelector(".nv-t"), m = hero.querySelector(".nv-m"), bar = hero.querySelector(".nv-bar i"), left = hero.querySelector(".nv-left");
       document.querySelectorAll("#schedule .lesson-card.nv-hero,#schedule .lesson-card.nv-next,#schedule .lesson-card.nv-past").forEach(function (c) { c.classList.remove("nv-hero", "nv-next", "nv-past"); });
+      var chip = hero.querySelector(".nv-chip"), sch = $("schedule");
+      sch.querySelectorAll(".nv-dup").forEach(function (e) { e.classList.remove("nv-dup"); });
+      hero.classList.remove("nv-per"); hero.removeAttribute("data-kind"); chip.textContent = "";
+      var pc = sch.querySelector(".period-card"), nd = sch.querySelector(".no-data");
+      var tx = function (el, sel) { var e = el && el.querySelector(sel); return e ? e.textContent.trim() : ""; };
       if (!cards.length) {
-        hero.classList.add("nv-idle"); k.textContent = dayLab(); t.textContent = "Пар нет"; m.textContent = "Свободный день"; left.textContent = "";
+        hero.classList.add("nv-idle"); left.textContent = ""; k.textContent = dayLab();
+        if (pc) {
+          var ty = ((/pc-(session|vacation|practice)/.exec(pc.className) || [])[1]) || "session", first = pc.classList.contains("pc-first");
+          var pb = pc.querySelector(".pc-bar i");
+          hero.classList.remove("nv-idle"); hero.classList.add("nv-per"); hero.setAttribute("data-kind", ty);
+          t.textContent = first ? { session: "Начинается сессия", vacation: "Начинаются каникулы", practice: "Начинается практика" }[ty] : tx(pc, ".pc-badge");
+          m.textContent = [tx(pc, ".pc-title"), tx(pc, ".pc-range")].filter(Boolean).join(" · ");
+          chip.textContent = first ? "Первый день" : "";
+          bar.style.width = pb ? pb.style.width : "0%";
+          left.textContent = [].map.call(pc.querySelectorAll(".pc-meta span"), function (x) { return x.textContent.trim(); }).join(" · ");
+          pc.classList.add("nv-dup");
+        } else if (nd && !nd.classList.contains("dayoff")) {
+          hero.setAttribute("data-kind", "off"); t.textContent = tx(nd, ".big") || "Нет данных"; m.textContent = nd.textContent.replace(tx(nd, ".big"), "").trim(); nd.classList.add("nv-dup");
+        } else {
+          hero.setAttribute("data-kind", "off"); t.textContent = "Выходной"; m.textContent = "Пар в этот день нет"; chip.textContent = "Отдых"; if (nd) nd.classList.add("nv-dup");
+        }
         return;
       }
+      var st = pc && pc.classList.contains("pc-first") ? tx(pc, ".pc-start") : "";
       var L = cards.map(cardInfo), N = L.length, cur = -1, nxt = -1;
       if (isToday) {
         for (var i = 0; i < N; i++) { if (L[i].a != null && L[i].z != null && nm >= L[i].a && nm < L[i].z) { cur = i; break; } }
@@ -65,6 +86,7 @@
         hero.classList.add("nv-idle"); k.textContent = dayLab() + " · " + N + " " + pl(N, "ПАРА", "ПАРЫ", "ПАР");
         t.textContent = "Первая пара · " + H.subj; m.textContent = H.t1 + " – " + H.t2 + (H.loc ? " · " + H.loc : ""); left.textContent = "";
       }
+      chip.textContent = st || (N + " " + pl(N, "пара", "пары", "пар"));
       if (parent) {
         parent.classList.add("nv-col");
         var wasOpen = H && H.el.classList.contains("nv-open");
@@ -101,7 +123,7 @@
     fab.onclick = function () { if (root.classList.contains("nv-open")) { matOpen = false; close(); return; } fill(); root.classList.add("nv-open"); };
   }
   function pill(label, src, isOn, kind, ico) {
-    var b = document.createElement("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); if (ico && ico.html) b.innerHTML = ico.html; else b.textContent = (ico && ico.text) || label.charAt(0); b.className = (isOn ? "on " : "") + (kind || "");
+    var b = document.createElement("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); if (ico && ico.html) b.innerHTML = ico.html; else b.textContent = (ico && ico.text) || label.charAt(0); b.className = (isOn ? "on " : "") + (kind || ""); b.dataset.lab = label;
     b.onclick = function () { root.classList.remove("nv-open"); setTimeout(function () { src.click(); }, 30); };
     return b;
   }
@@ -144,7 +166,8 @@
     });
     var main = document.createElement("button"); main.type = "button"; main.className = "sec"; main.title = label; main.setAttribute("aria-label", label); main.textContent = icon || "📚";
     main.onclick = function () { matOpen = !matOpen; row.classList.toggle("open", matOpen); };
-    row.appendChild(sub); row.appendChild(main);
+    var tl = document.createElement("span"); tl.className = "nv-t2"; tl.textContent = label;
+    row.appendChild(tl); row.appendChild(sub); row.appendChild(main);
     return row;
   }
   function navVis() {
@@ -174,7 +197,7 @@
     buildNav(); navVis(); watch(); decorate(); tiles();
     var nb = $("bnav"); if (nb) new MutationObserver(function () { navVis(); if (root.classList.contains("nv-open")) fill(); }).observe(nb, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     new MutationObserver(navVis).observe(root, { attributes: true, attributeFilter: ["class"] });
-    var tt = 0; new MutationObserver(function () { clearTimeout(tt); tt = setTimeout(tiles, 60); }).observe(document.body, { childList: true, subtree: true });
+    var tt = 0; new MutationObserver(function (ms) { if (!(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t===document.body||(t.closest&&t.closest("#stSheet")))return true}return false})(ms)) return; clearTimeout(tt); tt = setTimeout(tiles, 60); }).observe(document.body, { childList: true, subtree: true });
     setInterval(function () { if (!document.hidden) decorate(); }, 20000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) decorate(); });
   }

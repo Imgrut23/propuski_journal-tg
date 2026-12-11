@@ -22,7 +22,7 @@
   }
   function ntBox() {
     var w = document.createElement("div"); w.className = "nt-pick";
-    var h = document.createElement("div"); h.className = "neo-pick-h"; h.textContent = "Темы нового вида";
+    var h = document.createElement("div"); h.className = "neo-pick-h"; h.textContent = "Цвет нового вида (для темы «Классика»)";
     var g = document.createElement("div"); g.className = "nt-g";
     NT.forEach(function (t) {
       var b = document.createElement("button"); b.type = "button"; b.dataset.nt = t.id;
@@ -87,7 +87,7 @@
     });
   }
   var q = 0;
-  new MutationObserver(function () { if (q) return; q = setTimeout(function () { q = 0; inject(); legendOff(); }, 60); })
+  new MutationObserver(function (ms) { if (q || !(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t===document.body||(t.closest&&t.closest("#stSheet")))return true}return false})(ms)) return; q = setTimeout(function () { q = 0; inject(); legendOff(); }, 60); })
     .observe(document.body || document.documentElement, { childList: true, subtree: true });
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#stTile")) setTimeout(function () { inject(); legendOff(); }, 80); });
   new MutationObserver(ntPaint).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
