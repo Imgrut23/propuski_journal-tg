@@ -199,3 +199,67 @@ html.neo.journal-off #bnav{background:transparent!important;border-color:transpa
 html.neo #dockMenu{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:20px!important;box-shadow:var(--sh)!important}
 html.neo #dockMenu.open{background:var(--acc)!important;color:var(--acc-ink,#fff)!important}
 }
+
+/* ═════ Новая компоновка (js/neo2.js): «сейчас»-экран дневника, плиточные настройки, плавающая навигация ═════ */
+@layer neo{
+/* ── дневник: герой-карточка и компактные строки ── */
+html.neo :is(#status-bar,#pairsLeft,.dv-gap){display:none!important}
+html.neo #nvHero{margin:8px 0 6px;padding:20px 20px 18px;border-radius:28px;background:linear-gradient(145deg,var(--neo-acc),color-mix(in srgb,var(--neo-acc) 58%,#8a5cff));color:var(--neo-on);box-shadow:var(--sh2);cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neo #nvHero .nv-k{font-size:11px;font-weight:800;letter-spacing:.13em;opacity:.85}
+html.neo #nvHero .nv-t{font-size:27px;font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:9px 0 8px;overflow-wrap:anywhere}
+html.neo #nvHero .nv-m{font-size:13px;opacity:.92}
+html.neo #nvHero .nv-bar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--neo-on) 30%,transparent);margin:15px 0 7px;overflow:hidden}
+html.neo #nvHero .nv-bar i{display:block;height:100%;background:var(--neo-on);border-radius:9px;transition:width .6s ease}
+html.neo #nvHero .nv-left{font-size:12px;font-weight:700}
+html.neo #nvHero.nv-idle .nv-bar{display:none}
+html.neo .nv-col{display:flex!important;flex-direction:column}
+html.neo .nv-lab{font-size:11px;font-weight:800;letter-spacing:.13em;color:var(--neo-acc);margin:16px 4px 7px;text-transform:uppercase}
+html.neo .nv-lab.nv-l-next{order:10}html.neo .nv-lab.nv-l-past{order:30}
+html.neo .nv-col>.lesson-card.nv-hero{order:1}html.neo .nv-col>.lesson-card.nv-next{order:11}html.neo .nv-col>.lesson-card.nv-past{order:31}
+html.neo #schedule .lesson-card.nv-hero:not(.nv-open){display:none!important}
+html.neo .nv-col>.lesson-card.nv-hero.nv-open{margin-bottom:8px}
+html.neo #schedule .lesson-card{display:grid!important;grid-template-columns:50px 1fr!important;gap:2px 12px!important;align-items:start!important;padding:11px 14px!important;margin:0 0 7px!important;background:var(--soft)!important;border:0!important;border-radius:16px!important;box-shadow:none!important;overflow:visible}
+html.neo #schedule .lesson-card::before,html.neo #schedule .lesson-card::after{display:none!important}
+html.neo #schedule .lesson-card .lesson-time{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:0!important}
+html.neo .lesson-card .lesson-time b{font-size:15px!important;font-weight:800;color:var(--neo-acc)!important}
+html.neo .lesson-card .lesson-time i,html.neo .lesson-card .lesson-time .num{display:none!important}
+html.neo .lesson-card .subject{font-size:14.5px!important;font-weight:650!important;margin:0!important;line-height:1.25}
+html.neo .lesson-card .lesson-body{min-width:0}
+html.neo .lesson-card.nv-past{opacity:.5}
+html.neo #schedView .sticky-bar{margin-bottom:2px!important}
+html.neo main#app.wrap{padding-bottom:96px!important}
+
+/* ── плавающая навигация: одна кнопка, разделы веером ── */
+html.neo #bnav{opacity:0!important;pointer-events:none!important}
+html.neo :is(#dockMenu,#menuFab,#diaryMini,#bulkMini,#calMini){display:none!important}
+#nvFab,#nvFan,#nvScrim{display:none}
+html.neo.nv-on #nvFab{display:grid}
+html.neo.nv-on.nv-open #nvFan{display:flex}
+html.neo.nv-on.nv-open #nvScrim{display:block}
+#nvScrim{position:fixed;inset:0;z-index:68;background:rgba(8,10,20,.35)}
+html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFab{position:fixed!important;left:auto!important;top:auto!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;width:58px!important;height:58px!important;min-height:0!important;padding:0!important;margin:0!important;place-items:center;border:0!important;border-radius:50%!important;background:var(--ink)!important;color:var(--bg)!important;font-size:34px!important;font-weight:400!important;line-height:1;z-index:70;box-shadow:0 10px 26px -8px rgba(10,12,24,.5)!important;transition:transform .22s ease!important}
+html.neo.nv-open #nvFab{transform:rotate(45deg)}
+html.neo #nvFan{position:fixed!important;right:18px!important;left:auto!important;bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;flex-direction:column;gap:8px;align-items:flex-end;z-index:70}
+html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button{position:static!important;width:auto!important;min-height:0!important;padding:11px 18px!important;margin:0!important;border:0!important;border-radius:999px!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:700;font-size:13.5px;box-shadow:0 8px 20px -8px rgba(10,12,24,.45)!important;animation:nvIn .2s ease both}
+html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button.on{background:var(--neo-acc,#5b5bf0)!important;color:var(--neo-on,#fff)!important}
+@keyframes nvIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+
+/* ── настройки: плитки ── */
+html.neo #nvSearch{display:block;width:100%;margin:2px 0 12px;padding:12px 14px;border-radius:16px!important}
+html.neo #stSheet .ios-page[data-id="root"] .ios-list{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;background:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+html.neo #stSheet .ios-page[data-id="root"] .ios-row{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;min-height:98px;padding:14px!important;border:0!important;border-radius:22px!important;position:relative;background:color-mix(in srgb,var(--tc,var(--neo-acc)) 20%,var(--card))!important;box-shadow:none!important}
+html.neo #stSheet .ios-page[data-id="root"] .ios-row::after,html.neo #stSheet .ios-page[data-id="root"] .ios-row::before{display:none!important}
+html.neo #stSheet .ios-page[data-id="root"] .ios-ic{position:absolute;left:14px;top:12px;background:none!important;box-shadow:none!important;width:auto!important;height:auto!important;font-size:24px}
+html.neo #stSheet .ios-page[data-id="root"] .ios-t{font-weight:700;font-size:14px;line-height:1.2;margin:0!important;padding:34px 0 0!important;flex:none!important;text-align:left!important;width:100%}
+html.neo #stSheet .ios-page[data-id="root"] .ios-v{font-size:11.5px;opacity:.7;margin:0!important;text-align:left!important;flex:none!important;align-self:flex-start!important}
+html.neo #stSheet .ios-page[data-id="root"] .ios-chev{display:none!important}
+html.neo #stSheet .ios-page[data-id="root"] .ios-sw{position:absolute!important;right:12px;top:12px;margin:0!important;transform:scale(.85);transform-origin:right top}
+html.neo #stSheet .ios-page[data-id="root"] .ios-foot{grid-column:1/-1}
+
+/* ── темы нового вида: крупные цветные образцы ── */
+html.neo:not(#_n):not(#_m):not(#_k) .nt-g button{position:relative;height:96px!important;min-height:96px!important;padding:12px!important;justify-content:flex-end;border:3px solid transparent!important;border-radius:22px!important;background:linear-gradient(145deg,var(--sw1,#5b5bf0),color-mix(in srgb,var(--sw1,#5b5bf0) 55%,#fff))!important;color:#fff!important}
+html.neo:not(#_n):not(#_m):not(#_k) .nt-g button[aria-pressed="true"]{border-color:var(--ink)!important;background:linear-gradient(145deg,var(--sw1,#5b5bf0),color-mix(in srgb,var(--sw1,#5b5bf0) 55%,#fff))!important}
+html.neo:not(#_n):not(#_m):not(#_k) .nt-g button .nt-pv{display:none!important}
+html.neo .nt-g button b{font-size:15px;padding:0;color:#fff!important}
+html.neo .nt-g button[aria-pressed="true"]::after{content:"✓";position:absolute;right:12px;top:10px;font-weight:800;color:#fff}
+}
