@@ -209,7 +209,7 @@ class JournalController extends ChangeNotifier {
 
   String _group = '4501';
   String? _currentUser; // null = Гость
-  String _themeId = 'espresso';
+  String _themeId = 'lime';
   String _themeBrightness = 'dark';
   String _stylePack = 'auto';
   String _authMethod = 'none'; // 'tg', 'qr', 'guest', 'none'
@@ -297,7 +297,7 @@ class JournalController extends ChangeNotifier {
     _authMethod = prefs.getString('absence:authMethod') ?? 'none';
     _savedQrCode = prefs.getString('absence:qrCode');
     _tgUsername = prefs.getString('absence:tgUsername');
-    _themeId = prefs.getString('absence:themeId') ?? 'espresso';
+    _themeId = prefs.getString('absence:themeId') ?? 'lime';
     _themeBrightness = prefs.getString('absence:themeBrightness') ?? 'dark';
     _stylePack = prefs.getString('absence:stylePack') ?? 'auto';
     _paidInstallments =

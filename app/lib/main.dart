@@ -53,6 +53,12 @@ class _ZhurnalAppState extends State<ZhurnalApp> {
           home: FutureBuilder<Schedule>(
             future: _scheduleFuture,
             builder: (_, snap) {
+              if (snap.hasError) {
+                return Scaffold(
+                  backgroundColor: palette.page,
+                  body: Center(child: Text('Не удалось загрузить данные: ${snap.error}')),
+                );
+              }
               if (!snap.hasData) {
                 return Scaffold(
                   backgroundColor: palette.page,

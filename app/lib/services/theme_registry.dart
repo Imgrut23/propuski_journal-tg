@@ -334,6 +334,15 @@ const List<AppThemePreset> appThemes = [
     dark: ThemePalette(page: Color(0xFF06161D), card: Color(0xFF0C242E), soft: Color(0xFF123340), ink: Color(0xFFDEF3F7), mute: Color(0xFF93B8C4), acc: Color(0xFF3CC4DD), acc2: Color(0xFF62E0C9), bg1: Color(0xFF04121A), bg2: Color(0xFF07202B), bg3: Color(0xFF0A2C36)),
   ),
   AppThemePreset(
+    id: 'lime',
+    name: 'Лайм',
+    icon: '🍏',
+    subtitle: 'сочный зелёный',
+    category: 'nature',
+    light: ThemePalette(page: Color(0xFFEAF6DF), card: Color(0xFFFFFFFF), soft: Color(0xFFD5ECC2), ink: Color(0xFF14240F), mute: Color(0xFF506B44), acc: Color(0xFF3E9B1F), acc2: Color(0xFF76D14F), bg1: Color(0xFFD7F0BF), bg2: Color(0xFFF1FAE8), bg3: Color(0xFFE2F4D2)),
+    dark: ThemePalette(page: Color(0xFF2B4A28), card: Color(0xFF2E4A24), soft: Color(0xFF3F6330), ink: Color(0xFFF4FBEF), mute: Color(0xFFA6C096), acc: Color(0xFF8CF56A), acc2: Color(0xFF6FE79B), bg1: Color(0xFF4E8F34), bg2: Color(0xFF2C4A29), bg3: Color(0xFF43793A)),
+  ),
+  AppThemePreset(
     id: 'forest',
     name: 'Лес',
     icon: '🌲',

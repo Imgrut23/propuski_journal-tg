@@ -103,7 +103,12 @@ class Schedule {
   final List<String> groups;
 
   static Future<Schedule> load() async {
-    final raw = jsonDecode(await rootBundle.loadString('assets/schedule.json')) as List<dynamic>;
+    List<dynamic> raw;
+    try {
+      raw = jsonDecode(await rootBundle.loadString('assets/schedule.json')) as List<dynamic>;
+    } catch (_) {
+      raw = const [];
+    }
     final days = <String, List<Lesson>>{};
     final groups = <String>{};
     for (final e in raw) {

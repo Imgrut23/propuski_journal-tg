@@ -67,11 +67,21 @@ class PracticeRepository {
 
   static Future<List<PracticeSubject>> load() async {
     if (_cache != null) return _cache!;
+    try {
+      _cache = await _read();
+    } catch (_) {
+      // Ассет отсутствует или повреждён — приложение не падает, раздел будет пустым.
+      _cache = <PracticeSubject>[];
+    }
+    return _cache!;
+  }
+
+  static Future<List<PracticeSubject>> _read() async {
     final data = await rootBundle.load('assets/prac.bin');
     final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
     final decompressed = gzip.decode(bytes);
     final list = jsonDecode(utf8.decode(decompressed)) as List<dynamic>;
-    _cache = list.map((raw) {
+    return list.map((raw) {
       final m = raw as Map<String, dynamic>;
       final rawTopics = (m['topics'] as List<dynamic>? ?? []);
       return PracticeSubject(
@@ -90,7 +100,6 @@ class PracticeRepository {
         }).toList(),
       );
     }).toList();
-    return _cache!;
   }
 
   static List<PracticeItem> _parseItems(dynamic raw) {
