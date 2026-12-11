@@ -82,7 +82,6 @@ jobs:
           $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias $KS_ALIAS --out ${{ steps.meta.outputs.file }} aligned.apk
 
       - name: Создать GitHub Release
-        working-directory: .
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
