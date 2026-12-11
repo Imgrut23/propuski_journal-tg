@@ -230,8 +230,8 @@ html.neo #schedView .sticky-bar{margin-bottom:2px!important}
 html.neo main#app.wrap{padding-bottom:96px!important}
 
 /* ── плавающая навигация: одна кнопка, разделы веером ── */
-html.neo #bnav{opacity:0!important;pointer-events:none!important}
-html.neo :is(#dockMenu,#menuFab,#diaryMini,#bulkMini,#calMini){display:none!important}
+html.neo #bnav{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+html.neo :is(#dockMenu,#menuFab,#diaryMini,#bulkMini,#calMini,#navLens){display:none!important;visibility:hidden!important;pointer-events:none!important}
 #nvFab,#nvFan,#nvScrim{display:none}
 html.neo.nv-on #nvFab{display:grid}
 html.neo.nv-on.nv-open #nvFan{display:flex}
@@ -239,9 +239,18 @@ html.neo.nv-on.nv-open #nvScrim{display:block}
 #nvScrim{position:fixed;inset:0;z-index:68;background:rgba(8,10,20,.35)}
 html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFab{position:fixed!important;left:auto!important;top:auto!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;width:58px!important;height:58px!important;min-height:0!important;padding:0!important;margin:0!important;place-items:center;border:0!important;border-radius:50%!important;background:var(--ink)!important;color:var(--bg)!important;font-size:34px!important;font-weight:400!important;line-height:1;z-index:70;box-shadow:0 10px 26px -8px rgba(10,12,24,.5)!important;transition:transform .22s ease!important}
 html.neo.nv-open #nvFab{transform:rotate(45deg)}
-html.neo #nvFan{position:fixed!important;right:18px!important;left:auto!important;bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;flex-direction:column;gap:8px;align-items:flex-end;z-index:70}
-html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button{position:static!important;width:auto!important;min-height:0!important;padding:11px 18px!important;margin:0!important;border:0!important;border-radius:999px!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:700;font-size:13.5px;box-shadow:0 8px 20px -8px rgba(10,12,24,.45)!important;animation:nvIn .2s ease both}
+html.neo #nvFan{position:fixed!important;right:18px!important;left:auto!important;bottom:calc(86px + env(safe-area-inset-bottom,0px))!important;flex-direction:column;gap:8px;align-items:flex-end;z-index:70;gap:10px;max-height:calc(100dvh - 170px - env(safe-area-inset-bottom,0px));overflow-y:auto;padding:4px 2px;scrollbar-width:none}
+html.neo #nvFan::-webkit-scrollbar{display:none}
+html.neo #nvFan button svg{width:24px;height:24px;display:block}
+html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button{position:static!important;width:50px!important;height:50px!important;flex:none;min-height:0!important;padding:0!important;margin:0!important;display:grid!important;place-items:center;font-size:22px!important;line-height:1;border:0!important;border-radius:50%!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:700;font-size:13.5px;box-shadow:0 8px 20px -8px rgba(10,12,24,.45)!important;animation:nvIn .2s ease both}
 html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button.on{background:var(--neo-acc,#5b5bf0)!important;color:var(--neo-on,#fff)!important}
+html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button.sec{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+html.neo #nvFan .nv-row{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:none}
+html.neo #nvFan .nv-sub{display:none;gap:10px}
+html.neo #nvFan .nv-row.open .nv-sub{display:flex}
+html.neo #nvFan .nv-row.open .nv-sub button{animation:nvLeft .22s ease both}
+@keyframes nvLeft{from{opacity:0;transform:translateX(30px) scale(.8)}to{opacity:1;transform:none}}
+html.neo:not(#_n):not(#_m):not(#_k):not(#_j) #nvFan button.out{background:color-mix(in srgb,var(--bad,#d92d20) 14%,var(--card))!important;color:var(--bad,#d92d20)!important}
 @keyframes nvIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
 
 /* ── настройки: плитки ── */
