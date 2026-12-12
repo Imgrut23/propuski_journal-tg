@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../data/schedule.dart';
 import '../services/journal_service.dart';
+import 'admin_settings.dart';
+import 'app_extras.dart';
+import 'students_admin.dart';
 import '../services/theme_registry.dart';
 import '../services/update_service.dart';
 import '../services/whats_new.dart';
@@ -237,8 +240,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ],
 
+                  if (widget.journal.isSuperAdmin)
+                    SwitchListTile(
+                      title: const Text('Журнал включён (для всех)'),
+                      value: widget.journal.journalEnabled,
+                      onChanged: widget.journal.setJournalEnabled,
+                    ),
+                  SwitchListTile(
+                    title: const Text('Только дневник (скрыть журнал)'),
+                    value: widget.journal.diaryOnly,
+                    onChanged: widget.journal.setDiaryOnly,
+                  ),
+
+                  if (widget.journal.isSuperAdmin)
+                    AdminSettings(journal: widget.journal),
+                  if (widget.journal.isSuperAdmin)
+                    StudentsAdmin(journal: widget.journal),
+
                   // Инструменты старосты
-                  if (widget.journal.isHead) ...[
+                  if (widget.journal.isHead && !widget.journal.journalOff) ...[
                     const SizedBox(height: 22),
                     Text('Инструменты старосты',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -414,6 +434,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ],
 
+                  const SizedBox(height: 22),
+
+                  AppExtras(group: widget.journal.group),
                   const SizedBox(height: 22),
 
                   // Вид карточек (все 11 стилей из stylepack.js)

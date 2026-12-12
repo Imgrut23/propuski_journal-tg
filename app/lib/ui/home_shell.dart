@@ -1,3 +1,4 @@
+import 'app_extras.dart';
 import 'package:flutter/material.dart';
 import '../data/schedule.dart';
 import '../services/journal_service.dart';
@@ -56,6 +57,11 @@ class _HomeShellState extends State<HomeShell> {
           SettingsScreen(schedule: widget.schedule, journal: widget.journal),
         ];
 
+        final visible = widget.journal.journalOff
+            ? const [0, 2, 3, 5]
+            : const [0, 1, 2, 3, 4, 5];
+        final current = visible.contains(_index) ? _index : 0;
+
         return Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -67,7 +73,7 @@ class _HomeShellState extends State<HomeShell> {
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: IndexedStack(
-              index: _index,
+              index: current,
               children: pages,
             ),
             bottomNavigationBar: Padding(
@@ -89,10 +95,14 @@ class _HomeShellState extends State<HomeShell> {
                   borderRadius: BorderRadius.circular(28),
                   child: NavigationBar(
                     height: 64,
-                    selectedIndex: _index,
+                    selectedIndex: visible.indexOf(current),
                     labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                    onDestinationSelected: (i) => setState(() => _index = i),
-                    destinations: const [
+                    onDestinationSelected: (i) {
+                      tapVibration();
+                      setState(() => _index = visible[i]);
+                    },
+                    destinations: [
+                      for (final i in visible) const [
                       NavigationDestination(
                         icon: Icon(Icons.calendar_today_outlined),
                         selectedIcon: Icon(Icons.calendar_today_rounded),
@@ -123,6 +133,7 @@ class _HomeShellState extends State<HomeShell> {
                         selectedIcon: Icon(Icons.tune_rounded),
                         label: 'Ещё',
                       ),
+                    ][i],
                     ],
                   ),
                 ),

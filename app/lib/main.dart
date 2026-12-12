@@ -1,3 +1,4 @@
+import 'ui/lock_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'data/schedule.dart';
@@ -71,11 +72,13 @@ class _ZhurnalAppState extends State<ZhurnalApp> {
                   journal: _journal,
                 );
               }
-              return HomeShell(
-                schedule: snap.data!,
-                journal: _journal,
-                onCheckUpdates: (ctx) =>
-                    UpdateService.showUpdateDialogIfAvailable(ctx),
+              return LockGate(
+                child: HomeShell(
+                  schedule: snap.data!,
+                  journal: _journal,
+                  onCheckUpdates: (ctx) =>
+                      UpdateService.showUpdateDialogIfAvailable(ctx),
+                ),
               );
             },
           ),

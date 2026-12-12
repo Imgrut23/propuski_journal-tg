@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/schedule.dart';
+import '../services/calendar_export.dart';
 import '../services/journal_service.dart';
+import '../services/report_pdf.dart';
 import '../services/theme_registry.dart';
 import 'diary_format.dart';
 import 'lesson_card.dart';
@@ -463,6 +465,40 @@ class _DiaryScreenState extends State<DiaryScreen> {
                     _showExamsModal(group);
                   },
                 ),
+              if (!widget.journal.isGuest && !widget.journal.journalOff)
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  title: const Text('Отчёт по пропускам (PDF)'),
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    Navigator.pop(ctx);
+                    var ok = false;
+                    try {
+                      ok = await exportAbsenceReport(widget.journal);
+                    } catch (_) {}
+                    if (!ok) {
+                      messenger.showSnackBar(const SnackBar(
+                          content: Text('Не получилось открыть PDF')));
+                    }
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.event_available_outlined),
+                title: const Text('Расписание в календарь'),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  Navigator.pop(ctx);
+                  var ok = false;
+                  try {
+                    ok = await exportCalendar(widget.schedule, group);
+                  } catch (_) {}
+                  if (!ok) {
+                    messenger.showSnackBar(const SnackBar(
+                        content: Text(
+                            'Не получилось: нет пар или нечем открыть файл календаря')));
+                  }
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.palette_outlined),
                 title: const Text('Оформление и темы'),
@@ -489,8 +525,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
     String? me,
   ) {
     final onAcc = _onAcc(palette);
-    final pct = _attendancePct(me);
-    final streak = me != null ? widget.journal.calculateStreak(me) : 0;
+    final pct = widget.journal.journalOff ? null : _attendancePct(me);
+    final streak = me != null && !widget.journal.journalOff
+        ? widget.journal.calculateStreak(me)
+        : 0;
     final monday = _weekMonday;
     final today = DateTime(_now.year, _now.month, _now.day);
     final selDay = DateTime(
@@ -521,18 +559,16 @@ class _DiaryScreenState extends State<DiaryScreen> {
         );
 
     return Container(
-      padding: EdgeInsets.fromLTRB(
-          14, MediaQuery.of(context).padding.top + 8, 14, 10),
+      margin: EdgeInsets.fromLTRB(
+          10, MediaQuery.of(context).padding.top + 6, 10, 0),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Color.alphaBlend(palette.card.withOpacity(0.92), palette.page),
-        borderRadius:
-            const BorderRadius.vertical(bottom: Radius.circular(20)),
-        border: Border(
-          bottom: BorderSide(color: palette.acc.withOpacity(0.35)),
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.acc.withOpacity(0.25)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.25),
+            color: Colors.black.withOpacity(0.10),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -604,6 +640,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: () => _selectDate(_now),
+                onLongPress: _pickDate,
                 child: pill(
                   Text(
                     'Сегодня',
@@ -621,57 +658,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: _pickDate,
-                  child: Text(
-                    '${monthsNominative[_selectedDate.month - 1]} ${_selectedDate.year}',
-                    style: TextStyle(
-                      color: palette.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 19,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ),
-              ),
-              Text(
-                _weekRange(),
-                style: TextStyle(
-                  color: palette.mute,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration:
-                    BoxDecoration(color: palette.acc, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  _daySummary(entries, period),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: palette.mute,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           Row(
             children: [
               arrow(Icons.chevron_left_rounded, () => _moveDay(-7)),
@@ -709,10 +695,28 @@ class _DiaryScreenState extends State<DiaryScreen> {
   Widget _buildHero(
     ThemePalette palette,
     List<DayEntry> entries,
-    int idx,
+    int? target,
     bool running,
   ) {
+    final finished = target == null && _isToday;
+    final idx = target ?? 0;
     final e = entries[idx];
+    final upcoming = target != null;
+    final kicker = upcoming
+        ? '${running ? 'СЕЙЧАС' : 'ДАЛЬШЕ'} · ПАРА ${idx + 1} ИЗ ${entries.length}'
+        : finished
+            ? 'НА СЕГОДНЯ ВСЁ'
+            : '${weekdayShortUpper[_selectedDate.weekday - 1]} ${_selectedDate.day} · ${pairsWord(entries.length).toUpperCase()}';
+    final title = upcoming
+        ? e.subject
+        : finished
+            ? 'Пары закончились'
+            : 'Первая пара · ${e.subject}';
+    final meta = finished
+        ? 'Было ${pairsWord(entries.length)}'
+        : e.room.isNotEmpty
+            ? '${e.rangeLabel} · ${e.room}'
+            : e.rangeLabel;
     final onAcc = _onAcc(palette);
     final minute = _now.hour * 60 + _now.minute;
     final left = running ? (e.end! - minute) : 0;
@@ -759,7 +763,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${running ? 'СЕЙЧАС' : 'ДАЛЬШЕ'} · ПАРА ${idx + 1} ИЗ ${entries.length}',
+                          kicker,
                           style: TextStyle(
                             color: onAcc.withOpacity(0.78),
                             fontWeight: FontWeight.w900,
@@ -788,7 +792,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    e.subject,
+                    title,
                     style: TextStyle(
                       color: onAcc,
                       fontWeight: FontWeight.w900,
@@ -799,16 +803,14 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    e.room.isNotEmpty
-                        ? '${e.rangeLabel} · ${e.room}'
-                        : e.rangeLabel,
+                    meta,
                     style: TextStyle(
                       color: onAcc.withOpacity(0.82),
                       fontSize: 12.5,
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
+                  if (upcoming) Text(
                     running
                         ? 'осталось ${fmtDuration(left)}'
                         : 'через ${fmtDuration(inMin)}',
@@ -888,7 +890,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         final onAcc = _onAcc(palette);
 
         Widget card(int i, {bool dim = false}) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 7),
               child: LessonCard(
                 entry: entries[i],
                 palette: palette,
@@ -906,31 +908,27 @@ class _DiaryScreenState extends State<DiaryScreen> {
         if (period != null) children.add(_PeriodBanner(period: period));
 
         if (entries.isNotEmpty) {
-          if (hero != null) {
-            final idx = hero.$1;
-            if (idx > 0) {
-              children.add(_sectionLabel(palette, 'УЖЕ БЫЛО'));
-              for (int i = 0; i < idx; i++) {
-                children.add(card(i, dim: true));
-              }
-              children.add(const SizedBox(height: 8));
-            }
-            children.add(_buildHero(palette, entries, idx, hero.$2));
+          final idx = hero?.$1;
+          children.add(
+              _buildHero(palette, entries, idx, hero?.$2 ?? false));
+          if (idx != null) {
             if (idx < entries.length - 1) {
               children.add(_sectionLabel(palette, 'ДАЛЬШЕ'));
               for (int i = idx + 1; i < entries.length; i++) {
                 children.add(card(i));
               }
             }
-          } else if (_isToday) {
-            children.add(_sectionLabel(palette, 'ПАРЫ НА СЕГОДНЯ ЗАКОНЧИЛИСЬ'));
-            for (int i = 0; i < entries.length; i++) {
-              children.add(card(i, dim: true));
+            if (idx > 0) {
+              children.add(_sectionLabel(palette, 'БЫЛО'));
+              for (int i = 0; i < idx; i++) {
+                children.add(card(i, dim: true));
+              }
             }
           } else {
-            children.add(_sectionLabel(palette, 'ПАРЫ'));
+            children.add(
+                _sectionLabel(palette, _isToday ? 'БЫЛО' : 'РАСПИСАНИЕ ДНЯ'));
             for (int i = 0; i < entries.length; i++) {
-              children.add(card(i));
+              children.add(card(i, dim: _isToday));
             }
           }
         }
@@ -998,7 +996,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   ),
 
                 // Отметка текущего пользователя на выбранный день
-                if (me != null)
+                if (me != null && !widget.journal.journalOff)
                   Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 720),
@@ -1193,7 +1191,7 @@ class _DayPill extends StatelessWidget {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF28DA6),
+                  color: const Color(0xFFE5484D),
                   shape: BoxShape.circle,
                   border: Border.all(
                       color: Colors.white.withOpacity(0.7), width: 1),

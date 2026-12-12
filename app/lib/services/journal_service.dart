@@ -238,6 +238,31 @@ class JournalController extends ChangeNotifier {
 
   int _dailyLimit = 2;
   bool _santaActive = false;
+
+  // Как на сайте: журнал выключен для всех (cfg/journalOff) или «Только дневник».
+  bool _journalOff = false;
+  bool _diaryOnly = false;
+  bool get journalOff => _journalOff || _diaryOnly;
+  bool get journalEnabled => !_journalOff;
+  bool get diaryOnly => _diaryOnly;
+
+  Future<void> setDiaryOnly(bool v) async {
+    _diaryOnly = v;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setBool('set:diaryonly', v);
+  }
+
+  Future<void> setJournalEnabled(bool v) async {
+    if (!isSuperAdmin) return;
+    _journalOff = !v;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setBool('cfg:journalOff', !v);
+    if (v) {
+      await _netDelete('/cfg/journalOff');
+    } else {
+      await _netPut('/cfg/journalOff', true);
+    }
+  }
   Map<String, String> _santaMap = {};
   List<String> _lastRandomNames = [];
   String _lastRandomBy = '';
@@ -250,13 +275,65 @@ class JournalController extends ChangeNotifier {
   String? get currentUser => _currentUser;
   bool get isGuest => _authMethod == 'guest' || _currentUser == null || _currentUser!.isEmpty;
   bool get isSuperAdmin => !isGuest && _norm(_currentUser!) == _norm(superAdmin);
+  // Временный староста, формат как на сайте: cfg/tempHead {name, n, exp}.
+  Map? _tempHead;
+  String? get tempHeadName {
+    final t = _tempHead;
+    if (t == null) return null;
+    final exp = int.tryParse('${t['exp']}') ?? 0;
+    return DateTime.now().millisecondsSinceEpoch < exp ? '${t['name']}' : null;
+  }
+
+  bool get _isTempHead =>
+      tempHeadName != null && _tempHead!['n'] == _norm(_currentUser!);
+
+  Future<void> setTempHead(String name, int hours) async {
+    if (!isSuperAdmin) return;
+    final value = {
+      'name': name,
+      'n': _norm(name),
+      'exp': DateTime.now().millisecondsSinceEpoch + hours * 3600000,
+    };
+    _tempHead = value;
+    notifyListeners();
+    await _netPut('/cfg/tempHead', value);
+    _logAction('назначил временного старосту', name);
+  }
+
+  Future<void> cancelTempHead() async {
+    if (!isSuperAdmin) return;
+    _tempHead = null;
+    notifyListeners();
+    await _netDelete('/cfg/tempHead');
+  }
+
   bool get isHead =>
       !isGuest &&
-      (isSuperAdmin || _heads.any((h) => _norm(h) == _norm(_currentUser!)));
+      (isSuperAdmin || _isTempHead || _heads.any((h) => _norm(h) == _norm(_currentUser!)));
   bool get canUseCkvr =>
       isHead ||
       (!isGuest && _ckvr.any((c) => _norm(c) == _norm(_currentUser!)));
   int get dailyLimit => _dailyLimit;
+  bool hasCkvr(String name) => _ckvr.any((c) => _norm(c) == _norm(name));
+
+  Future<void> setDailyLimit(int v) async {
+    if (!isSuperAdmin) return;
+    _dailyLimit = v.clamp(1, 10);
+    notifyListeners();
+    await _netPut('/cfg/limit', _dailyLimit);
+    _logAction('изменил лимит отметок в день: $_dailyLimit', _currentUser!);
+  }
+
+  Future<void> setCkvr(String name, bool on) async {
+    if (!isSuperAdmin) return;
+    _ckvr = [
+      ..._ckvr.where((c) => _norm(c) != _norm(name)),
+      if (on) name,
+    ];
+    notifyListeners();
+    await _netPut('/cfg/ckvr', _ckvr);
+    _logAction(on ? 'выдал права ЦКВР' : 'забрал права ЦКВР', name);
+  }
   bool get santaActive => _santaActive;
   String? get mySantaTarget =>
       !isGuest && _santaActive ? _santaMap[_currentUser!] : null;
@@ -302,6 +379,8 @@ class JournalController extends ChangeNotifier {
     _stylePack = prefs.getString('absence:stylePack') ?? 'auto';
     _paidInstallments =
         (prefs.getStringList('absence:paid_list') ?? []).toSet();
+    _journalOff = prefs.getBool('cfg:journalOff') ?? false;
+    _diaryOnly = prefs.getBool('set:diaryonly') ?? false;
     _loadCache(prefs);
     notifyListeners();
     await refreshFromCloud();
@@ -453,6 +532,10 @@ class JournalController extends ChangeNotifier {
 
     final cfg = data['cfg'];
     if (cfg is Map) {
+      _journalOff = cfg['journalOff'] == true;
+      _tempHead = cfg['tempHead'] is Map ? cfg['tempHead'] as Map : null;
+      SharedPreferences.getInstance()
+          .then((p) => p.setBool('cfg:journalOff', _journalOff));
       if (cfg['heads'] is List) {
         _heads = (cfg['heads'] as List).map((e) => e.toString()).toList();
       } else if (_group == '4501') {
@@ -770,6 +853,44 @@ class JournalController extends ChangeNotifier {
     await _saveCache();
     _netPut('/marks', fbPayload);
     _logAction('отменил последнее изменение', _currentUser ?? '');
+  }
+
+  Future<void> addStudent(String name) async {
+    final n = name.trim();
+    if (!isSuperAdmin || n.isEmpty) return;
+    if (_students.any((s) => _norm(s) == _norm(n))) return;
+    _students = [..._students, n]..sort();
+    notifyListeners();
+    await _saveCache();
+    await _netPut('/students', _students);
+    _logAction('добавил в список', n);
+  }
+
+  Future<void> removeStudent(String name) async {
+    if (!isSuperAdmin || _norm(name) == _norm(superAdmin)) return;
+    _students = _students.where((s) => s != name).toList();
+    notifyListeners();
+    await _saveCache();
+    await _netPut('/students', _students);
+    _logAction('удалил из списка', name);
+  }
+
+  Future<void> resetStudentMarks(String name) async {
+    if (!isSuperAdmin) return;
+    _pushUndo();
+    final dates = [
+      for (final e in _marks.entries)
+        if (e.value.containsKey(name)) e.key
+    ];
+    for (final d in dates) {
+      _marks[d]!.remove(name);
+    }
+    notifyListeners();
+    await _saveCache();
+    for (final d in dates) {
+      await _netDelete('/marks/$d/${Uri.encodeComponent(_fbKey(name))}');
+    }
+    _logAction('обнулил пропуски', name);
   }
 
   Future<void> setStudentPairMark({

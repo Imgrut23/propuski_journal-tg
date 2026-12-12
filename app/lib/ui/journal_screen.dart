@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/journal_service.dart';
+import 'roll_call.dart';
 
 class JournalScreen extends StatefulWidget {
   const JournalScreen({super.key, required this.journal});
@@ -114,6 +115,13 @@ class _JournalScreenState extends State<JournalScreen> {
                             tooltip: 'Отменить действие',
                           ),
                         if (widget.journal.isHead) ...[
+                          const SizedBox(width: 6),
+                          IconButton.filledTonal(
+                            onPressed: () =>
+                                openRollCall(context, widget.journal, _date),
+                            icon: const Icon(Icons.how_to_reg_rounded),
+                            tooltip: 'Перекличка',
+                          ),
                           const SizedBox(width: 6),
                           IconButton.filledTonal(
                             onPressed: _openBulkSheet,

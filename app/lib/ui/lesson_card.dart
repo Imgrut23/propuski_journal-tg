@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/theme_registry.dart';
 import 'diary_format.dart';
+import 'material_bar.dart';
 import 'progress_ring.dart';
 
 const _warnColor = Color(0xFFF2A23C);
@@ -37,7 +38,7 @@ class LessonCard extends StatelessWidget {
       chips.add(_Chip(
         palette: palette,
         text: entry.kind,
-        dot: entry.isAssessment,
+        dot: true,
       ));
     }
     if (entry.room.isNotEmpty) {
@@ -51,13 +52,13 @@ class LessonCard extends StatelessWidget {
         child: ClipRRect(
           borderRadius: radius,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(9, 8, 10, 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
                     color: palette.soft.withOpacity(0.75),
                     borderRadius: BorderRadius.circular(99),
@@ -67,11 +68,11 @@ class LessonCard extends StatelessWidget {
                     style: TextStyle(
                       color: palette.acc,
                       fontWeight: FontWeight.w800,
-                      fontSize: 12.5,
+                      fontSize: 11,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +86,7 @@ class LessonCard extends StatelessWidget {
                               style: TextStyle(
                                 color: palette.ink,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15.5,
+                                fontSize: 13.5,
                                 height: 1.2,
                               ),
                             ),
@@ -115,43 +116,32 @@ class LessonCard extends StatelessWidget {
                         ],
                       ),
                       if (chips.isNotEmpty) ...[
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 3),
                         Wrap(spacing: 6, runSpacing: 4, children: chips),
                       ],
                       if (entry.teacher.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 3),
                         Text(
                           entry.teacher,
                           style: TextStyle(
                             color: palette.mute,
-                            fontSize: 12.5,
-                            height: 1.3,
+                            fontSize: 11.5,
+                            height: 1.25,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 5),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 10,
-                        children: [
-                          Text(
-                            dayLabel,
-                            style: TextStyle(
-                              color: palette.ink,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                          if (entry.unconfirmed)
-                            const Text(
-                              'дата требует подтверждения',
-                              style: TextStyle(
-                                color: _warnColor,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                        ],
-                      ),
+                      if (!entry.isExam && !entry.isAssessment)
+                        MaterialBar(
+                          subject: entry.subject,
+                          kind: entry.kind,
+                          detail: entry.teacher,
+                          palette: palette,
+                        ),
+                      if (entry.unconfirmed)
+                        const Text(
+                          'дата требует подтверждения',
+                          style: TextStyle(color: _warnColor, fontSize: 11),
+                        ),
                     ],
                   ),
                 ),
@@ -179,7 +169,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
         color: palette.soft.withOpacity(0.7),
         borderRadius: BorderRadius.circular(99),
@@ -192,7 +182,7 @@ class _Chip extends StatelessWidget {
               width: 7,
               height: 7,
               decoration: BoxDecoration(
-                color: palette.mute,
+                color: palette.acc,
                 shape: BoxShape.circle,
               ),
             ),
