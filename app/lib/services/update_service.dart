@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'app_settings.dart';
 
 class UpdateInfo {
   final String tagName;
@@ -209,7 +210,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Доступно обновление ${widget.info.tagName}'),
+      title: Text('Доступно обновление ${prettyVersion(widget.info.versionName)}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

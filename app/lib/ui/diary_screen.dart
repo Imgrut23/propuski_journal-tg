@@ -180,7 +180,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
         animation: widget.journal,
         builder: (ctx, _) {
           final cs = Theme.of(ctx).colorScheme;
-          final isDarkPref = widget.journal.themeBrightness != 'light';
+          final isDarkPref = themeModeIsDark(widget.journal.themeBrightness);
           return DraggableScrollableSheet(
             expand: false,
             initialChildSize: 0.72,
@@ -202,6 +202,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
                     ),
                     SegmentedButton<String>(
                       segments: const [
+                        ButtonSegment(value: 'auto', label: Text('Авто')),
                         ButtonSegment(value: 'light', label: Text('День')),
                         ButtonSegment(value: 'dark', label: Text('Ночь')),
                       ],

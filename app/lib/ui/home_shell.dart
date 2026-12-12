@@ -7,6 +7,7 @@ import '../services/whats_new.dart';
 import 'codes_screen.dart';
 import 'diary_screen.dart';
 import 'journal_screen.dart';
+import 'menu_sheet.dart';
 import 'practice_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
@@ -75,6 +76,24 @@ class _HomeShellState extends State<HomeShell> {
             body: IndexedStack(
               index: current,
               children: pages,
+            ),
+            floatingActionButton: FloatingActionButton(
+              heroTag: 'menuFab',
+              tooltip: 'Меню',
+              backgroundColor: palette.acc,
+              foregroundColor:
+                  palette.acc.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20)),
+              onPressed: () {
+                tapVibration();
+                showMenuSheet(
+                  context,
+                  journal: widget.journal,
+                  onGoTab: (i) => setState(() => _index = i),
+                );
+              },
+              child: const Icon(Icons.menu_rounded),
             ),
             bottomNavigationBar: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),

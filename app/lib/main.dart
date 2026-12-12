@@ -2,7 +2,9 @@ import 'ui/lock_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'data/schedule.dart';
+import 'services/app_settings.dart';
 import 'services/journal_service.dart';
+import 'services/prefs_sync.dart';
 import 'services/theme_registry.dart';
 import 'services/update_service.dart';
 import 'ui/home_shell.dart';
@@ -20,7 +22,7 @@ class ZhurnalApp extends StatefulWidget {
   State<ZhurnalApp> createState() => _ZhurnalAppState();
 }
 
-class _ZhurnalAppState extends State<ZhurnalApp> {
+class _ZhurnalAppState extends State<ZhurnalApp> with WidgetsBindingObserver {
   final JournalController _journal = JournalController();
   late Future<Schedule> _scheduleFuture;
 
@@ -29,12 +31,33 @@ class _ZhurnalAppState extends State<ZhurnalApp> {
     super.initState();
     _scheduleFuture = Schedule.load();
     _journal.init();
+    AppSettings.instance.load();
+    PrefsSync.instance.attach(_journal);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // При возвращении в приложение подтягиваем настройки, изменённые на сайте.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) PrefsSync.instance.refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Режим темы «Авто» следует за системной светлой/тёмной темой.
+  @override
+  void didChangePlatformBrightness() {
+    if (_journal.themeBrightness == 'auto') setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _journal,
+      animation: Listenable.merge([_journal, AppSettings.instance]),
       builder: (context, _) {
         final palette =
             resolveActivePalette(_journal.themeId, _journal.themeBrightness);
@@ -47,10 +70,22 @@ class _ZhurnalAppState extends State<ZhurnalApp> {
               isDark ? Brightness.light : Brightness.dark,
         ));
 
+        // «Плавность: Экономный» отключает анимации.
+        final lowPerf = AppSettings.instance.perf == 'low';
         return MaterialApp(
           title: 'Журнал пропусков',
           debugShowCheckedModeBanner: false,
           theme: palette.toThemeData(),
+          themeAnimationDuration:
+              lowPerf ? Duration.zero : const Duration(milliseconds: 200),
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                  disableAnimations: lowPerf || mq.disableAnimations),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: FutureBuilder<Schedule>(
             future: _scheduleFuture,
             builder: (_, snap) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'app_settings.dart';
 
 /// Одна запись «Что нового». Новые записи добавляй В НАЧАЛО списка.
 class WhatsNewEntry {
@@ -10,6 +11,12 @@ class WhatsNewEntry {
 }
 
 const List<WhatsNewEntry> kWhatsNew = [
+  WhatsNewEntry('Версия 27.3 — настройки и меню как на сайте', [
+    'Кнопка-меню с плитками: настройки, обозначения, отсутствующие сегодня, инфо и лог.',
+    'Окно «Настройки»: биометрия с задержкой блокировки, тема Авто/Светлая/Тёмная, плавность, вибрация, OLED-чёрный, отчёт, сброс.',
+    'Темы и вид карточек вынесены на отдельную страницу.',
+    'Тема, вид карточек, вибрация, OLED и «Только дневник» общие с сайтом: меняете в одном месте, в другом применяется само.',
+  ]),
   WhatsNewEntry('Версия 0.20 — биометрия и список студентов', [
     'В «Ещё» появился вход по биометрии.',
     'Админ может менять список студентов и обнулять пропуски одного.',
@@ -77,7 +84,7 @@ class WhatsNew {
     String label = '';
     try {
       final info = await PackageInfo.fromPlatform();
-      label = 'v${info.version}+${info.buildNumber}';
+      label = prettyVersion(info.version);
     } catch (_) {}
     if (!context.mounted) return;
     final entries = onlyLatest ? kWhatsNew.take(1).toList() : kWhatsNew;

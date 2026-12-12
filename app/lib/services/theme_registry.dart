@@ -67,6 +67,20 @@ class ThemePalette {
 
   bool get isDark => page.computeLuminance() < 0.35;
 
+  /// «OLED-чёрный»: чисто чёрный фон в тёмной теме.
+  ThemePalette oled() => ThemePalette(
+        page: Colors.black,
+        card: Color.lerp(card, Colors.black, 0.55)!,
+        soft: Color.lerp(soft, Colors.black, 0.5)!,
+        ink: ink,
+        mute: mute,
+        acc: acc,
+        acc2: acc2,
+        bg1: Colors.black,
+        bg2: Colors.black,
+        bg3: Colors.black,
+      );
+
   BoxDecoration cardDecoration(String styleId, {bool highlighted = false, Color? accentColor}) {
     final dark = isDark;
     final ac = accentColor ?? acc;
@@ -704,12 +718,27 @@ const List<AppThemePreset> appThemes = [
   ),
 ];
 
+/// Включается в «Настройках», как «OLED-чёрный» на сайте.
+bool kOledBlack = false;
+
+/// Режим темы: «auto» следует за системой, «light» и «dark» заданы вручную.
+bool themeModeIsDark(String pref) {
+  if (pref == 'light') return false;
+  if (pref == 'dark') return true;
+  return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+      Brightness.dark;
+}
+
 ThemePalette resolveActivePalette(String themeId, String themeModePref) {
+  final base = _resolveBasePalette(themeId, themeModePref);
+  return (kOledBlack && base.isDark) ? base.oled() : base;
+}
+
+ThemePalette _resolveBasePalette(String themeId, String themeModePref) {
   if (themeId == 'sky') {
     return resolveSkyPalette(DateTime.now().hour);
   }
   final effectiveId = themeId == 'season' ? resolveSeasonThemeId(DateTime.now()) : themeId;
   final preset = appThemes.firstWhere((t) => t.id == effectiveId, orElse: () => appThemes.first);
-  if (themeModePref == 'light') return preset.light;
-  return preset.dark;
+  return themeModeIsDark(themeModePref) ? preset.dark : preset.light;
 }
