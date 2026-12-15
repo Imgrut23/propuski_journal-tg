@@ -1,0 +1,7 @@
+{
+  "appId": "by.propuski.journal",
+  "appName": "Журнал пропусков",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}
