@@ -34,11 +34,10 @@ class UpdateService {
   static const String repoName = 'propuski_journal-tg';
 
   static Future<UpdateCheckResult> checkDetailed() async {
-    // Автообновление ставит APK, поэтому работает только на Android.
-    if (!Platform.isAndroid) {
+    // Android: ставит APK из последнего релиза. Windows: тихо запускает установщик.
+    if (!Platform.isAndroid && !Platform.isWindows) {
       return const UpdateCheckResult(
-        error: 'Автообновление работает только на Android. '
-            'На Windows скачайте новую сборку вручную со страницы релизов на GitHub.',
+        error: 'Автообновление работает на Android и Windows.',
       );
     }
     final client = http.Client();
@@ -46,6 +45,10 @@ class UpdateService {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
       final currentBuild = int.tryParse(packageInfo.buildNumber) ?? 0;
+
+      if (Platform.isWindows) {
+        return await _checkWindows(client, currentVersion, currentBuild);
+      }
 
       final uri = Uri.parse(
         'https://github.com/$repoOwner/$repoName/releases/latest',
@@ -103,6 +106,54 @@ class UpdateService {
     } finally {
       client.close();
     }
+  }
+
+  /// Windows: рабочий процесс windows.yml держит релиз `win-latest` с файлами
+  /// version.txt (например `27.3.12+12`) и zhurnal-setup.exe. Скачивание идёт по
+  /// github.com/.../releases/download, поэтому api.github.com и его лимиты не нужны.
+  static const String _winBase =
+      'https://github.com/$repoOwner/$repoName/releases/download/win-latest';
+
+  static Future<UpdateCheckResult> _checkWindows(
+    http.Client client,
+    String currentVersion,
+    int currentBuild,
+  ) async {
+    final res = await client
+        .get(
+          Uri.parse('$_winBase/version.txt'),
+          headers: {'User-Agent': 'ZhurnalPropuskovApp/$currentVersion'},
+        )
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 404) {
+      return const UpdateCheckResult(update: null);
+    }
+    if (res.statusCode == 403 || res.statusCode == 429) {
+      return UpdateCheckResult(
+        error: 'GitHub временно ограничил запросы (${res.statusCode}). Попробуйте позже.',
+      );
+    }
+    if (res.statusCode != 200) {
+      return UpdateCheckResult(error: 'Не удалось проверить обновления (HTTP ${res.statusCode}).');
+    }
+    final tag = res.body.trim();
+    final clean = tag.startsWith('v') ? tag.substring(1) : tag;
+    final parts = clean.split('+');
+    final remoteVersion = parts[0];
+    final remoteBuild = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    if (!_isNewer(remoteVersion, remoteBuild, currentVersion, currentBuild)) {
+      return const UpdateCheckResult(update: null);
+    }
+    return UpdateCheckResult(
+      update: UpdateInfo(
+        tagName: tag,
+        versionName: remoteVersion,
+        buildNumber: remoteBuild,
+        apkUrl: '$_winBase/zhurnal-setup.exe',
+        releaseNotes: 'Доступна новая версия приложения ($tag). '
+            'Установка пройдёт автоматически, приложение перезапустится.',
+      ),
+    );
   }
 
   /// Проверяет последний релиз через редирект github.com/releases/latest
@@ -180,7 +231,10 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       int receivedBytes = 0;
 
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/update_${widget.info.tagName}.apk');
+      final isWin = Platform.isWindows;
+      final file = File(isWin
+          ? '${dir.path}\\zhurnal-setup-update.exe'
+          : '${dir.path}/update_${widget.info.tagName}.apk');
       final sink = file.openWrite();
 
       await for (final chunk in response.stream) {
@@ -199,6 +253,17 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
       if (!mounted) return;
       Navigator.of(context).pop();
+
+      if (isWin) {
+        // Тихая установка поверх старой версии (тот же AppId), потом установщик
+        // сам запускает новую версию (см. windows-installer.iss).
+        await Process.start(
+          file.path,
+          ['/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS'],
+          mode: ProcessStartMode.detached,
+        );
+        exit(0);
+      }
 
       await OpenFilex.open(
         file.path,
@@ -235,7 +300,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             Text(
               _progress != null
                   ? 'Загрузка: ${(_progress! * 100).toStringAsFixed(0)}%'
-                  : 'Загрузка APK...',
+                  : 'Загрузка...',
             ),
           ],
           if (_error != null) ...[
