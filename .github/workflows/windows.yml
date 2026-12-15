@@ -34,6 +34,9 @@ jobs:
       - name: Создать windows/ и собрать
         shell: bash
         working-directory: app
+        env:
+          # local_auth_windows использует <experimental/coroutine>, который новый MSVC (VS 18) запрещает
+          CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
         run: |
           if [ ! -d "windows" ]; then
             flutter create --platforms=windows --org by.propuski --project-name zhurnal .
