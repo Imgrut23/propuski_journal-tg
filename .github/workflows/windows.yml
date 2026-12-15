@@ -43,6 +43,27 @@ jobs:
           fi
           flutter config --enable-windows-desktop
           flutter pub get
+          echo "== Патч local_auth_windows (корутины для нового MSVC) =="
+          python - <<'PY'
+          import json, os, re, urllib.parse
+          d = json.load(open('.dart_tool/package_config.json'))
+          for p in d['packages']:
+              if p['name'] != 'local_auth_windows':
+                  continue
+              u = p['rootUri']
+              if u.startswith('file:'):
+                  path = urllib.parse.unquote(urllib.parse.urlparse(u).path)
+                  if re.match(r'^/[A-Za-z]:', path):
+                      path = path[1:]
+              else:
+                  path = os.path.normpath(os.path.join('.dart_tool', urllib.parse.unquote(u)))
+              f = os.path.join(path, 'windows', 'CMakeLists.txt')
+              s = open(f, encoding='utf-8').read()
+              if '_SILENCE_EXPERIMENTAL_COROUTINE' not in s:
+                  s += '\nif(TARGET ${PLUGIN_NAME})\n  target_compile_definitions(${PLUGIN_NAME} PRIVATE _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)\nendif()\n'
+                  open(f, 'w', encoding='utf-8').write(s)
+              print('patched', f)
+          PY
           flutter build windows --release --build-name=27.3.${{ github.run_number }} --build-number=${{ github.run_number }}
 
       - name: Упаковать в zip
