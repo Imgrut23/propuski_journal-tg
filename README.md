@@ -28,4 +28,5 @@
 - **Правка сайта:** поднять `?v=…` у изменённого файла в `index.html`, затем `python3 tools/sync_sw.py`.
 - **Расписание из .xls:** `python3 tools/xls2sched.py` (результат нужен и сайту, и `app/assets/schedule.json`).
 - **Нативный APK:** пуш в `main` запускает `flutter.yml`. Он копирует `data/codes.bin` и `data/prac.bin` в `app/assets/`; если файла нет, кладёт пустую заглушку.
+- **Установщик для Windows:** GitHub → Actions → **Windows build** → Run workflow. В релизе `win-vN` будут `zhurnal-setup-27.3.N.exe` и портативный zip. Скрипт установщика: `tools/windows-installer.iss`.
 - **APK-обёртка сайта (Capacitor):** тег `v*` или ручной запуск `android.yml`.
