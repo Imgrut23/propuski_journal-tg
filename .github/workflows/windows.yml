@@ -99,6 +99,22 @@ jobs:
           name: zhurnal-windows
           path: zhurnal-windows.zip
 
+      - name: Собрать установщик (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          $ver = "27.3.${{ github.run_number }}"
+          & $iscc "/DAppVersion=$ver" "/DSourceDir=$PWD\app\build\windows\x64\runner\Release" "/DIconFile=$PWD\app\windows\runner\resources\app_icon.ico" tools\windows-installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item "dist\zhurnal-setup-$ver.exe" "zhurnal-setup.exe"
+          Set-Content -Path version.txt -Value "$ver+${{ github.run_number }}" -NoNewline -Encoding ascii
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: zhurnal-setup
+          path: zhurnal-setup.exe
+
       # prerelease, чтобы не попадать в /releases/latest (его читает автообновление Android)
       - name: Выложить в GitHub Release (prerelease)
         uses: softprops/action-gh-release@v2
@@ -106,4 +122,18 @@ jobs:
           tag_name: win-v${{ github.run_number }}
           name: "Журнал пропусков для Windows (сборка ${{ github.run_number }})"
           prerelease: true
-          files: zhurnal-windows.zip
+          files: |
+            zhurnal-windows.zip
+            zhurnal-setup.exe
+
+      # Постоянный релиз win-latest: из него Windows-приложение берёт version.txt и установщик.
+      - name: Обновить win-latest (для автообновления)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: win-latest
+          name: "Windows: последняя версия (для автообновления)"
+          prerelease: true
+          make_latest: false
+          files: |
+            zhurnal-setup.exe
+            version.txt
