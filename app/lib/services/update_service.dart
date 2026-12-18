@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
@@ -219,6 +220,23 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
     try {
       final client = http.Client();
+      // Android: контрольная сумма лежит рядом с APK в релизе (<apk>.sha256).
+      String? expectedHash;
+      if (!Platform.isWindows) {
+        final hashRes = await client
+            .get(
+              Uri.parse('${widget.info.apkUrl}.sha256'),
+              headers: {'User-Agent': 'ZhurnalPropuskovApp'},
+            )
+            .timeout(const Duration(seconds: 15));
+        if (hashRes.statusCode != 200) {
+          throw Exception('нет контрольной суммы (HTTP ${hashRes.statusCode})');
+        }
+        expectedHash = hashRes.body.trim().split(RegExp(r'\s+')).first.toLowerCase();
+        if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(expectedHash)) {
+          throw Exception('контрольная сумма в неверном формате');
+        }
+      }
       final request = http.Request('GET', Uri.parse(widget.info.apkUrl));
       request.headers['User-Agent'] = 'ZhurnalPropuskovApp';
       final response = await client.send(request);
@@ -250,6 +268,16 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       await sink.flush();
       await sink.close();
       client.close();
+
+      if (expectedHash != null) {
+        final actual = (await sha256.bind(file.openRead()).first).toString();
+        if (actual != expectedHash) {
+          try {
+            await file.delete();
+          } catch (_) {}
+          throw Exception('файл повреждён или подменён (контрольная сумма не совпала)');
+        }
+      }
 
       if (!mounted) return;
       Navigator.of(context).pop();
