@@ -1,0 +1,174 @@
+name: Build & Release Flutter APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'data/*.bin'
+      - 'icons/**'
+      - 'app/**'
+      - '.github/workflows/flutter.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Подготовить ассеты (кодексы и практикум)
+        run: |
+          mkdir -p app/assets
+          echo "== data/ =="; ls -la data || true
+          echo "== app/assets/ (до копирования) =="; ls -la app/assets || true
+          for f in codes.bin prac.bin; do
+            if [ -s "data/$f" ]; then
+              cp "data/$f" "app/assets/$f"
+            else
+              echo "::warning::data/$f не найден - создаю пустую заглушку, раздел будет пустым"
+              printf '[]' | gzip -c > "app/assets/$f"
+            fi
+          done
+          if [ ! -s app/assets/schedule.json ]; then
+            echo "::warning::app/assets/schedule.json не найден - создаю пустую заглушку"
+            echo '[]' > app/assets/schedule.json
+          fi
+          echo "== app/assets/ (итог) =="; ls -la app/assets
+
+      - name: Создать android/ и иконку
+        working-directory: app
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create --platforms=android --org by.propuski --project-name zhurnal .
+          fi
+          flutter pub get
+          for d in android/app/src/main/res/mipmap-*; do
+            if [ -d "$d" ] && [ -f ../icons/icon-192.png ]; then
+              cp ../icons/icon-192.png "$d/ic_launcher.png"
+            fi
+          done
+
+      - name: Настроить NDK и Gradle
+        working-directory: app
+        run: |
+          python3 -c '
+          import os, glob
+          p = "android/app/build.gradle.kts"
+          s = open(p).read()
+          ndks = sorted(glob.glob(os.path.join(os.environ.get("ANDROID_HOME", ""), "ndk", "*")))
+          if ndks:
+              ndk = os.path.basename(ndks[-1])
+              print("Using preinstalled NDK:", ndk)
+              s = s.replace("ndkVersion = flutter.ndkVersion", f"ndkVersion = \"{ndk}\"")
+          if "checkReleaseBuilds" not in s:
+              s = s.replace("android {", "android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }", 1)
+          open(p, "w").write(s)
+          '
+
+      - name: Добавить разрешения и queries в AndroidManifest
+        working-directory: app
+        run: |
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          perms = """    <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+              <queries>
+                <intent>
+                  <action android:name="android.intent.action.VIEW"/>
+                  <data android:scheme="tg"/>
+                </intent>
+                <intent>
+                  <action android:name="android.intent.action.VIEW"/>
+                  <data android:scheme="https"/>
+                </intent>
+              </queries>\n"""
+          if "REQUEST_INSTALL_PACKAGES" not in s:
+              s = s.replace("<application", perms + "    <application", 1)
+          # Только HTTPS: все адреса приложения (Firebase, GitHub, воркер) — https.
+          s = s.replace(' android:usesCleartextTraffic="true"', "")
+          s = s.replace('android:usesCleartextTraffic="true" ', "")
+          # Токены и кэш не должны попадать в облачные бэкапы.
+          if "android:allowBackup" not in s:
+              s = s.replace("<application", '<application android:allowBackup="false"', 1)
+          # Предиктивный жест «назад» (Android 14+).
+          if "enableOnBackInvokedCallback" not in s:
+              s = s.replace("<application", '<application android:enableOnBackInvokedCallback="true"', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+
+      - name: Извлечь версию и номер сборки (автоинкремент)
+        id: meta
+        working-directory: app
+        run: |
+          BASE_VER=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d'+' -f1 | cut -d'.' -f1,2 | tr -d '"\r')
+          BUILD_NUMBER=${{ github.run_number }}
+          VERSION_NAME="${BASE_VER}.${BUILD_NUMBER}"
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
+          echo "tag=v${VERSION_NAME}+${BUILD_NUMBER}" >> $GITHUB_OUTPUT
+          echo "file=zhurnal-native-v${VERSION_NAME}-${BUILD_NUMBER}.apk" >> $GITHUB_OUTPUT
+
+      - name: Проверить, что ключ подписи задан
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ]; then
+            echo "::error::Не заданы секреты KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS."
+            echo "::error::Без постоянного ключа Android не даст обновить приложение поверх старого. Сборка остановлена."
+            exit 1
+          fi
+
+      - name: Сборка Release APK
+        working-directory: app
+        run: |
+          flutter build apk --release \
+            --obfuscate --split-debug-info=build/symbols \
+            --build-name=${{ steps.meta.outputs.version_name }} \
+            --build-number=${{ steps.meta.outputs.build_number }}
+
+      - name: Сохранить символы для расшифровки стектрейсов
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-${{ steps.meta.outputs.build_number }}
+          path: app/build/symbols
+          retention-days: 90
+
+      - name: Подпись своим ключом и контрольная сумма
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          echo "$KS_B64" | base64 -d > ks.jks
+          $BT/zipalign -f -p 4 app/build/app/outputs/flutter-apk/app-release.apk aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias $KS_ALIAS --out ${{ steps.meta.outputs.file }} aligned.apk
+          $BT/apksigner verify ${{ steps.meta.outputs.file }}
+          # SHA-256 нужен приложению: оно сверяет скачанный APK перед установкой.
+          sha256sum ${{ steps.meta.outputs.file }} | cut -d' ' -f1 > ${{ steps.meta.outputs.file }}.sha256
+          rm -f ks.jks
+
+      - name: Создать GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Журнал пропусков ${{ steps.meta.outputs.tag }}"
+          body: "Автоматическая сборка приложения (${{ steps.meta.outputs.tag }})."
+          files: |
+            ${{ steps.meta.outputs.file }}
+            ${{ steps.meta.outputs.file }}.sha256
