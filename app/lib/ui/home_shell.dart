@@ -62,57 +62,29 @@ class _HomeShellState extends State<HomeShell> {
 
   List<_Pill> _items(BuildContext context) {
     final j = widget.journal;
+    final off = j.journalOff && !j.isGuest;
     return [
+      if (j.isSuperAdmin) _Pill('🛠', 'Сервис', _act(() => _go(5))),
+      _Pill('ℹ️', 'Инфо и лог', _act(() => showInfoSheet(context, j))),
+      _Pill('🗓', 'Дата, PDF, календарь', _act(() {
+        _go(0);
+        WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _diaryKey.currentState?.openActions());
+      })),
+      if (!off && j.isHead)
+        _Pill('⏱', 'Внести часы', _act(() {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => HoursScreen(journal: j)));
+        })),
+      if (!off)
+        _Pill('🙋', 'Отсутствующие сегодня',
+            _act(() => showAbsentToday(context, j))),
+      _Pill('❓', 'Обозначения', _act(() => showLegend(context))),
       _Pill('⚙️', 'Настройки', _act(() => showSettingsSheet(context, j))),
       _Pill('📚', 'Материалы', _act(() => _showMaterials(context))),
       _Pill('🚪', j.isGuest ? 'Войти' : 'Выйти', _act(j.logout),
           danger: true),
     ];
-  }
-
-  /// «Ещё»: всё, что не поместилось в нижнюю панель.
-  Future<void> _showMore(BuildContext context) {
-    final j = widget.journal;
-    final off = j.journalOff && !j.isGuest;
-    Widget row(String icon, String label, VoidCallback f) => ListTile(
-          leading: Text(icon, style: const TextStyle(fontSize: 22)),
-          title: Text(label),
-          onTap: () {
-            Navigator.of(context).pop();
-            f();
-          },
-        );
-    return showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (_) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (j.isSuperAdmin) row('🛠', 'Сервис', () => _go(5)),
-              row('ℹ️', 'Инфо и лог', () => showInfoSheet(context, j)),
-              row('🗓', 'Дата, PDF, календарь', () {
-                _go(0);
-                WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => _diaryKey.currentState?.openActions());
-              }),
-              if (!off && j.isHead)
-                row('⏱', 'Внести часы', () {
-                  Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => HoursScreen(journal: j)));
-                }),
-              if (!off)
-                row('🙋', 'Отсутствующие сегодня',
-                    () => showAbsentToday(context, j)),
-              row('❓', 'Обозначения', () => showLegend(context)),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _showMaterials(BuildContext context) {
@@ -206,7 +178,7 @@ class _HomeShellState extends State<HomeShell> {
         const navLabels = {0: 'Дневник', 1: 'Журнал', 4: 'Часы'};
         const navIcons = {0: '📅', 1: '✅', 4: '📊'};
         final navTabs = widget.journal.journalOff
-            ? const [0]
+            ? const <int>[]
             : const [0, 1, 4];
 
         return Scaffold(
@@ -269,32 +241,29 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
-            backgroundColor: palette.card,
-            indicatorColor: palette.acc.withOpacity(0.2),
-            selectedIndex: () {
-              final k = navTabs.indexOf(current);
-              return k >= 0 ? k : navTabs.length;
-            }(),
-            onDestinationSelected: (k) {
-              tapVibration();
-              _closeMenu();
-              if (k < navTabs.length) {
-                _go(navTabs[k]);
-              } else {
-                _showMore(context);
-              }
-            },
-            destinations: [
-              for (final t in navTabs)
-                NavigationDestination(
-                  icon: Text(navIcons[t]!, style: const TextStyle(fontSize: 20)),
-                  label: navLabels[t]!,
+          bottomNavigationBar: navTabs.isEmpty
+              ? null
+              : NavigationBar(
+                  backgroundColor: palette.card,
+                  indicatorColor: palette.acc.withOpacity(0.2),
+                  selectedIndex: () {
+                    final k = navTabs.indexOf(current);
+                    return k >= 0 ? k : 0;
+                  }(),
+                  onDestinationSelected: (k) {
+                    tapVibration();
+                    _closeMenu();
+                    _go(navTabs[k]);
+                  },
+                  destinations: [
+                    for (final t in navTabs)
+                      NavigationDestination(
+                        icon: Text(navIcons[t]!,
+                            style: const TextStyle(fontSize: 20)),
+                        label: navLabels[t]!,
+                      ),
+                  ],
                 ),
-              const NavigationDestination(
-                  icon: Icon(Icons.more_horiz_rounded), label: 'Ещё'),
-            ],
-          ),
           floatingActionButton: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
