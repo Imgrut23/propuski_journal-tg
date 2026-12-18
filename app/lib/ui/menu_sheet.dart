@@ -11,6 +11,7 @@ Future<void> showMenuSheet(
   BuildContext context, {
   required JournalController journal,
   required void Function(int tab) onGoTab,
+  VoidCallback? onDiaryActions,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -40,6 +41,12 @@ Future<void> showMenuSheet(
         _Tile('⚙️', 'Настройки',
             () => run(() => showSettingsSheet(context, journal))),
         _Tile('📅', 'Дневник', () => run(() => onGoTab(0))),
+        if (onDiaryActions != null)
+          _Tile('🗓', 'Дата, PDF, календарь',
+              () => run(() {
+                    onGoTab(0);
+                    onDiaryActions();
+                  })),
         if (!off) _Tile('✅', 'Журнал', () => run(() => onGoTab(1))),
         _Tile('🎓', 'Практикум', () => run(() => onGoTab(3))),
         _Tile(

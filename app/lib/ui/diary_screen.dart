@@ -35,10 +35,10 @@ class DiaryScreen extends StatefulWidget {
   final JournalController journal;
 
   @override
-  State<DiaryScreen> createState() => _DiaryScreenState();
+  State<DiaryScreen> createState() => DiaryScreenState();
 }
 
-class _DiaryScreenState extends State<DiaryScreen> {
+class DiaryScreenState extends State<DiaryScreen> {
   late DateTime _selectedDate;
   DateTime _now = DateTime.now();
   Timer? _tick;
@@ -438,6 +438,10 @@ class _DiaryScreenState extends State<DiaryScreen> {
     if (minute < e.start! || minute >= e.end!) return null;
     return (minute - e.start!) / (e.end! - e.start!);
   }
+
+  /// Действия дневника (дата, зачёты, PDF, календарь, темы) — открываются из меню-гамбургера.
+  void openActions() => _openActions(resolveActivePalette(
+      widget.journal.themeId, widget.journal.themeBrightness));
 
   void _openActions(ThemePalette palette) {
     showModalBottomSheet(
@@ -1071,42 +1075,6 @@ class _DiaryScreenState extends State<DiaryScreen> {
                   ),
                 ),
               ],
-            ),
-
-
-            // Кнопка «+»
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [palette.acc, palette.acc2],
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.acc.withOpacity(0.45),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => _openActions(palette),
-                    child: Center(
-                      child: Icon(Icons.add_rounded, size: 30, color: onAcc),
-                    ),
-                  ),
-                ),
-              ),
             ),
           ],
         );

@@ -30,6 +30,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  final _diaryKey = GlobalKey<DiaryScreenState>();
 
   @override
   void initState() {
@@ -50,7 +51,10 @@ class _HomeShellState extends State<HomeShell> {
             widget.journal.themeId, widget.journal.themeBrightness);
 
         final pages = [
-          DiaryScreen(schedule: widget.schedule, journal: widget.journal),
+          DiaryScreen(
+              key: _diaryKey,
+              schedule: widget.schedule,
+              journal: widget.journal),
           JournalScreen(journal: widget.journal),
           const CodesScreen(),
           const PracticeScreen(),
@@ -98,6 +102,7 @@ class _HomeShellState extends State<HomeShell> {
                   context,
                   journal: widget.journal,
                   onGoTab: (i) => setState(() => _index = i),
+                  onDiaryActions: () => _diaryKey.currentState?.openActions(),
                 );
               },
               child: const Icon(Icons.menu_rounded),
