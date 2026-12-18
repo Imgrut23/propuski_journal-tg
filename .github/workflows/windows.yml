@@ -1,0 +1,139 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Подготовить ассеты (кодексы и практикум)
+        shell: bash
+        run: |
+          mkdir -p app/assets
+          for f in codes.bin prac.bin; do
+            if [ -s "web/data/$f" ]; then
+              cp "web/data/$f" "app/assets/$f"
+            else
+              echo "::warning::web/data/$f не найден - создаю пустую заглушку"
+              printf '[]' | gzip -c > "app/assets/$f"
+            fi
+          done
+          if [ ! -s app/assets/schedule.json ]; then echo '[]' > app/assets/schedule.json; fi
+
+      - name: Создать windows/ и собрать
+        shell: bash
+        working-directory: app
+        run: |
+          if [ ! -d "windows" ]; then
+            flutter create --platforms=windows --org by.propuski --project-name zhurnal .
+          fi
+          flutter config --enable-windows-desktop
+          flutter pub get
+          echo "== Патч local_auth_windows (корутины для нового MSVC) =="
+          python - <<'PY'
+          import json, os, re, urllib.parse
+          d = json.load(open('.dart_tool/package_config.json'))
+          for p in d['packages']:
+              if p['name'] != 'local_auth_windows':
+                  continue
+              u = p['rootUri']
+              if u.startswith('file:'):
+                  path = urllib.parse.unquote(urllib.parse.urlparse(u).path)
+                  if re.match(r'^/[A-Za-z]:', path):
+                      path = path[1:]
+              else:
+                  path = os.path.normpath(os.path.join('.dart_tool', urllib.parse.unquote(u)))
+              f = os.path.join(path, 'windows', 'CMakeLists.txt')
+              s = open(f, encoding='utf-8').read()
+              if '_SILENCE_EXPERIMENTAL_COROUTINE' not in s:
+                  s += '\nif(TARGET ${PLUGIN_NAME})\n  target_compile_definitions(${PLUGIN_NAME} PRIVATE _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)\nendif()\n'
+                  open(f, 'w', encoding='utf-8').write(s)
+              print('patched', f)
+          PY
+          echo "== Иконка, название и размер окна =="
+          pip install pillow
+          python - <<'PY'
+          from PIL import Image
+          import os
+          src = '../web/icons/icon-512.png'
+          dst = 'windows/runner/resources/app_icon.ico'
+          if os.path.exists(src) and os.path.isdir(os.path.dirname(dst)):
+              Image.open(src).convert('RGBA').save(dst, sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
+              print('icon ok')
+          f = 'windows/runner/main.cpp'
+          s = open(f, encoding='utf-8').read()
+          s = s.replace('Win32Window::Size size(1280, 720);', 'Win32Window::Size size(520, 900);')
+          s = s.replace('L"zhurnal"', r'L"\u0416\u0443\u0440\u043d\u0430\u043b \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u043e\u0432"')
+          open(f, 'w', encoding='utf-8').write(s)
+          print('main.cpp ok')
+          PY
+          flutter build windows --release --build-name=27.3.${{ github.run_number }} --build-number=${{ github.run_number }}
+
+      - name: Добавить библиотеки VC++ (чтобы запускалось без установки Redistributable)
+        shell: pwsh
+        run: |
+          $rel = "app/build/windows/x64/runner/Release"
+          foreach ($d in 'msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll') {
+            Copy-Item "C:\Windows\System32\$d" $rel -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem $rel | Select-Object Name, Length
+
+      - name: Упаковать в zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath zhurnal-windows.zip
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: zhurnal-windows
+          path: zhurnal-windows.zip
+
+      - name: Собрать установщик (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          $ver = "27.3.${{ github.run_number }}"
+          & $iscc "/DAppVersion=$ver" "/DSourceDir=$PWD\app\build\windows\x64\runner\Release" "/DIconFile=$PWD\app\windows\runner\resources\app_icon.ico" tools\windows-installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item "dist\zhurnal-setup-$ver.exe" "zhurnal-setup.exe"
+          Set-Content -Path version.txt -Value "$ver+${{ github.run_number }}" -NoNewline -Encoding ascii
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: zhurnal-setup
+          path: zhurnal-setup.exe
+
+      # prerelease, чтобы не попадать в /releases/latest (его читает автообновление Android)
+      - name: Выложить в GitHub Release (prerelease)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: win-v${{ github.run_number }}
+          name: "Журнал пропусков для Windows (сборка ${{ github.run_number }})"
+          prerelease: true
+          files: |
+            zhurnal-windows.zip
+            zhurnal-setup.exe
+
+      # Постоянный релиз win-latest: из него Windows-приложение берёт version.txt и установщик.
+      - name: Обновить win-latest (для автообновления)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: win-latest
+          name: "Windows: последняя версия (для автообновления)"
+          prerelease: true
+          make_latest: false
+          files: |
+            zhurnal-setup.exe
+            version.txt

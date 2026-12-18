@@ -1,0 +1,162 @@
+diff -ruN orig/.github/workflows/flutter.yml propuski_journal-tg-main/.github/workflows/flutter.yml
+--- orig/.github/workflows/flutter.yml	2026-12-18 15:47:32.401362296 +0000
++++ propuski_journal-tg-main/.github/workflows/flutter.yml	2026-12-18 15:47:32.451183949 +0000
+@@ -80,9 +80,9 @@
+       - name: Добавить разрешения и queries в AndroidManifest
+         working-directory: app
+         run: |
+-          python3 -c '
++          python3 - <<'PY'
+           p = "android/app/src/main/AndroidManifest.xml"
+-          s = open(p).read()
++          s = open(p, encoding="utf-8").read()
+           perms = """    <uses-permission android:name="android.permission.INTERNET"/>
+               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+               <queries>
+@@ -97,10 +97,17 @@
+               </queries>\n"""
+           if "REQUEST_INSTALL_PACKAGES" not in s:
+               s = s.replace("<application", perms + "    <application", 1)
+-          if "usesCleartextTraffic" not in s:
+-              s = s.replace("<application", "<application android:usesCleartextTraffic=\"true\"", 1)
+-          open(p, "w").write(s)
+-          '
++          # Только HTTPS: все адреса приложения (Firebase, GitHub, воркер) — https.
++          s = s.replace(' android:usesCleartextTraffic="true"', "")
++          s = s.replace('android:usesCleartextTraffic="true" ', "")
++          # Токены и кэш не должны попадать в облачные бэкапы.
++          if "android:allowBackup" not in s:
++              s = s.replace("<application", '<application android:allowBackup="false"', 1)
++          # Предиктивный жест «назад» (Android 14+).
++          if "enableOnBackInvokedCallback" not in s:
++              s = s.replace("<application", '<application android:enableOnBackInvokedCallback="true"', 1)
++          open(p, "w", encoding="utf-8").write(s)
++          PY
+ 
+       - name: Извлечь версию и номер сборки (автоинкремент)
+         id: meta
+@@ -114,25 +121,47 @@
+           echo "tag=v${VERSION_NAME}+${BUILD_NUMBER}" >> $GITHUB_OUTPUT
+           echo "file=zhurnal-native-v${VERSION_NAME}-${BUILD_NUMBER}.apk" >> $GITHUB_OUTPUT
+ 
++      - name: Проверить, что ключ подписи задан
++        env:
++          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
++          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
++          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
++        run: |
++          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ]; then
++            echo "::error::Не заданы секреты KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS."
++            echo "::error::Без постоянного ключа Android не даст обновить приложение поверх старого. Сборка остановлена."
++            exit 1
++          fi
++
+       - name: Сборка Release APK
+         working-directory: app
+-        run: flutter build apk --release --build-name=${{ steps.meta.outputs.version_name }} --build-number=${{ steps.meta.outputs.build_number }}
++        run: |
++          flutter build apk --release \
++            --obfuscate --split-debug-info=build/symbols \
++            --build-name=${{ steps.meta.outputs.version_name }} \
++            --build-number=${{ steps.meta.outputs.build_number }}
+ 
+-      - name: Подпись своим ключом
++      - name: Сохранить символы для расшифровки стектрейсов
++        uses: actions/upload-artifact@v4
++        with:
++          name: debug-symbols-${{ steps.meta.outputs.build_number }}
++          path: app/build/symbols
++          retention-days: 90
++
++      - name: Подпись своим ключом и контрольная сумма
+         env:
+           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+           KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+         run: |
+           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+-          if [ -z "$KS_B64" ]; then
+-            keytool -genkeypair -keystore ks.jks -storepass temp1234 -keypass temp1234 -alias k -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Journal"
+-            KS_PASS=temp1234; KS_ALIAS=k
+-          else
+-            echo "$KS_B64" | base64 -d > ks.jks
+-          fi
++          echo "$KS_B64" | base64 -d > ks.jks
+           $BT/zipalign -f -p 4 app/build/app/outputs/flutter-apk/app-release.apk aligned.apk
+           $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias $KS_ALIAS --out ${{ steps.meta.outputs.file }} aligned.apk
++          $BT/apksigner verify ${{ steps.meta.outputs.file }}
++          # SHA-256 нужен приложению: оно сверяет скачанный APK перед установкой.
++          sha256sum ${{ steps.meta.outputs.file }} | cut -d' ' -f1 > ${{ steps.meta.outputs.file }}.sha256
++          rm -f ks.jks
+ 
+       - name: Создать GitHub Release
+         uses: softprops/action-gh-release@v2
+@@ -140,4 +169,6 @@
+           tag_name: ${{ steps.meta.outputs.tag }}
+           name: "Журнал пропусков ${{ steps.meta.outputs.tag }}"
+           body: "Автоматическая сборка приложения (${{ steps.meta.outputs.tag }})."
+-          files: ${{ steps.meta.outputs.file }}
++          files: |
++            ${{ steps.meta.outputs.file }}
++            ${{ steps.meta.outputs.file }}.sha256
+diff -ruN orig/app/lib/services/update_service.dart propuski_journal-tg-main/app/lib/services/update_service.dart
+--- orig/app/lib/services/update_service.dart	2026-12-18 15:47:32.402806989 +0000
++++ propuski_journal-tg-main/app/lib/services/update_service.dart	2026-12-18 15:47:44.720126825 +0000
+@@ -1,4 +1,5 @@
+ import 'dart:io';
++import 'package:crypto/crypto.dart';
+ import 'package:flutter/material.dart';
+ import 'package:http/http.dart' as http;
+ import 'package:open_filex/open_filex.dart';
+@@ -219,6 +220,23 @@
+ 
+     try {
+       final client = http.Client();
++      // Android: контрольная сумма лежит рядом с APK в релизе (<apk>.sha256).
++      String? expectedHash;
++      if (!Platform.isWindows) {
++        final hashRes = await client
++            .get(
++              Uri.parse('${widget.info.apkUrl}.sha256'),
++              headers: {'User-Agent': 'ZhurnalPropuskovApp'},
++            )
++            .timeout(const Duration(seconds: 15));
++        if (hashRes.statusCode != 200) {
++          throw Exception('нет контрольной суммы (HTTP ${hashRes.statusCode})');
++        }
++        expectedHash = hashRes.body.trim().split(RegExp(r'\s+')).first.toLowerCase();
++        if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(expectedHash)) {
++          throw Exception('контрольная сумма в неверном формате');
++        }
++      }
+       final request = http.Request('GET', Uri.parse(widget.info.apkUrl));
+       request.headers['User-Agent'] = 'ZhurnalPropuskovApp';
+       final response = await client.send(request);
+@@ -251,6 +269,16 @@
+       await sink.close();
+       client.close();
+ 
++      if (expectedHash != null) {
++        final actual = (await sha256.bind(file.openRead()).first).toString();
++        if (actual != expectedHash) {
++          try {
++            await file.delete();
++          } catch (_) {}
++          throw Exception('файл повреждён или подменён (контрольная сумма не совпала)');
++        }
++      }
++
+       if (!mounted) return;
+       Navigator.of(context).pop();
+ 
+diff -ruN orig/app/pubspec.yaml propuski_journal-tg-main/app/pubspec.yaml
+--- orig/app/pubspec.yaml	2026-12-18 15:47:32.402950608 +0000
++++ propuski_journal-tg-main/app/pubspec.yaml	2026-12-18 15:47:44.720361147 +0000
+@@ -19,6 +19,7 @@
+   local_auth: ^2.3.0
+   pdfx: ^2.9.2
+   pointycastle: ^3.9.1
++  crypto: ^3.0.3
+ 
+ dev_dependencies:
+   flutter_test:
