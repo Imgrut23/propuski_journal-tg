@@ -42,9 +42,36 @@ async function verify(data, token) {
   return Number.isFinite(age) && age < 86400; // не старше суток
 }
 
+
+// ───── Анонимный токен Firebase для запросов к базе (правила: auth != null) ─────
+// В настройках Worker задайте переменную FIREBASE_API_KEY (Web API Key проекта).
+let ENV = {};
+let FB = { token: "", exp: 0 };
+async function dbToken(force) {
+  if (!force && FB.token && Date.now() < FB.exp - 60000) return FB.token;
+  if (!ENV.FIREBASE_API_KEY) return "";
+  try {
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + ENV.FIREBASE_API_KEY, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ returnSecureToken: true }),
+    });
+    const j = await r.json();
+    if (!j.idToken) return "";
+    FB = { token: j.idToken, exp: Date.now() + (parseInt(j.expiresIn, 10) || 3600) * 1000 };
+    return FB.token;
+  } catch (e) { return ""; }
+}
+const withAuth = (url, t) => (t ? url + (url.includes("?") ? "&" : "?") + "auth=" + encodeURIComponent(t) : url);
+async function dbf(url, init) {
+  const res = await fetch(withAuth(url, await dbToken(false)), init);
+  if (res.status !== 401) return res;
+  return fetch(withAuth(url, await dbToken(true)), init);
+}
+
 // true, только если база реально приняла запись (раньше ошибка записи молча игнорировалась)
 const bind = (DB, id, name) =>
-  fetch(DB + "/cfg/tgId/" + encodeURIComponent(id) + ".json", {
+  dbf(DB + "/cfg/tgId/" + encodeURIComponent(id) + ".json", {
     method: "PUT",
     body: JSON.stringify(name),
   }).then((r) => r.ok).catch(() => false);
@@ -101,6 +128,7 @@ async function readTicket(t, env) {
 
 export default {
   async fetch(request, env) {
+    ENV = env;
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405);
 
@@ -132,7 +160,7 @@ export default {
     const group = String(body.group || "4501");
     if (!GROUP_RE.test(group)) return json({ error: "Неверная группа." }, 400);
     const DB = dbOf(group);
-    const reg = await fetch(ROOT + "/registry/" + encodeURIComponent(group) + ".json").then((r) => r.json()).catch(() => null);
+    const reg = await dbf(ROOT + "/registry/" + encodeURIComponent(group) + ".json").then((r) => r.json()).catch(() => null);
     if (reg && reg.deleted) return json({ error: "Такой группы нет." }, 404);
     // код группы: из реестра; для 4501 по умолчанию — прежний
     const groupCode = String((reg && reg.code) || (group === "4501" ? env.GROUP_CODE || "4501" : (group === "4502" || group === "4503" ? group : "")));
@@ -140,8 +168,8 @@ export default {
     let students, cfg;
     try {
       [students, cfg] = await Promise.all([
-        fetch(DB + "/students.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
-        fetch(DB + "/cfg.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
+        dbf(DB + "/students.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
+        dbf(DB + "/cfg.json").then((r) => { if (!r.ok) throw new Error("db"); return r.json(); }),
       ]);
     } catch (e) { return json({ error: "База данных недоступна. Попробуйте позже." }, 503); }
     // RTDB может вернуть массив с дырками как объект

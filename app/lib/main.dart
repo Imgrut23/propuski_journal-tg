@@ -2,6 +2,8 @@ import 'features/auth/lock_gate.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'core/fb_auth.dart';
 import 'data/schedule.dart';
 import 'core/app_settings.dart';
 import 'core/journal_service.dart';
@@ -13,8 +15,11 @@ import 'features/auth/login_screen.dart';
 import 'core/theme/theme_backdrop.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ZhurnalApp());
+  // Все http-запросы к базе получают анонимный токен Firebase (см. core/fb_auth.dart)
+  http.runWithClient(() {
+    WidgetsFlutterBinding.ensureInitialized();
+    runApp(const ZhurnalApp());
+  }, () => FbAuthClient());
 }
 
 class ZhurnalApp extends StatefulWidget {
