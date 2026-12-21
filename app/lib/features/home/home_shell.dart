@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/schedule.dart';
 import '../../core/journal_service.dart';
+import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
 import '../../core/whats_new.dart';
 import '../codes/codes_screen.dart';
@@ -83,40 +84,43 @@ class _HomeShellState extends State<HomeShell> {
 
   void _go(int i) => setState(() => _index = i);
 
-  List<_Pill> _items(BuildContext context) {
+  /// Остальные действия: раньше были в меню, теперь лежат в «Настройках».
+  List<SettingsAction> _moreActions(BuildContext context) {
     final j = widget.journal;
     final off = j.journalOff && !j.isGuest;
     return [
-      if (j.isSuperAdmin) _Pill('🛠', 'Сервис', _act(() => _go(3))),
-      _Pill('ℹ️', 'Инфо и лог', _act(() => showInfoSheet(context, j))),
-      _Pill(
-        '🗓',
-        'Дата, PDF, календарь',
-        _act(() {
-          _go(0);
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => _diaryKey.currentState?.openActions(),
+      if (j.isSuperAdmin) SettingsAction('🛠', 'Сервис', () => _go(3)),
+      SettingsAction('ℹ️', 'Инфо и лог', () => showInfoSheet(context, j)),
+      SettingsAction('🗓', 'Дата, PDF, календарь', () {
+        _go(0);
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _diaryKey.currentState?.openActions(),
+        );
+      }),
+      if (!off && j.isHead)
+        SettingsAction('⏱', 'Внести часы', () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => HoursScreen(journal: j)),
           );
         }),
-      ),
-      if (!off && j.isHead)
-        _Pill(
-          '⏱',
-          'Внести часы',
-          _act(() {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => HoursScreen(journal: j)),
-            );
-          }),
-        ),
       if (!off)
-        _Pill(
-          '🙋',
-          'Отсутствующие сегодня',
-          _act(() => showAbsentToday(context, j)),
-        ),
-      _Pill('❓', 'Обозначения', _act(() => showLegend(context))),
-      _Pill('⚙️', 'Настройки', _act(() => showSettingsSheet(context, j))),
+        SettingsAction(
+            '🙋', 'Отсутствующие сегодня', () => showAbsentToday(context, j)),
+      SettingsAction('❓', 'Обозначения', () => showLegend(context)),
+      SettingsAction('🚪', j.isGuest ? 'Войти' : 'Выйти', j.logout,
+          danger: true),
+    ];
+  }
+
+  List<_Pill> _items(BuildContext context) {
+    final j = widget.journal;
+    return [
+      _Pill(
+        '⚙️',
+        'Настройки',
+        _act(() => showSettingsSheet(context, j,
+            actions: _moreActions(context))),
+      ),
       _Pill(
         '📚',
         'Материалы',
@@ -165,7 +169,6 @@ class _HomeShellState extends State<HomeShell> {
               ]
             : null,
       ),
-      _Pill('🚪', j.isGuest ? 'Войти' : 'Выйти', _act(j.logout), danger: true),
     ];
   }
 
@@ -346,7 +349,24 @@ class _HomeShellState extends State<HomeShell> {
           ),
           bottomNavigationBar: navTabs.isEmpty
               ? null
-              : NavigationBar(
+              : isIceTheme(widget.journal.themeId)
+                  ? IceTabBar(
+                      palette: palette,
+                      tabs: [
+                        for (final t in navTabs)
+                          IceTab(navIcons[t]!, navLabels[t]!),
+                      ],
+                      selected: () {
+                        final k = navTabs.indexOf(current);
+                        return k >= 0 ? k : 0;
+                      }(),
+                      onSelected: (k) {
+                        tapVibration();
+                        _closeMenu();
+                        _go(navTabs[k]);
+                      },
+                    )
+                  : NavigationBar(
                   backgroundColor: palette.card,
                   indicatorColor: palette.acc.withOpacity(0.2),
                   selectedIndex: () {
