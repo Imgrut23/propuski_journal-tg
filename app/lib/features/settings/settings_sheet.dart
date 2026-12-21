@@ -9,14 +9,27 @@ import 'theme_picker.dart';
 
 /// Окно «⚙️ Настройки», как на сайте: биометрия, тема, плавность,
 /// вибрация, OLED-чёрный, отчёт об ошибке, «Сбросить» и «Готово».
-Future<void> showSettingsSheet(BuildContext context, JournalController journal) {
+/// Дополнительное действие внутри «Настроек» (раньше лежало в меню).
+class SettingsAction {
+  const SettingsAction(this.icon, this.label, this.onTap, {this.danger = false});
+  final String icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+}
+
+Future<void> showSettingsSheet(
+  BuildContext context,
+  JournalController journal, {
+  List<SettingsAction> actions = const [],
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black45,
-    builder: (_) => _SettingsSheet(journal: journal),
+    builder: (_) => _SettingsSheet(journal: journal, actions: actions),
   );
 }
 
@@ -27,8 +40,9 @@ class _Opt {
 }
 
 class _SettingsSheet extends StatefulWidget {
-  const _SettingsSheet({required this.journal});
+  const _SettingsSheet({required this.journal, this.actions = const []});
   final JournalController journal;
+  final List<SettingsAction> actions;
 
   @override
   State<_SettingsSheet> createState() => _SettingsSheetState();
@@ -292,6 +306,34 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                       ),
                     ),
                   ]),
+                  if (widget.actions.isNotEmpty)
+                    block('📋 Ещё', [
+                      for (final a in widget.actions)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(44),
+                                alignment: Alignment.centerLeft,
+                                foregroundColor: a.danger
+                                    ? const Color(0xFFD9534F)
+                                    : pal.ink,
+                                side: BorderSide(color: line),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: () {
+                                tapVibration();
+                                Navigator.of(context).pop();
+                                a.onTap();
+                              },
+                              child: Text('${a.icon}  ${a.label}'),
+                            ),
+                          ),
+                        ),
+                    ]),
                   const SizedBox(height: 14),
                   Row(
                     children: [
