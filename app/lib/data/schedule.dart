@@ -147,6 +147,31 @@ class Schedule {
         .toList();
   }
 
+  /// (пройдено, всего) пар семестра для группы на момент [now].
+  (int, int) pairsProgress(String group, DateTime now) {
+    final prefix = '$group|';
+    var done = 0, total = 0;
+    _days.forEach((key, lessons) {
+      if (!key.startsWith(prefix)) return;
+      final parts = key.split('|');
+      if (parts.length != 3) return;
+      final dayIdx = dayKeys.indexOf(parts[1]);
+      final week = int.tryParse(parts[2]);
+      if (dayIdx < 0 || week == null) return;
+      final date = DateTime(
+          semesterStart.year, semesterStart.month, semesterStart.day + week * 7 + dayIdx);
+      for (final l in lessons) {
+        total++;
+        final sp = l.span;
+        final end = sp == null
+            ? DateTime(date.year, date.month, date.day + 1)
+            : DateTime(date.year, date.month, date.day, sp.$2 ~/ 60, sp.$2 % 60);
+        if (!end.isAfter(now)) done++;
+      }
+    });
+    return (done, total);
+  }
+
   List<ExamItem> allExams(String group) =>
       groupExams[group] ?? const <ExamItem>[];
 }
