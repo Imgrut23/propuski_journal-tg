@@ -4,6 +4,7 @@ import '../../data/schedule.dart';
 import 'calendar_export.dart';
 import '../../core/journal_service.dart';
 import 'report_pdf.dart';
+import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
 import 'diary_format.dart';
 import 'lesson_card.dart';
@@ -438,6 +439,9 @@ class DiaryScreenState extends State<DiaryScreen>
 
   // ---------- Вспомогательные расчёты ----------
 
+  /// Ледяная тема: вкладки, шапка и карточки вморожены в лёд.
+  bool get _ice => isIceTheme(widget.journal.themeId);
+
   bool get _isToday =>
       _selectedDate.year == _now.year &&
       _selectedDate.month == _now.month &&
@@ -449,19 +453,13 @@ class DiaryScreenState extends State<DiaryScreen>
         _selectedDate.day - (_selectedDate.weekday - 1),
       );
 
-  String _weekLabel() {
-    final nowMonday =
-        DateTime(_now.year, _now.month, _now.day - (_now.weekday - 1));
-    final diff = DateTime.utc(
-            _weekMonday.year, _weekMonday.month, _weekMonday.day)
-        .difference(DateTime.utc(nowMonday.year, nowMonday.month, nowMonday.day))
-        .inDays ~/
-        7;
-    if (diff == 0) return 'ТЕКУЩАЯ НЕДЕЛЯ';
-    if (diff == 1) return 'СЛЕДУЮЩАЯ НЕДЕЛЯ';
-    if (diff == -1) return 'ПРОШЛАЯ НЕДЕЛЯ';
-    if (diff > 0) return 'ЧЕРЕЗ $diff НЕД.';
-    return '${-diff} НЕД. НАЗАД';
+  /// «38% пар пройдено» — доля пар семестра, которые уже были.
+  String _pairsPercentLabel() {
+    final (done, total) =
+        widget.schedule.pairsProgress(widget.journal.group, _now);
+    if (total == 0) return '';
+    final pct = (done * 100 / total).round();
+    return '$pct% ПАР ПРОЙДЕНО';
   }
 
   String _weekRange() {
@@ -649,7 +647,6 @@ class DiaryScreenState extends State<DiaryScreen>
       _statsDirty = false;
     }
     final pct = showStats ? _cachedPct : null;
-    final streak = _cachedStreak;
     final monday = _weekMonday;
     final today = DateTime(_now.year, _now.month, _now.day);
     final selDay = DateTime(
@@ -679,23 +676,9 @@ class DiaryScreenState extends State<DiaryScreen>
           ),
         );
 
-    return Container(
-      margin: EdgeInsets.fromLTRB(
-          10, MediaQuery.of(context).padding.top + 6, 10, 0),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(palette.card.withOpacity(0.92), palette.page),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.acc.withOpacity(0.25)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.10),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
+    final headerMargin = EdgeInsets.fromLTRB(
+        10, MediaQuery.of(context).padding.top + 6, 10, 0);
+    final headerContent = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -732,23 +715,10 @@ class DiaryScreenState extends State<DiaryScreen>
                   ),
                 ),
               ],
-              if (streak > 0) ...[
-                const SizedBox(width: 6),
-                pill(
-                  Text(
-                    '🔥 $streak',
-                    style: TextStyle(
-                      color: palette.ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ),
-              ],
               const Spacer(),
               Flexible(
                 child: Text(
-                  _weekLabel(),
+                  _pairsPercentLabel(),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: palette.mute,
@@ -773,9 +743,6 @@ class DiaryScreenState extends State<DiaryScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              arrow(Icons.palette_outlined,
-                  () => _openQuickThemeSheet(context)),
             ],
           ),
           const SizedBox(height: 8),
@@ -791,6 +758,7 @@ class DiaryScreenState extends State<DiaryScreen>
                     onAcc: onAcc,
                     selected: dayAt(i) == selDay,
                     isToday: dayAt(i) == today,
+                    ice: _ice,
                     hasExam: widget.schedule
                         .examsOn(widget.journal.group, dayAt(i))
                         .isNotEmpty,
@@ -804,7 +772,39 @@ class DiaryScreenState extends State<DiaryScreen>
             ],
           ),
         ],
+      );
+
+    if (_ice) {
+      return Padding(
+        padding: headerMargin,
+        child: IceSurface(
+          palette: palette,
+          seed: 7,
+          cracks: 3,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: headerContent,
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      margin: headerMargin,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(palette.card.withOpacity(0.92), palette.page),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.acc.withOpacity(0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.10),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
+      child: headerContent,
     );
   }
 
@@ -848,9 +848,11 @@ class DiaryScreenState extends State<DiaryScreen>
             : 'Первая пара · ${e.subject}';
     final meta = finished
         ? 'Было ${pairsWord(entries.length)}'
-        : e.room.isNotEmpty
-            ? '${e.rangeLabel} · ${e.room}'
-            : e.rangeLabel;
+        : [
+            if (e.kind.isNotEmpty) e.kind,
+            e.rangeLabel,
+            if (e.room.isNotEmpty) e.room,
+          ].join(' · ');
     final onAcc = _onAcc(palette);
     final minute = _now.hour * 60 + _now.minute;
     final left = running ? (e.end! - minute) : 0;
@@ -888,6 +890,15 @@ class DiaryScreenState extends State<DiaryScreen>
           children: [
             Positioned(top: -50, right: -34, child: circle(150, 0.10)),
             Positioned(bottom: -46, right: 44, child: circle(110, 0.07)),
+            if (_ice)
+              IceOverlay(
+                palette: palette,
+                borderRadius: BorderRadius.circular(20),
+                seed: iceSeed('hero|${e.subject}'),
+                cracks: 4,
+                glow: true,
+                lineColor: Colors.white,
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Column(
@@ -1030,6 +1041,7 @@ class DiaryScreenState extends State<DiaryScreen>
                 palette: palette,
                 dayLabel: dayLabel,
                 stylePack: widget.journal.stylePack,
+                ice: _ice && widget.journal.stylePack == 'auto',
                 progress: _progress(entries[i]),
                 dimmed: dim,
                 userMarkCode: entries[i].isExam
@@ -1220,6 +1232,7 @@ class _DayPill extends StatelessWidget {
     required this.isToday,
     required this.hasExam,
     required this.onTap,
+    this.ice = false,
   });
 
   final DateTime date;
@@ -1229,58 +1242,77 @@ class _DayPill extends StatelessWidget {
   final bool isToday;
   final bool hasExam;
   final VoidCallback onTap;
+  final bool ice;
 
   @override
   Widget build(BuildContext context) {
+    final label = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          '${date.day}',
+          style: TextStyle(
+            color: selected ? onAcc : palette.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 14.5,
+            height: 1.1,
+          ),
+        ),
+        Text(
+          weekdayShortUpper[date.weekday - 1],
+          style: TextStyle(
+            color: selected
+                ? onAcc.withOpacity(0.75)
+                : (ice ? palette.mute : palette.acc2.withOpacity(0.9)),
+            fontWeight: FontWeight.w700,
+            fontSize: 9,
+            letterSpacing: 0.4,
+            height: 1.1,
+          ),
+        ),
+      ],
+    );
+
     return GestureDetector(
       onTap: onTap,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected
-                  ? palette.acc
-                  : palette.soft.withOpacity(0.45),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: selected
-                    ? Colors.transparent
-                    : isToday
-                        ? palette.acc
-                        : palette.mute.withOpacity(0.22),
+          if (ice)
+            SizedBox(
+              height: 40,
+              child: IceSurface(
+                palette: palette,
+                borderRadius: BorderRadius.circular(14),
+                seed: 31 + date.day * 13 + date.month,
+                cracks: selected ? 2 : 1,
+                tint: selected ? palette.acc : null,
+                glow: selected,
+                outline: (!selected && isToday) ? palette.acc : null,
+                shadow: selected,
+                child: Center(child: label),
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '${date.day}',
-                  style: TextStyle(
-                    color: selected ? onAcc : palette.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14.5,
-                    height: 1.1,
-                  ),
+            )
+          else
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected
+                    ? palette.acc
+                    : palette.soft.withOpacity(0.45),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selected
+                      ? Colors.transparent
+                      : isToday
+                          ? palette.acc
+                          : palette.mute.withOpacity(0.22),
                 ),
-                Text(
-                  weekdayShortUpper[date.weekday - 1],
-                  style: TextStyle(
-                    color: selected
-                        ? onAcc.withOpacity(0.75)
-                        : palette.acc2.withOpacity(0.9),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 9,
-                    letterSpacing: 0.4,
-                    height: 1.1,
-                  ),
-                ),
-              ],
+              ),
+              child: label,
             ),
-          ),
           if (hasExam)
             Positioned(
               top: -3,

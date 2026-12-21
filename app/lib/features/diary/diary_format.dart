@@ -69,21 +69,44 @@ String _norm(String s) =>
     s.toLowerCase().replaceAll('ё', 'е').replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// В расписании у зачётных пар название приходит с временем впереди («14.20 Криминалистика»).
-String cleanSubject(String s) =>
-    s.replaceFirst(RegExp(r'^\s*\d{1,2}[.:]\d{2}\s+'), '').trim();
+String cleanSubject(String s) => s
+    .replaceFirst(RegExp(r'^\s*\d{1,2}[.:]\d{2}\s+'), '')
+    .replaceFirst(RegExp(r'\s+(диф\.?\s*)?зач[её]т\s*$', caseSensitive: false), '')
+    .trim();
+
+/// Одно и то же название предмета (с поправкой на хвосты и регистр).
+bool sameSubject(String a, String b) {
+  final x = _norm(cleanSubject(a));
+  final y = _norm(cleanSubject(b));
+  if (x.isEmpty || y.isEmpty) return false;
+  return x == y || x.startsWith(y) || y.startsWith(x);
+}
 
 /// Делит строку «Дешук А. В. · ауд. 3-403» на преподавателя и аудиторию.
+/// Понимает «ауд. 3-403», лекционный зал «Л/з № 2-404», спортгородок и спортзал.
 ({String teacher, String room}) splitDetail(String detail) {
   final clean = detail.replaceAll('\n', ' ').trim();
   final m = RegExp(
-    r'ауд\.?\s*\d[\w\-/]*(?:\s*,\s*\d[\w\-/]*)*(?:\s+МАШ)?',
+    r'ауд\.?\s*\d[\w\-/]*(?:\s*,\s*\d[\w\-/]*)*(?:\s+МАШ)?'
+    r'|Л\s*/\s*з\s*(?:№\s*)?\d[\d\-]*'
+    r'|с\s*/\s*зал|спортзал|спортгородок',
     caseSensitive: false,
   ).firstMatch(clean);
   if (m == null) return (teacher: clean, room: '');
-  final room = m
-      .group(0)!
-      .trim()
-      .replaceFirst(RegExp(r'^ауд\.?\s*', caseSensitive: false), 'ауд. ');
+  final raw = m.group(0)!.trim();
+  final String room;
+  if (RegExp(r'^Л\s*/\s*з', caseSensitive: false).hasMatch(raw)) {
+    final num = RegExp(r'\d[\d\-]*').firstMatch(raw)!.group(0)!;
+    room = 'Л/з $num';
+  } else if (RegExp(r'^с\s*/\s*зал|^спортзал', caseSensitive: false)
+      .hasMatch(raw)) {
+    room = 'спортзал';
+  } else if (RegExp(r'^спортгородок', caseSensitive: false).hasMatch(raw)) {
+    room = 'спортгородок';
+  } else {
+    room =
+        raw.replaceFirst(RegExp(r'^ауд\.?\s*', caseSensitive: false), 'ауд. ');
+  }
   var teacher = clean.substring(0, m.start) + ' ' + clean.substring(m.end);
   teacher = teacher.replaceAll('·', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   teacher = teacher.replaceAll(RegExp(r'^[,;\s]+|[,;\s]+$'), '');
@@ -150,7 +173,7 @@ List<DayEntry> buildDayEntries(Schedule schedule, String group, DateTime date) {
     final subj = cleanSubject(l.subject);
     ExamItem? match;
     for (final e in exams) {
-      if (_norm(e.subject) == _norm(subj)) {
+      if (!usedExams.contains(e) && sameSubject(e.subject, subj)) {
         match = e;
         break;
       }
