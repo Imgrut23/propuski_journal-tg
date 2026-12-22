@@ -26,7 +26,6 @@ const _months = [
   'ноября',
   'декабря'
 ];
-const _totalDays = 7 * 20;
 
 class DiaryScreen extends StatefulWidget {
   const DiaryScreen({
@@ -165,12 +164,23 @@ class DiaryScreenState extends State<DiaryScreen>
     return _cachedEntries;
   }
 
+  String? _daysGroup;
+  List<DateTime> _cachedDays = const [];
+
+  /// Дни дневника для выбранной группы (пустые дни сессии пропущены).
+  List<DateTime> get _days {
+    final group = widget.journal.group;
+    if (_daysGroup != group) {
+      _cachedDays = widget.schedule.diaryDays(group);
+      _daysGroup = group;
+    }
+    return _cachedDays;
+  }
+
+  /// Сам день, если он есть в дневнике, иначе ближайший следующий.
   DateTime _clampDate(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
-    final last = semesterStart.add(const Duration(days: _totalDays - 1));
-    if (day.isBefore(semesterStart)) return semesterStart;
-    if (day.isAfter(last)) return last;
-    return day;
+    return _days.firstWhere((d) => !d.isBefore(day), orElse: () => _days.last);
   }
 
   @override
@@ -183,8 +193,9 @@ class DiaryScreenState extends State<DiaryScreen>
 
   void _moveDay(int amount) {
     _dir = amount < 0 ? -1 : 1;
-    setState(() =>
-        _selectedDate = _clampDate(_selectedDate.add(Duration(days: amount))));
+    final days = _days;
+    final i = days.indexOf(_clampDate(_selectedDate)) + amount;
+    setState(() => _selectedDate = days[i.clamp(0, days.length - 1).toInt()]);
   }
 
   void _selectDate(DateTime date) {
@@ -195,12 +206,15 @@ class DiaryScreenState extends State<DiaryScreen>
   }
 
   Future<void> _pickDate() async {
-    final last = semesterStart.add(const Duration(days: _totalDays - 1));
+    final days = _days;
+    final allowed = days.toSet();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: semesterStart,
-      lastDate: last,
+      initialDate: _clampDate(_selectedDate),
+      firstDate: days.first,
+      lastDate: days.last,
+      selectableDayPredicate: (d) =>
+          allowed.contains(DateTime(d.year, d.month, d.day)),
     );
     if (picked != null) _selectDate(picked);
   }
@@ -560,9 +574,8 @@ class DiaryScreenState extends State<DiaryScreen>
           ),
           const SizedBox(height: 8),
           _DayCarousel(
-            first: semesterStart,
-            count: _totalDays,
-            selected: _selectedDate,
+            days: _days,
+            selected: _clampDate(_selectedDate),
             today: _dayOf(_now),
             palette: palette,
             onAcc: onAcc,
@@ -846,6 +859,8 @@ class DiaryScreenState extends State<DiaryScreen>
         final palette = resolveActivePalette(
             widget.journal.themeId, widget.journal.themeBrightness);
         final group = widget.journal.group;
+        // После смены группы выбранный день мог выпасть из дневника.
+        _selectedDate = _clampDate(_selectedDate);
         final entries = _entriesFor(group, _selectedDate);
         final period = widget.schedule.periodOn(group, _selectedDate);
         final payReminder = widget.journal.activePaymentReminder();
@@ -1093,8 +1108,7 @@ class DiaryScreenState extends State<DiaryScreen>
 /// Карусель дат: выбранный день крупно по центру, остальные уходят вглубь.
 class _DayCarousel extends StatefulWidget {
   const _DayCarousel({
-    required this.first,
-    required this.count,
+    required this.days,
     required this.selected,
     required this.today,
     required this.palette,
@@ -1103,8 +1117,7 @@ class _DayCarousel extends StatefulWidget {
     required this.onSelect,
   });
 
-  final DateTime first;
-  final int count;
+  final List<DateTime> days;
   final DateTime selected;
   final DateTime today;
   final ThemePalette palette;
@@ -1120,11 +1133,9 @@ class _DayCarouselState extends State<_DayCarousel> {
   /// Смещение пальцем, в днях.
   double _drag = 0;
 
-  DateTime _day(int i) => DateTime(
-      widget.first.year, widget.first.month, widget.first.day + i);
+  DateTime _day(int i) => widget.days[i];
 
-  int get _index =>
-      (widget.selected.difference(widget.first).inHours / 24).round();
+  int get _index => widget.days.indexOf(widget.selected);
 
   static double _at(List<double> v, double k) {
     final a = k.abs().clamp(0.0, 3.0);
@@ -1135,7 +1146,7 @@ class _DayCarouselState extends State<_DayCarousel> {
   void _end(double velocity, double step) {
     final fling = (velocity / step / 8).clamp(-4.0, 4.0);
     final target =
-        (_index - _drag - fling).round().clamp(0, widget.count - 1);
+        (_index - _drag - fling).round().clamp(0, widget.days.length - 1).toInt();
     setState(() => _drag = 0);
     widget.onSelect(_day(target));
   }
@@ -1148,16 +1159,31 @@ class _DayCarouselState extends State<_DayCarousel> {
     final h = _at(const [96.0, 80.0, 66.0, 54.0], k);
     final x = _at(const [0.0, 0.205, 0.345, 0.445], k) * width * k.sign;
     final ink = selected ? widget.onAcc : p.ink;
+    final weekdayColor =
+        ThemeData.estimateBrightnessForColor(p.soft) == Brightness.dark
+            ? const Color(0xFF74C98A)
+            : const Color(0xFF1F7A43);
     return Positioned(
       key: ValueKey(i),
       left: width / 2 + x - w / 2,
       top: (100 - h) / 2,
       width: w,
       height: h,
-      child: GestureDetector(
+      child: Opacity(
+        opacity: _at(const [1.0, 0.95, 0.75, 0.55], k),
+        child: GestureDetector(
         onTap: () => widget.onSelect(date),
         child: Container(
           decoration: BoxDecoration(
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: p.acc.withOpacity(0.4),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
             color: selected ? p.acc : p.soft,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
@@ -1174,19 +1200,19 @@ class _DayCarouselState extends State<_DayCarousel> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        weekdayShortUpper[date.weekday - 1],
-                        style: TextStyle(
-                          color: ink,
-                          fontWeight: FontWeight.w700,
-                          fontSize: _at(const [13.0, 11.0, 10.0, 9.0], k),
-                        ),
-                      ),
-                      Text(
                         '${date.day}',
                         style: TextStyle(
                           color: ink,
                           fontWeight: FontWeight.w800,
-                          fontSize: _at(const [30.0, 22.0, 18.0, 15.0], k),
+                          fontSize: _at(const [34.0, 25.0, 20.0, 16.0], k),
+                        ),
+                      ),
+                      Text(
+                        weekdayShortUpper[date.weekday - 1],
+                        style: TextStyle(
+                          color: selected ? ink.withOpacity(0.75) : weekdayColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: _at(const [14.0, 12.0, 10.0, 9.0], k),
                         ),
                       ),
                     ],
@@ -1194,13 +1220,38 @@ class _DayCarouselState extends State<_DayCarousel> {
                 ),
               ),
               if (widget.hasExam(date))
-                const Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Icon(Icons.circle, size: 7, color: Color(0xFFE5484D)),
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Icon(Icons.circle,
+                      size: 7,
+                      color: selected ? ink : const Color(0xFFE5484D)),
                 ),
             ],
           ),
+        ),
+        ),
+      ),
+    );
+  }
+
+  Widget _arrow(IconData icon, int step, String label) {
+    final target = _index + step;
+    final enabled = target >= 0 && target < widget.days.length;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => widget.onSelect(_day(target)) : null,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration:
+              BoxDecoration(color: widget.palette.soft, shape: BoxShape.circle),
+          child: Icon(icon,
+              color: widget.palette.ink.withOpacity(enabled ? 1 : 0.3)),
         ),
       ),
     );
@@ -1208,6 +1259,18 @@ class _DayCarouselState extends State<_DayCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _arrow(Icons.chevron_left_rounded, -1, 'Предыдущий день'),
+        const SizedBox(width: 4),
+        Expanded(child: _strip(context)),
+        const SizedBox(width: 4),
+        _arrow(Icons.chevron_right_rounded, 1, 'Следующий день'),
+      ],
+    );
+  }
+
+  Widget _strip(BuildContext context) {
     final still = MediaQuery.of(context).disableAnimations;
     return LayoutBuilder(
       builder: (context, box) {
@@ -1230,7 +1293,7 @@ class _DayCarouselState extends State<_DayCarousel> {
               builder: (_, pos, __) {
                 final visible = <int>[
                   for (var i = pos.floor() - 3; i <= pos.ceil() + 3; i++)
-                    if (i >= 0 && i < widget.count && (i - pos).abs() <= 3.5) i,
+                    if (i >= 0 && i < widget.days.length && (i - pos).abs() <= 3.5) i,
                 ]..sort((a, b) =>
                     (b - pos).abs().compareTo((a - pos).abs()));
                 return Stack(

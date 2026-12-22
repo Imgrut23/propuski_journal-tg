@@ -13,7 +13,6 @@ import '../codes/codes_screen.dart';
 import '../diary/diary_screen.dart';
 import '../hours/hours_screen.dart';
 import '../lectures/lectures_screen.dart';
-import 'menu_sheet.dart' show showInfoSheet;
 import '../settings/settings_sheet.dart';
 import '../journal/journal_screen.dart';
 import '../practice/practice_screen.dart';
@@ -95,7 +94,6 @@ class _HomeShellState extends State<HomeShell> {
     final off = j.journalOff && !j.isGuest;
     return [
       if (j.isSuperAdmin) SettingsAction('🛠', 'Сервис', () => _go(3)),
-      SettingsAction('ℹ️', 'Инфо и лог', () => showInfoSheet(context, j)),
       SettingsAction('🗓', 'Дата, PDF, календарь', () {
         _go(0);
         WidgetsBinding.instance.addPostFrameCallback(

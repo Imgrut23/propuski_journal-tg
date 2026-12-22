@@ -5,12 +5,26 @@ import 'app_settings.dart';
 
 /// Одна запись «Что нового». Новые записи добавляй В НАЧАЛО списка.
 class WhatsNewEntry {
-  const WhatsNewEntry(this.title, this.items);
+  const WhatsNewEntry(this.title, this.items, {this.icons = const []});
   final String title;
   final List<String> items;
+
+  /// Значки пунктов по порядку (для свежей записи).
+  final List<IconData> icons;
 }
 
 const List<WhatsNewEntry> kWhatsNew = [
+  WhatsNewEntry('Версия 28 — сессия и новая лента дат', [
+    'Лента дат: выбранный день крупно по центру, остальные уходят вглубь. Листайте пальцем или стрелками.',
+    'Сессия без пустых дней: с 4 января остаются только экзамены и консультации.',
+    'Весь январь виден: дневник доходит до последнего экзамена, 23 января.',
+    'Напоминания: настроена доставка уведомлений о парах и зачётах.',
+  ], icons: [
+    Icons.view_carousel_rounded,
+    Icons.school_rounded,
+    Icons.event_available_rounded,
+    Icons.notifications_active_rounded,
+  ]),
   WhatsNewEntry('Версия 28 — оформление, календарь и отчёт', [
     'Темы, цвета и стиль карточек собраны на одном экране «Оформление» с образцом.',
     'Новый выбор даты: точки по дням с парами, зачёты выделены красным.',
@@ -171,49 +185,39 @@ class WhatsNew {
                     shrinkWrap: true,
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     children: [
-                      for (var i = 0; i < entries.length; i++)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                          decoration: BoxDecoration(
-                            color: i == 0
-                                ? cs.primaryContainer.withOpacity(0.55)
-                                : cs.surfaceContainerHighest
-                                    .withOpacity(0.5),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                entries[i].title,
-                                style: text.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                        child: Text(
+                          entries.first.title,
+                          style: text.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      for (var i = 0; i < entries.first.items.length; i++)
+                        _FeatureCard(
+                          text: entries.first.items[i],
+                          icon: i < entries.first.icons.length
+                              ? entries.first.icons[i]
+                              : Icons.check_rounded,
+                        ),
+                      for (final e in entries.skip(1))
+                        ExpansionTile(
+                          shape: const Border(),
+                          tilePadding:
+                              const EdgeInsets.symmetric(horizontal: 4),
+                          childrenPadding:
+                              const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          title: Text(e.title, style: text.titleSmall),
+                          children: [
+                            for (final item in e.items)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text('•  $item',
+                                    style: text.bodyMedium
+                                        ?.copyWith(height: 1.35)),
                               ),
-                              const SizedBox(height: 8),
-                              for (final item in entries[i].items)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                            top: 2, right: 10),
-                                        child: Icon(Icons.check_circle,
-                                            size: 16, color: cs.primary),
-                                      ),
-                                      Expanded(
-                                        child: Text(item,
-                                            style: text.bodyMedium
-                                                ?.copyWith(height: 1.35)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
                         ),
                     ],
                   ),
@@ -235,6 +239,67 @@ class WhatsNew {
           ),
         );
       },
+    );
+  }
+}
+
+/// Карточка одного новшества: значок, заголовок и пояснение.
+/// Строка вида «Заголовок: пояснение»; без двоеточия — только текст.
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({required this.text, required this.icon});
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final styles = Theme.of(context).textTheme;
+    final cut = text.indexOf(': ');
+    final title = cut < 0 ? '' : text.substring(0, cut);
+    var body = cut < 0 ? text : text.substring(cut + 2);
+    if (body.isNotEmpty) body = body[0].toUpperCase() + body.substring(1);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.primary.withOpacity(0.22)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [cs.primary, cs.tertiary],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 22, color: cs.onPrimary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title.isNotEmpty)
+                  Text(title,
+                      style: styles.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(body,
+                    style: styles.bodyMedium?.copyWith(
+                        height: 1.35, color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

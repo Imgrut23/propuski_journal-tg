@@ -172,6 +172,28 @@ class Schedule {
     return (done, total);
   }
 
+  /// Дни, которые показывает дневник: семестр (20 недель), продлённый до
+  /// последнего экзамена. В сессию остаются только дни с экзаменами и
+  /// консультациями.
+  List<DateTime> diaryDays(String group) {
+    var end = DateTime(
+        semesterStart.year, semesterStart.month, semesterStart.day + 7 * 20 - 1);
+    for (final e in allExams(group)) {
+      final d = DateTime.parse(e.date);
+      if (d.isAfter(end)) end = d;
+    }
+    final out = <DateTime>[];
+    var d = semesterStart;
+    while (!d.isAfter(end)) {
+      final emptySessionDay = periodOn(group, d)?.type == 'session' &&
+          examsOn(group, d).isEmpty &&
+          lessonsOn(group, d).isEmpty;
+      if (!emptySessionDay) out.add(d);
+      d = DateTime(d.year, d.month, d.day + 1);
+    }
+    return out;
+  }
+
   List<ExamItem> allExams(String group) =>
       groupExams[group] ?? const <ExamItem>[];
 }
