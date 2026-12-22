@@ -1,0 +1,54 @@
+/* Мелкая доводка дневника на телефоне: поля по краям, скругление шапки,
+   обрезка длинных названий в полосках «вопросы к семинару».
+   :not(#_#_…) поднимает приоритет внутри слоя. */
+
+/* !important внутри первого слоя (neo) сильнее остальных правил сайта. */
+@layer neo {
+/* Карточки не прилипают к краям экрана и выровнены с шапкой. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView .lessons { padding-inline: 8px !important; box-sizing: border-box; }
+
+/* Большая карточка дня — с теми же полями. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView #nvHero { margin-inline: 8px !important; }
+
+/* Шапка скруглена со всех сторон, как карточки под ней. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView .sticky-bar.dv-top { border-radius: 20px !important; }
+
+/* Длинное название заканчивается многоточием, счётчик «2 ›» всегда виден. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView:is(.dv-fit-3, .dv-fit-4) .lesson-card details.seminar-q > summary {
+  display: block !important;
+  position: relative;
+  padding-right: 46px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView:is(.dv-fit-3, .dv-fit-4) .lesson-card details.seminar-q > summary::after {
+  position: absolute !important;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+}
+/* «Мой вопрос · N» длиннее счётчика. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView:is(.dv-fit-3, .dv-fit-4) .lesson-card details.seminar-q > summary[data-mine] { padding-right: 132px !important; }
+
+/* Во время пары вместо её обычной карточки — большая синяя, без дубля. */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView .lesson-card.nv-hero { display: none !important; }
+html.neo body #schedView .lesson-card.nv-done { opacity: .5; }
+html.neo body #nvHero { cursor: default; }
+html.neo body #nvHero .nv-q {
+  display: block; width: 100%; min-height: 44px; margin-top: 14px; padding: 10px 14px;
+  border: 0; border-radius: 14px; font: inherit; font-size: 13.5px; font-weight: 700;
+  text-align: center; cursor: pointer;
+  background: var(--card, #fff); color: var(--ink, #111);
+}
+html.neo body #nvHero .nv-q[hidden] { display: none; }
+
+/* Одна анимация: карточки по очереди мягко всплывают при открытии и смене дня. */
+@keyframes pl-rise { from { opacity: 0; translate: 0 14px; } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) body #schedView .panel.active .lesson-card {
+    animation: pl-rise .42s cubic-bezier(.22, 1, .36, 1) both !important;
+    animation-delay: calc(var(--i, 0) * 70ms) !important;
+  }
+}
+}

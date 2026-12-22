@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/schedule.dart';
-import 'calendar_export.dart';
+import 'export_sheets.dart';
 import '../../core/fx/fx3d.dart';
 import '../../core/journal_service.dart';
-import 'report_pdf.dart';
+import '../../shared/date_sheet.dart';
+import '../settings/appearance_screen.dart';
 import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
 import 'diary_format.dart';
@@ -194,15 +195,34 @@ class DiaryScreenState extends State<DiaryScreen>
     setState(() => _selectedDate = d);
   }
 
-  Future<void> _pickDate() async {
-    final last = semesterStart.add(const Duration(days: _totalDays - 1));
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate,
-      firstDate: semesterStart,
-      lastDate: last,
+  DayInfo _dayInfo(DateTime d) {
+    final group = widget.journal.group;
+    final entries = buildDayEntries(widget.schedule, group, d);
+    final exam = widget.schedule.examsOn(group, d).isNotEmpty;
+    if (entries.isEmpty) {
+      return DayInfo(
+          note: widget.schedule.periodOn(group, d)?.label ?? 'Пар нет');
+    }
+    return DayInfo(
+      dots: entries.length,
+      exam: exam,
+      note: entries.map((e) => e.subject).toSet().join(', '),
     );
-    if (picked != null) _selectDate(picked);
+  }
+
+  Future<void> _pickDate() async {
+    final today = _dayOf(_now);
+    final next = _nextStudyDay(today);
+    final picked = await showDateSheet(
+      context,
+      initial: _selectedDate,
+      first: semesterStart,
+      last: DateTime(semesterStart.year, semesterStart.month,
+          semesterStart.day + _totalDays - 1),
+      infoOf: _dayInfo,
+      nextStudy: _dayInfo(next).dots > 0 ? next : null,
+    );
+    if (picked != null && mounted) _selectDate(picked);
   }
 
   void _showExamsModal(String group) {
@@ -288,161 +308,6 @@ class DiaryScreenState extends State<DiaryScreen>
           ),
         );
       },
-    );
-  }
-
-  void _openQuickThemeSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => AnimatedBuilder(
-        animation: widget.journal,
-        builder: (ctx, _) {
-          final cs = Theme.of(ctx).colorScheme;
-          final isDarkPref = themeModeIsDark(widget.journal.themeBrightness);
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.72,
-            maxChildSize: 0.92,
-            builder: (_, scrollCtrl) => ListView(
-              controller: scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Оформление и темы',
-                        style: Theme.of(ctx)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'auto', label: Text('Авто')),
-                        ButtonSegment(value: 'light', label: Text('День')),
-                        ButtonSegment(value: 'dark', label: Text('Ночь')),
-                      ],
-                      selected: {widget.journal.themeBrightness},
-                      onSelectionChanged: (s) =>
-                          widget.journal.setThemeBrightness(s.first),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text('Вид карточек',
-                    style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final sp in stylePackOptions)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text('${sp.icon} ${sp.name}'),
-                            selected: widget.journal.stylePack == sp.id,
-                            onSelected: (_) =>
-                                widget.journal.setStylePack(sp.id),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text('Авто-темы',
-                    style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('🌤 Небо (7 фаз)'),
-                      selected: widget.journal.themeId == 'sky',
-                      onSelected: (_) => widget.journal.setTheme('sky'),
-                    ),
-                    ChoiceChip(
-                      label: const Text('🗓 Сезон (авто)'),
-                      selected: widget.journal.themeId == 'season',
-                      onSelected: (_) => widget.journal.setTheme('season'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text('Все темы (${appThemes.length})',
-                    style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
-                const SizedBox(height: 8),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisExtent: 74,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: appThemes.length,
-                  itemBuilder: (_, i) {
-                    final t = appThemes[i];
-                    final pal = isDarkPref ? t.dark : t.light;
-                    final sel = widget.journal.themeId == t.id;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => widget.journal.setTheme(t.id),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: pal.card,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: sel ? pal.acc : pal.mute.withOpacity(0.25),
-                            width: sel ? 2 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(t.icon, style: const TextStyle(fontSize: 18)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                t.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: pal.ink,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                            if (sel)
-                              Icon(Icons.check_circle_rounded,
-                                  color: pal.acc, size: 16),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -563,73 +428,68 @@ class DiaryScreenState extends State<DiaryScreen>
   void _openActions(ThemePalette palette) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (ctx) {
         final group = widget.journal.group;
-        return SafeArea(
+
+        Widget tile(IconData icon, String title, String sub, VoidCallback onTap) =>
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: palette.soft.withOpacity(0.55),
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: palette.acc,
+                    foregroundColor: palette.onAcc,
+                    child: Icon(icon, size: 20),
+                  ),
+                  title: Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text(sub),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onTap();
+                  },
+                ),
+              ),
+            );
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: const Icon(Icons.calendar_today_outlined),
-                title: const Text('Выбрать дату'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickDate();
-                },
-              ),
+              tile(
+                  Icons.calendar_month_rounded,
+                  'Выбрать дату',
+                  '${_selectedDate.day} ${_months[_selectedDate.month - 1]}',
+                  _pickDate),
               if (widget.schedule.allExams(group).isNotEmpty)
-                ListTile(
-                  leading: const Icon(Icons.school_outlined),
-                  title: const Text('Зачёты и экзамены'),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _showExamsModal(group);
-                  },
-                ),
+                tile(Icons.school_outlined, 'Зачёты и экзамены',
+                    'Расписание сессии', () => _showExamsModal(group)),
               if (!widget.journal.isGuest && !widget.journal.journalOff)
-                ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_outlined),
-                  title: const Text('Отчёт по пропускам (PDF)'),
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    Navigator.pop(ctx);
-                    var ok = false;
-                    try {
-                      ok = await exportAbsenceReport(widget.journal);
-                    } catch (_) {}
-                    if (!ok) {
-                      messenger.showSnackBar(const SnackBar(
-                          content: Text('Не получилось открыть PDF')));
-                    }
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.event_available_outlined),
-                title: const Text('Расписание в календарь'),
-                onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  Navigator.pop(ctx);
-                  var ok = false;
-                  try {
-                    ok = await exportCalendar(widget.schedule, group);
-                  } catch (_) {}
-                  if (!ok) {
-                    messenger.showSnackBar(const SnackBar(
-                        content: Text(
-                            'Не получилось: нет пар или нечем открыть файл календаря')));
-                  }
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('Оформление и темы'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openQuickThemeSheet(context);
-                },
-              ),
-              const SizedBox(height: 8),
+                tile(
+                    Icons.picture_as_pdf_outlined,
+                    'Отчёт по пропускам',
+                    'PDF за выбранный период',
+                    () => showReportSheet(context, widget.journal)),
+              tile(
+                  Icons.event_available_outlined,
+                  'Расписание в календарь',
+                  'Пары, зачёты и напоминания',
+                  () => showCalendarSheet(context, widget.schedule, group)),
+              tile(
+                  Icons.palette_outlined,
+                  'Оформление',
+                  'Тема, цвета и стиль карточек',
+                  () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) =>
+                          AppearanceScreen(journal: widget.journal)))),
             ],
           ),
         );
@@ -835,37 +695,22 @@ class DiaryScreenState extends State<DiaryScreen>
     return 'Осталось ${pairsWord(left)}';
   }
 
+  /// Большая карточка идущей пары. До пары и после неё её нет.
   Widget _buildHero(
     ThemePalette palette,
     List<DayEntry> entries,
-    int? target,
-    bool running,
+    int idx,
   ) {
-    final finished = target == null && _isToday;
-    final idx = target ?? 0;
     final e = entries[idx];
-    final upcoming = target != null;
-    final kicker = upcoming
-        ? '${running ? 'СЕЙЧАС' : 'ДАЛЬШЕ'} · ПАРА ${idx + 1} ИЗ ${entries.length}'
-        : finished
-            ? 'НА СЕГОДНЯ ВСЁ'
-            : '${weekdayShortUpper[_selectedDate.weekday - 1]} ${_selectedDate.day} · ${pairsWord(entries.length).toUpperCase()}';
-    final title = upcoming
-        ? e.subject
-        : finished
-            ? 'Пары закончились'
-            : 'Первая пара · ${e.subject}';
-    final meta = finished
-        ? 'Было ${pairsWord(entries.length)}'
-        : [
-            if (e.kind.isNotEmpty) e.kind,
-            e.rangeLabel,
-            if (e.room.isNotEmpty) e.room,
-          ].join(' · ');
+    final kicker = 'СЕЙЧАС · ПАРА ${idx + 1} ИЗ ${entries.length}';
+    final meta = [
+      if (e.kind.isNotEmpty) e.kind,
+      e.rangeLabel,
+      if (e.room.isNotEmpty) e.room,
+    ].join(' · ');
     final onAcc = _onAcc(palette);
     final minute = _now.hour * 60 + _now.minute;
-    final left = running ? (e.end! - minute) : 0;
-    final inMin = running ? 0 : (e.start! - minute);
+    final left = e.end! - minute;
 
     // Объёмный шар: свет сверху слева, тень снизу справа.
     Widget sphere(double size) => Container(
@@ -966,7 +811,7 @@ class DiaryScreenState extends State<DiaryScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    title,
+                    e.subject,
                     style: TextStyle(
                       color: onAcc,
                       fontWeight: FontWeight.w900,
@@ -984,27 +829,32 @@ class DiaryScreenState extends State<DiaryScreen>
                     ),
                   ),
                   const SizedBox(height: 3),
-                  if (upcoming) Text(
-                    running
-                        ? 'осталось ${fmtDuration(left)}'
-                        : 'через ${fmtDuration(inMin)}',
+                  Text(
+                    'осталось ${fmtDuration(left)}',
                     style: TextStyle(
                       color: onAcc,
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
                     ),
                   ),
-                  if (running) ...[
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(99),
-                      child: LinearProgressIndicator(
-                        value: ((minute - e.start!) / (e.end! - e.start!))
-                            .clamp(0.0, 1.0),
-                        minHeight: 6,
-                        backgroundColor: Colors.black.withOpacity(0.15),
-                        valueColor: AlwaysStoppedAnimation<Color>(onAcc),
-                      ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: ((minute - e.start!) / (e.end! - e.start!))
+                          .clamp(0.0, 1.0),
+                      minHeight: 6,
+                      backgroundColor: Colors.black.withOpacity(0.15),
+                      valueColor: AlwaysStoppedAnimation<Color>(onAcc),
+                    ),
+                  ),
+                  if (!e.isExam && !e.isAssessment) ...[
+                    const SizedBox(height: 8),
+                    MaterialBar(
+                      subject: e.subject,
+                      kind: e.kind,
+                      detail: e.teacher,
+                      palette: palette,
                     ),
                   ],
                 ],
@@ -1087,38 +937,29 @@ class DiaryScreenState extends State<DiaryScreen>
         final children = <Widget>[];
         if (period != null) children.add(_PeriodBanner(period: period));
 
-        if (entries.isNotEmpty) {
-          final idx = hero?.$1;
-          children.add(
-              _buildHero(palette, entries, idx, hero?.$2 ?? false));
-          // Вопросы к паре из верхней карточки: в списке ниже её нет.
-          if (idx != null && !entries[idx].isExam && !entries[idx].isAssessment) {
-            children.add(MaterialBar(
-              subject: entries[idx].subject,
-              kind: entries[idx].kind,
-              detail: entries[idx].teacher,
-              palette: palette,
-            ));
+        // Идёт пара — она наверху большой карточкой и в списке не повторяется.
+        // Иначе просто расписание по порядку.
+        final running = hero != null && hero.$2 ? hero.$1 : null;
+        if (running != null) {
+          children.add(_buildHero(palette, entries, running));
+          if (running < entries.length - 1) {
+            children.add(_sectionLabel(palette, 'ДАЛЬШЕ'));
+            for (int i = running + 1; i < entries.length; i++) {
+              children.add(card(i));
+            }
           }
-          if (idx != null) {
-            if (idx < entries.length - 1) {
-              children.add(_sectionLabel(palette, 'ДАЛЬШЕ'));
-              for (int i = idx + 1; i < entries.length; i++) {
-                children.add(card(i));
-              }
+          if (running > 0) {
+            children.add(_sectionLabel(palette, 'БЫЛО'));
+            for (int i = 0; i < running; i++) {
+              children.add(card(i, dim: true));
             }
-            if (idx > 0) {
-              children.add(_sectionLabel(palette, 'БЫЛО'));
-              for (int i = 0; i < idx; i++) {
-                children.add(card(i, dim: true));
-              }
-            }
-          } else {
+          }
+        } else {
+          final minute = _now.hour * 60 + _now.minute;
+          for (int i = 0; i < entries.length; i++) {
+            final end = entries[i].end;
             children.add(
-                _sectionLabel(palette, _isToday ? 'БЫЛО' : 'РАСПИСАНИЕ ДНЯ'));
-            for (int i = 0; i < entries.length; i++) {
-              children.add(card(i, dim: _isToday));
-            }
+                card(i, dim: _isToday && end != null && end <= minute));
           }
         }
 

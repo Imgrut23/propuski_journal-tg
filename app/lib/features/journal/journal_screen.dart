@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/journal_service.dart';
 import 'roll_call.dart';
+import '../../shared/date_sheet.dart';
 
 class JournalScreen extends StatefulWidget {
   const JournalScreen({super.key, required this.journal});
@@ -15,13 +16,21 @@ class _JournalScreenState extends State<JournalScreen> {
   String _search = '';
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(2025, 9, 1),
-      lastDate: DateTime(2028, 8, 31),
+    final picked = await showDateSheet(
+      context,
+      initial: _date,
+      first: DateTime(2025, 9, 1),
+      last: DateTime(2028, 8, 31),
+      infoOf: (d) {
+        final n = widget.journal.students
+            .where((s) => !widget.journal.getMark(d, s).isEmpty)
+            .length;
+        return DayInfo(
+            dots: n > 0 ? 1 : 0,
+            note: n > 0 ? 'Отмечено студентов: $n' : 'Отметок нет');
+      },
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
   void _openBulkSheet() {
