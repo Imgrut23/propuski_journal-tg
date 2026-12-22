@@ -1,0 +1,74 @@
+# Залейте в корень репозитория файл update.zip — он сам распакуется и запустит сборки.
+name: Apply update
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ update.zip ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: apply-update
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Распаковать, закоммитить и запустить сборки
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -f update.zip ] || { echo "update.zip не найден"; exit 0; }
+          tmp="$(mktemp -d)"
+          unzip -q update.zip -d "$tmp"
+
+          # Если внутри архива одна общая папка (например, «проект-main»), берём её содержимое.
+          src="$tmp"
+          if [ "$(ls -A "$src" | wc -l)" -eq 1 ]; then
+            one="$(ls -A "$src")"
+            case "$one" in
+              web|app|backend|docs|tools) ;;
+              *) if [ -d "$src/$one" ]; then src="$src/$one"; fi ;;
+            esac
+          fi
+
+          # Служебные папки и ссылки из архива не применяются.
+          rm -rf "$src/.git" "$src/.github"
+          find "$src" -type l -delete
+
+          # _delete.txt — список файлов, которые нужно удалить (по одному в строке).
+          if [ -f "$src/_delete.txt" ]; then
+            while IFS= read -r f || [ -n "$f" ]; do
+              f="${f%$'\r'}"
+              case "$f" in ''|/*|*..*|.git*) continue ;; esac
+              rm -f -- "$f"
+            done < "$src/_delete.txt"
+            rm "$src/_delete.txt"
+          fi
+
+          cp -a "$src/." .
+          rm -f update.zip
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Изменений нет"; exit 0; fi
+          changed="$(git diff --cached --name-only)"
+          git commit -m "Обновление из update.zip"
+          git push
+
+          # Коммит от Actions сам сборки не запускает, поэтому запускаем их явно.
+          if grep -q '^web/' <<< "$changed"; then
+            gh workflow run pages.yml --ref main
+          fi
+          if grep -qE '^(app/|web/icons/|web/data/.*\.bin$)' <<< "$changed"; then
+            gh workflow run flutter.yml --ref main
+          fi
