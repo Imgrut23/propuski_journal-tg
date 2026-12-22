@@ -345,7 +345,7 @@ class JournalController extends ChangeNotifier {
       !isGuest && _santaActive ? _santaMap[_currentUser!] : null;
   List<String> get lastRandomNames => _lastRandomNames;
   String get lastRandomBy => _lastRandomBy;
-  String get themeId => _themeId;
+  String get themeId => 'lime'; // цветовые темы убраны
   String get themeBrightness => _themeBrightness;
   String get stylePack => _stylePack;
   bool get loading => _loading;

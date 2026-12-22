@@ -6,7 +6,6 @@ import '../../core/theme/theme_registry.dart';
 import '../../core/update_service.dart';
 import '../../core/whats_new.dart';
 import 'app_extras.dart';
-import 'appearance_screen.dart';
 
 /// Дополнительное действие внутри «Настроек» (раньше лежало в меню).
 class SettingsAction {
@@ -104,8 +103,54 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                       fontSize: 13)),
             );
 
+        Widget quick(String icon, String label, bool active, VoidCallback onTap,
+            {bool enabled = true}) {
+          return Expanded(
+            child: Opacity(
+              opacity: enabled ? 1 : 0.45,
+              child: Semantics(
+                button: true,
+                toggled: active,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: enabled
+                      ? () {
+                          tapVibration();
+                          onTap();
+                        }
+                      : null,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: active ? pal.acc : pal.soft,
+                          shape: BoxShape.circle,
+                        ),
+                        child:
+                            Text(icon, style: const TextStyle(fontSize: 26)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: pal.ink, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
         void open(Widget page) => Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
+
+        final styleName = stylePackOptions
+            .firstWhere((o) => o.id == j.stylePack,
+                orElse: () => stylePackOptions.first)
+            .name;
 
         final content = Container(
           constraints: const BoxConstraints(maxWidth: 520),
@@ -154,20 +199,25 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                       ],
                     ),
                     const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        quick('📳', 'Вибрация', s.vib, () => s.setVib(!s.vib)),
+                        quick('🌑', 'OLED', s.oled, () => s.setOled(!s.oled)),
+                      ],
+                    ),
                     if (_msg.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
                         child: Text(_msg,
                             style: TextStyle(color: pal.mute, fontSize: 12.5)),
                       ),
-                    _Group(pal: pal, children: [
-                      _Item('🎨', 'Оформление',
-                          value: themeTitle(j.themeId),
-                          onTap: () => open(AppearanceScreen(journal: j))),
-                      _Item('📳', 'Вибрация',
-                          value: s.vib ? 'Вкл' : 'Выкл',
-                          onTap: () => s.setVib(!s.vib)),
-                    ]),
+                    caption('Тема'),
+                    seg(const [
+                      _Opt('auto', 'Авто'),
+                      _Opt('light', 'Светлая'),
+                      _Opt('dark', 'Тёмная'),
+                    ], j.themeBrightness, j.setThemeBrightness),
                     caption('Плавность'),
                     seg(const [
                       _Opt('auto', 'Авто'),
@@ -176,6 +226,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                     ], s.perf, s.setPerf),
                     caption('Ещё'),
                     _Group(pal: pal, children: [
+                      _Item('🎭', 'Стиль карточек',
+                          value: styleName,
+                          onTap: () => open(_StylePage(journal: j))),
                       for (final a in widget.actions)
                         _Item(a.icon, a.label, danger: a.danger, onTap: () {
                           Navigator.of(context).pop();
@@ -365,6 +418,25 @@ class _SubPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _StylePage extends StatelessWidget {
+  const _StylePage({required this.journal});
+  final JournalController journal;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SubPage(
+      journal: journal,
+      title: 'Стиль карточек',
+      items: (context) => [
+        for (final o in stylePackOptions)
+          _Item(o.icon, o.name,
+              checked: journal.stylePack == o.id,
+              onTap: () => journal.setStylePack(o.id)),
+      ],
     );
   }
 }

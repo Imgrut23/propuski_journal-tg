@@ -142,13 +142,6 @@ class PrefsSync {
       final newStyle = styleOk ? style : 'auto';
       if (newStyle != j.stylePack) await j.setStylePack(newStyle);
 
-      final tp = d['set:tp']?.toString();
-      if (tp != null && _isWebTheme(tp)) {
-        if (tp != j.themeId) await j.setTheme(tp);
-      } else if (_isWebTheme(j.themeId)) {
-        await j.setTheme('lime'); // на сайте тема сброшена на стандартную
-      }
-
       (await SharedPreferences.getInstance()).setString(_tKey, '$t');
     } finally {
       _lastSnap = jsonEncode(_snapshot());
