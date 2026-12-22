@@ -44,10 +44,6 @@ class _SnowCardState extends State<SnowCard>
     final rate = _x.abs() > 3.5 ? -1.2 : 1 / 15;
     _depth = (_depth + rate * dt).clamp(0.0, 1.0);
     _age += dt;
-    if (t > _nextCrack) {
-      _nextCrack = t + 6 + _rnd.nextDouble() * 8;
-      _crack();
-    }
     _frame.value++;
   }
 
