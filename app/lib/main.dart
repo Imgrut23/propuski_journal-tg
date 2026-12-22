@@ -12,6 +12,7 @@ import 'core/theme/theme_registry.dart';
 import 'core/update_service.dart';
 import 'features/home/home_shell.dart';
 import 'core/theme/theme_backdrop.dart';
+import 'shared/ui_kit.dart';
 
 void main() {
   // Все http-запросы к базе получают анонимный токен Firebase (см. core/fb_auth.dart)
@@ -120,7 +121,7 @@ class _ZhurnalAppState extends State<ZhurnalApp> with WidgetsBindingObserver {
               if (!snap.hasData) {
                 return Scaffold(
                   backgroundColor: palette.page,
-                  body: const Center(child: CircularProgressIndicator()),
+                  body: SkeletonList(base: palette.card),
                 );
               }
               return HomeShell(

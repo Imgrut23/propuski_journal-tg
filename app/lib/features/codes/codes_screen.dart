@@ -5,6 +5,7 @@ import 'codes_service.dart';
 import '../../core/journal_service.dart';
 import '../../core/theme/theme_registry.dart';
 import '../../shared/material_page.dart';
+import '../../shared/ui_kit.dart';
 
 /// «⚖️ Кодексы»: карточки кодексов → список статей с поиском → статья.
 /// Открывается отдельной страницей поверх приложения, как оверлей на сайте.
@@ -148,14 +149,15 @@ class _CodesScreenState extends State<CodesScreen> {
             title: '⚖️ Кодексы',
             atRoot: true,
             onUp: () {},
-            body: Center(
-              child: _loading
-                  ? const CircularProgressIndicator()
-                  : Text(
-                      'Кодексы не найдены',
-                      style: TextStyle(color: pal.mute),
-                    ),
-            ),
+            body: _loading
+                ? SkeletonList(base: pal.card)
+                : EmptyState(
+                    emoji: '⚖️',
+                    title: 'Кодексы не найдены',
+                    subtitle: 'Проверьте интернет и откройте раздел ещё раз',
+                    color: pal.card,
+                    mute: pal.mute,
+                  ),
           );
         }
 

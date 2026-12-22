@@ -8,6 +8,7 @@ import '../../core/journal_service.dart';
 import 'lectures_service.dart';
 import '../../core/theme/theme_registry.dart';
 import 'pdf_view_screen.dart';
+import '../../shared/ui_kit.dart';
 
 /// Раздел «Лекции»: список папок и файлов с сайта, просмотр PDF.
 /// Остальные форматы (PPTX, DOCX и т. д.) открываются во внешнем приложении.
@@ -456,11 +457,17 @@ class _LecturesScreenState extends State<LecturesScreen> {
                 ],
                 Expanded(
                   child: _loading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? SkeletonList(base: pal.card)
                       : _error != null
                           ? _message(_error!, pal)
                           : _items.isEmpty
-                              ? _message('Здесь пусто.', pal, retry: false)
+                              ? EmptyState(
+                                  emoji: '📚',
+                                  title: 'Здесь пока пусто',
+                                  subtitle: 'Потяните вниз, чтобы обновить',
+                                  color: pal.card,
+                                  mute: pal.mute,
+                                )
                               : RefreshIndicator(
                                   onRefresh: () => _load(force: true),
                                   child: ListView.builder(

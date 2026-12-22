@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/app_settings.dart';
 import '../../core/journal_service.dart';
+import '../../core/reminders.dart';
 import '../../core/theme/theme_registry.dart';
 import '../../core/update_service.dart';
 import '../../core/whats_new.dart';
@@ -234,6 +235,9 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                           Navigator.of(context).pop();
                           a.onTap();
                         }),
+                      _Item('🔔', 'Напоминания',
+                          value: Reminders.instance.on ? 'вкл' : 'выкл',
+                          onTap: () => showRemindersSheet(context)),
                       _Item('ℹ️', 'О дневнике',
                           onTap: () => open(_AboutPage(journal: j))),
                     ]),

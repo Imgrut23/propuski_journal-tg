@@ -1,7 +1,7 @@
 name: zhurnal
 description: Журнал пропусков — нативное приложение для Android (4501 и другие группы).
 publish_to: "none"
-version: 27.4.0+1
+version: 28.0.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -22,6 +22,8 @@ dependencies:
   pdfx: ^2.9.2
   pointycastle: ^3.9.1
   crypto: ^3.0.3
+  flutter_local_notifications: ^17.2.4
+  timezone: ^0.9.4
 
 dev_dependencies:
   flutter_test:

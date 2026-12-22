@@ -6,7 +6,9 @@ import '../../data/schedule.dart';
 import '../../core/journal_service.dart';
 import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
+import '../../core/reminders.dart';
 import '../../core/whats_new.dart';
+import '../../shared/ui_kit.dart';
 import '../codes/codes_screen.dart';
 import '../diary/diary_screen.dart';
 import '../hours/hours_screen.dart';
@@ -57,6 +59,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      Reminders.instance.attach(widget.schedule, widget.journal);
+      await Onboarding.showIfNeeded(context);
+      if (!mounted) return;
       await WhatsNew.showIfNeeded(context);
       if (!mounted) return;
       widget.onCheckUpdates(context);

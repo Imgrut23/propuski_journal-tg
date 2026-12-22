@@ -98,7 +98,8 @@ class UpdateService {
           versionName: remoteVersion,
           buildNumber: remoteBuild,
           apkUrl: apkUrl,
-          releaseNotes: 'Доступна новая сборка приложения ($tagName).',
+          releaseNotes:
+              'Доступна новая версия ${prettyVersion(remoteVersion)}, сборка $remoteBuild.',
         ),
       );
     } catch (e) {
@@ -161,7 +162,7 @@ class UpdateService {
         versionName: remoteVersion,
         buildNumber: remoteBuild,
         apkUrl: '$_winBase/zhurnal-setup.exe',
-        releaseNotes: 'Доступна новая версия приложения ($tag). '
+        releaseNotes: 'Доступна новая версия ${prettyVersion(remoteVersion)}, сборка $remoteBuild. '
             'Установка пройдёт автоматически, приложение перезапустится.',
       ),
     );
@@ -328,48 +329,131 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Доступно обновление ${prettyVersion(widget.info.versionName)}'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (widget.info.releaseNotes.isNotEmpty) ...[
-            Text(
-              widget.info.releaseNotes,
-              style: Theme.of(context).textTheme.bodyMedium,
+    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Dialog(
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [cs.primary, cs.tertiary],
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: cs.onPrimary.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.system_update_alt, color: cs.onPrimary),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Доступно обновление',
+                          style: text.titleMedium?.copyWith(
+                            color: cs.onPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Версия ${prettyVersion(widget.info.versionName)}',
+                          style: text.bodyMedium?.copyWith(
+                            color: cs.onPrimary.withOpacity(0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-          ],
-          if (_downloading) ...[
-            LinearProgressIndicator(value: _progress),
-            const SizedBox(height: 8),
-            Text(
-              _progress != null
-                  ? 'Загрузка: ${(_progress! * 100).toStringAsFixed(0)}%'
-                  : 'Загрузка...',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.info.releaseNotes.isNotEmpty)
+                    Text(
+                      widget.info.releaseNotes,
+                      style: text.bodyMedium?.copyWith(height: 1.4),
+                    ),
+                  if (_downloading) ...[
+                    const SizedBox(height: 16),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                          value: _progress, minHeight: 8),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _progress != null
+                          ? 'Загрузка: ${(_progress! * 100).toStringAsFixed(0)}%'
+                          : 'Загрузка...',
+                      style: text.bodySmall,
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: TextStyle(color: cs.error),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Row(
+                children: [
+                  if (!_downloading)
+                    Expanded(
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Позже'),
+                      ),
+                    ),
+                  if (!_downloading) const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                      ),
+                      onPressed: _downloading ? null : _downloadAndInstall,
+                      child: const Text('Обновить'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        if (!_downloading)
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Позже'),
-          ),
-        FilledButton(
-          onPressed: _downloading ? null : _downloadAndInstall,
-          child: const Text('Обновить'),
         ),
-      ],
+      ),
     );
   }
 }

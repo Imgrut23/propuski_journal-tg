@@ -4,7 +4,8 @@ import '../../data/schedule.dart';
 import 'calendar_export.dart';
 import '../../core/fx/fx3d.dart';
 import '../../core/journal_service.dart';
-import 'report_pdf.dart';
+import 'export_sheets.dart';
+import 'exam_countdown.dart';
 import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
 import 'diary_format.dart';
@@ -435,34 +436,17 @@ class DiaryScreenState extends State<DiaryScreen>
                 ListTile(
                   leading: const Icon(Icons.picture_as_pdf_outlined),
                   title: const Text('Отчёт по пропускам (PDF)'),
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
+                  onTap: () {
                     Navigator.pop(ctx);
-                    var ok = false;
-                    try {
-                      ok = await exportAbsenceReport(widget.journal);
-                    } catch (_) {}
-                    if (!ok) {
-                      messenger.showSnackBar(const SnackBar(
-                          content: Text('Не получилось открыть PDF')));
-                    }
+                    showReportSheet(context, widget.journal);
                   },
                 ),
               ListTile(
                 leading: const Icon(Icons.event_available_outlined),
                 title: const Text('Расписание в календарь'),
-                onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
+                onTap: () {
                   Navigator.pop(ctx);
-                  var ok = false;
-                  try {
-                    ok = await exportCalendar(widget.schedule, group);
-                  } catch (_) {}
-                  if (!ok) {
-                    messenger.showSnackBar(const SnackBar(
-                        content: Text(
-                            'Не получилось: нет пар или нечем открыть файл календаря')));
-                  }
+                  showCalendarSheet(context, widget.schedule, group);
                 },
               ),
               const SizedBox(height: 8),
@@ -569,6 +553,10 @@ class DiaryScreenState extends State<DiaryScreen>
                 ),
               ),
             ],
+          ),
+          ExamCountdown(
+            exams: widget.schedule.allExams(widget.journal.group),
+            palette: palette,
           ),
           const SizedBox(height: 8),
           _DayCarousel(
