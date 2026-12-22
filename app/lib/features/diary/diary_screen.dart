@@ -10,6 +10,7 @@ import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
 import 'diary_format.dart';
 import 'lesson_card.dart';
+import 'material_bar.dart';
 
 const _months = [
   'января',
@@ -467,7 +468,7 @@ class DiaryScreenState extends State<DiaryScreen>
         widget.schedule.pairsProgress(widget.journal.group, _now);
     if (total == 0) return '';
     final pct = (done * 100 / total).round();
-    return '$pct% ПАР ПРОЙДЕНО';
+    return '$pct% пройдено';
   }
 
   String _weekRange() {
@@ -1090,6 +1091,15 @@ class DiaryScreenState extends State<DiaryScreen>
           final idx = hero?.$1;
           children.add(
               _buildHero(palette, entries, idx, hero?.$2 ?? false));
+          // Вопросы к паре из верхней карточки: в списке ниже её нет.
+          if (idx != null && !entries[idx].isExam && !entries[idx].isAssessment) {
+            children.add(MaterialBar(
+              subject: entries[idx].subject,
+              kind: entries[idx].kind,
+              detail: entries[idx].teacher,
+              palette: palette,
+            ));
+          }
           if (idx != null) {
             if (idx < entries.length - 1) {
               children.add(_sectionLabel(palette, 'ДАЛЬШЕ'));
