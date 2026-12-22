@@ -5,11 +5,14 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: write
 jobs:
   unzip:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - name: Unpack and commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,4 +32,7 @@ jobs:
           git add -A
           git commit -m "Update from zip"
           git push
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
+          if ! git diff --quiet HEAD~1 -- app web/data web/icons; then
+            gh workflow run flutter.yml --ref "$GITHUB_REF_NAME"
+          fi
+          gh workflow run pages.yml --ref "$GITHUB_REF_NAME" || gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
