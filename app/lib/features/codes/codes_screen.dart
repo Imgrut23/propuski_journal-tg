@@ -168,14 +168,12 @@ class _CodesScreenState extends State<CodesScreen> {
             onUp: () {},
             body: matGrid([
               for (var i = 0; i < _codes.length; i++)
-                MatCard(
-                  pal: pal,
-                  emoji: _emoji(_codes[i]),
+                _Book(
+                  color: _bookColors[i % _bookColors.length],
                   title: _codes[i].shortName.isNotEmpty
                       ? _codes[i].shortName
                       : _codes[i].topic,
                   sub: _codes[i].topic,
-                  count: '${_codes[i].articles.length} ст.',
                   onTap: () => setState(() {
                     _codeIdx = i;
                     _shown = 40;
@@ -264,9 +262,20 @@ class _CodesScreenState extends State<CodesScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                SelectableText(
-                  art.text,
-                  style: TextStyle(color: pal.ink, height: 1.5, fontSize: 15),
+                _Fade(
+                  key: ValueKey(art.number),
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F1E3),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: SelectableText(
+                      art.text,
+                      style: const TextStyle(
+                          color: Color(0xFF33291F), height: 1.55, fontSize: 15.5),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -341,4 +350,81 @@ class _CodesScreenState extends State<CodesScreen> {
       },
     );
   }
+}
+
+const _bookColors = [
+  Color(0xFF7D2431),
+  Color(0xFF1D4A74),
+  Color(0xFF7A5314),
+  Color(0xFF17594A),
+];
+
+/// Единственная анимация: плавное появление.
+class _Fade extends StatelessWidget {
+  const _Fade({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        builder: (_, v, c) => Opacity(opacity: v, child: c),
+        child: child,
+      );
+}
+
+/// Обложка кодекса с золотой рамкой.
+class _Book extends StatelessWidget {
+  const _Book({
+    required this.color,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+  final Color color;
+  final String title, sub;
+  final VoidCallback onTap;
+
+  static const _gold = Color(0xFFF3DC9C);
+
+  @override
+  Widget build(BuildContext context) => _Fade(
+        child: Material(
+          color: color,
+          elevation: 6,
+          borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(6), right: Radius.circular(14)),
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(border: Border.all(color: _gold)),
+              alignment: Alignment.center,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 120,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              color: _gold,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 6),
+                      Text(sub,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: _gold, fontSize: 11)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
