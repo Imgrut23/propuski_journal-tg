@@ -4,6 +4,7 @@ import '../../core/theme/theme_registry.dart';
 import 'diary_format.dart';
 import 'material_bar.dart';
 import 'progress_ring.dart';
+import '../../core/theme/claude_snow.dart';
 import '../../core/theme/snow_card.dart';
 
 const _warnColor = Color(0xFFF2A23C);
@@ -33,7 +34,12 @@ class LessonCard extends StatelessWidget {
   final bool ice;
 
   @override
-  Widget build(BuildContext context) => SnowCard(child: _card(context));
+  Widget build(BuildContext context) {
+    final card = _card(context);
+    // У «Новогодней ночи» свой снег с трещинами и стряхиванием.
+    if (NewYearScope.of(context)) return SnowCard(child: card);
+    return SnowCap(seed: entry.subject.hashCode % 97, child: card);
+  }
 
   Widget _card(BuildContext context) {
     final isNow = progress != null;

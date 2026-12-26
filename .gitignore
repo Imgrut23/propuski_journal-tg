@@ -4,6 +4,7 @@ __pycache__/
 node_modules/
 www/
 android/
+!app/android/
 ios/
 *.jks
 app/build/

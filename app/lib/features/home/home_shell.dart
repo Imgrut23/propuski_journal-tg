@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../../data/schedule.dart';
 import '../../core/journal_service.dart';
+import '../../core/theme/claude_snow.dart';
 import '../../core/theme/ice_surface.dart';
+import '../../core/theme/snow_card.dart';
 import '../../core/theme/theme_registry.dart';
+import '../../core/reminders.dart';
 import '../../core/whats_new.dart';
+import '../../shared/ui_kit.dart';
 import '../codes/codes_screen.dart';
 import '../diary/diary_screen.dart';
 import '../hours/hours_screen.dart';
 import '../lectures/lectures_screen.dart';
-import 'menu_sheet.dart' show showInfoSheet;
 import '../settings/settings_sheet.dart';
 import '../journal/journal_screen.dart';
 import '../practice/practice_screen.dart';
@@ -57,6 +60,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      Reminders.instance.attach(widget.schedule, widget.journal);
+      await Onboarding.showIfNeeded(context);
+      if (!mounted) return;
       await WhatsNew.showIfNeeded(context);
       if (!mounted) return;
       widget.onCheckUpdates(context);
@@ -90,8 +96,7 @@ class _HomeShellState extends State<HomeShell> {
     final off = j.journalOff && !j.isGuest;
     return [
       if (j.isSuperAdmin) SettingsAction('🛠', 'Сервис', () => _go(3)),
-      SettingsAction('ℹ️', 'Инфо и лог', () => showInfoSheet(context, j)),
-      SettingsAction('🗓', 'Дата, PDF, календарь', () {
+      SettingsAction('🗓', 'Даты и экзамены', () {
         _go(0);
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _diaryKey.currentState?.openActions(),
@@ -113,7 +118,7 @@ class _HomeShellState extends State<HomeShell> {
         '⚙️',
         'Настройки',
         _act(() => showSettingsSheet(context, j,
-            actions: _moreActions(context))),
+            actions: _moreActions(context), schedule: widget.schedule)),
       ),
       _Pill(
         '📚',
@@ -253,6 +258,12 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  /// Сугроб на нижней панели (кроме темы со своим снегом).
+  Widget _snowOnBar(BuildContext context, Widget bar) =>
+      NewYearScope.of(context)
+          ? bar
+          : SnowCap(seed: 7, inset: 4, child: bar);
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -343,7 +354,9 @@ class _HomeShellState extends State<HomeShell> {
           ),
           bottomNavigationBar: navTabs.isEmpty
               ? null
-              : isIceTheme(widget.journal.themeId)
+              : _snowOnBar(
+                  context,
+                  isIceTheme(widget.journal.themeId)
                   ? IceTabBar(
                       palette: palette,
                       tabs: [
@@ -382,7 +395,7 @@ class _HomeShellState extends State<HomeShell> {
                         label: navLabels[t]!,
                       ),
                   ],
-                ),
+                )),
           floatingActionButton: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,

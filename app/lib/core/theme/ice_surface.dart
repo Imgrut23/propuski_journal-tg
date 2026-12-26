@@ -319,7 +319,7 @@ class _PanePainter extends CustomPainter {
     final line = lineColor ?? (dark ? Colors.white : palette.acc);
     final t = animate ? (clock?.seconds ?? 0) : 0.0;
     final phase0 = (seed % 997) / 997.0;
-    final n = geo.cracks.length;
+    final n = 0; // трещины льда отключены
     for (var i = 0; i < n; i++) {
       final double age;
       if (animate) {

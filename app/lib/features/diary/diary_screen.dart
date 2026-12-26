@@ -1,15 +1,16 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/schedule.dart';
 import 'calendar_export.dart';
 import '../../core/fx/fx3d.dart';
 import '../../core/journal_service.dart';
-import 'report_pdf.dart';
+import 'export_sheets.dart';
+import 'exam_countdown.dart';
 import '../../core/theme/ice_surface.dart';
 import '../../core/theme/theme_registry.dart';
 import 'diary_format.dart';
 import 'lesson_card.dart';
+import 'material_bar.dart';
 
 const _months = [
   'января',
@@ -25,7 +26,6 @@ const _months = [
   'ноября',
   'декабря'
 ];
-const _totalDays = 7 * 20;
 
 class DiaryScreen extends StatefulWidget {
   const DiaryScreen({
@@ -164,12 +164,23 @@ class DiaryScreenState extends State<DiaryScreen>
     return _cachedEntries;
   }
 
+  String? _daysGroup;
+  List<DateTime> _cachedDays = const [];
+
+  /// Дни дневника для выбранной группы (пустые дни сессии пропущены).
+  List<DateTime> get _days {
+    final group = widget.journal.group;
+    if (_daysGroup != group) {
+      _cachedDays = widget.schedule.diaryDays(group);
+      _daysGroup = group;
+    }
+    return _cachedDays;
+  }
+
+  /// Сам день, если он есть в дневнике, иначе ближайший следующий.
   DateTime _clampDate(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
-    final last = semesterStart.add(const Duration(days: _totalDays - 1));
-    if (day.isBefore(semesterStart)) return semesterStart;
-    if (day.isAfter(last)) return last;
-    return day;
+    return _days.firstWhere((d) => !d.isBefore(day), orElse: () => _days.last);
   }
 
   @override
@@ -182,8 +193,9 @@ class DiaryScreenState extends State<DiaryScreen>
 
   void _moveDay(int amount) {
     _dir = amount < 0 ? -1 : 1;
-    setState(() =>
-        _selectedDate = _clampDate(_selectedDate.add(Duration(days: amount))));
+    final days = _days;
+    final i = days.indexOf(_clampDate(_selectedDate)) + amount;
+    setState(() => _selectedDate = days[i.clamp(0, days.length - 1).toInt()]);
   }
 
   void _selectDate(DateTime date) {
@@ -194,12 +206,15 @@ class DiaryScreenState extends State<DiaryScreen>
   }
 
   Future<void> _pickDate() async {
-    final last = semesterStart.add(const Duration(days: _totalDays - 1));
+    final days = _days;
+    final allowed = days.toSet();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: semesterStart,
-      lastDate: last,
+      initialDate: _clampDate(_selectedDate),
+      firstDate: days.first,
+      lastDate: days.last,
+      selectableDayPredicate: (d) =>
+          allowed.contains(DateTime(d.year, d.month, d.day)),
     );
     if (picked != null) _selectDate(picked);
   }
@@ -290,161 +305,6 @@ class DiaryScreenState extends State<DiaryScreen>
     );
   }
 
-  void _openQuickThemeSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => AnimatedBuilder(
-        animation: widget.journal,
-        builder: (ctx, _) {
-          final cs = Theme.of(ctx).colorScheme;
-          final isDarkPref = themeModeIsDark(widget.journal.themeBrightness);
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.72,
-            maxChildSize: 0.92,
-            builder: (_, scrollCtrl) => ListView(
-              controller: scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Оформление и темы',
-                        style: Theme.of(ctx)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'auto', label: Text('Авто')),
-                        ButtonSegment(value: 'light', label: Text('День')),
-                        ButtonSegment(value: 'dark', label: Text('Ночь')),
-                      ],
-                      selected: {widget.journal.themeBrightness},
-                      onSelectionChanged: (s) =>
-                          widget.journal.setThemeBrightness(s.first),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text('Вид карточек',
-                    style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final sp in stylePackOptions)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text('${sp.icon} ${sp.name}'),
-                            selected: widget.journal.stylePack == sp.id,
-                            onSelected: (_) =>
-                                widget.journal.setStylePack(sp.id),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text('Авто-темы',
-                    style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('🌤 Небо (7 фаз)'),
-                      selected: widget.journal.themeId == 'sky',
-                      onSelected: (_) => widget.journal.setTheme('sky'),
-                    ),
-                    ChoiceChip(
-                      label: const Text('🗓 Сезон (авто)'),
-                      selected: widget.journal.themeId == 'season',
-                      onSelected: (_) => widget.journal.setTheme('season'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text('Все темы (${appThemes.length})',
-                    style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
-                const SizedBox(height: 8),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisExtent: 74,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: appThemes.length,
-                  itemBuilder: (_, i) {
-                    final t = appThemes[i];
-                    final pal = isDarkPref ? t.dark : t.light;
-                    final sel = widget.journal.themeId == t.id;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => widget.journal.setTheme(t.id),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: pal.card,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: sel ? pal.acc : pal.mute.withOpacity(0.25),
-                            width: sel ? 2 : 1,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(t.icon, style: const TextStyle(fontSize: 18)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                t.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: pal.ink,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                            if (sel)
-                              Icon(Icons.check_circle_rounded,
-                                  color: pal.acc, size: 16),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   // ---------- Вспомогательные расчёты ----------
 
   /// Ледяная тема: вкладки, шапка и карточки вморожены в лёд.
@@ -467,7 +327,7 @@ class DiaryScreenState extends State<DiaryScreen>
         widget.schedule.pairsProgress(widget.journal.group, _now);
     if (total == 0) return '';
     final pct = (done * 100 / total).round();
-    return '$pct% ПАР ПРОЙДЕНО';
+    return '$pct% пройдено';
   }
 
   String _weekRange() {
@@ -590,42 +450,17 @@ class DiaryScreenState extends State<DiaryScreen>
                 ListTile(
                   leading: const Icon(Icons.picture_as_pdf_outlined),
                   title: const Text('Отчёт по пропускам (PDF)'),
-                  onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
+                  onTap: () {
                     Navigator.pop(ctx);
-                    var ok = false;
-                    try {
-                      ok = await exportAbsenceReport(widget.journal);
-                    } catch (_) {}
-                    if (!ok) {
-                      messenger.showSnackBar(const SnackBar(
-                          content: Text('Не получилось открыть PDF')));
-                    }
+                    showReportSheet(context, widget.journal);
                   },
                 ),
               ListTile(
                 leading: const Icon(Icons.event_available_outlined),
                 title: const Text('Расписание в календарь'),
-                onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  Navigator.pop(ctx);
-                  var ok = false;
-                  try {
-                    ok = await exportCalendar(widget.schedule, group);
-                  } catch (_) {}
-                  if (!ok) {
-                    messenger.showSnackBar(const SnackBar(
-                        content: Text(
-                            'Не получилось: нет пар или нечем открыть файл календаря')));
-                  }
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('Оформление и темы'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  _openQuickThemeSheet(context);
+                  showCalendarSheet(context, widget.schedule, group);
                 },
               ),
               const SizedBox(height: 8),
@@ -655,13 +490,6 @@ class DiaryScreenState extends State<DiaryScreen>
       _statsDirty = false;
     }
     final pct = showStats ? _cachedPct : null;
-    final monday = _weekMonday;
-    final today = DateTime(_now.year, _now.month, _now.day);
-    final selDay = DateTime(
-        _selectedDate.year, _selectedDate.month, _selectedDate.day);
-    DateTime dayAt(int i) =>
-        DateTime(monday.year, monday.month, monday.day + i);
-
     Widget pill(Widget child, {Color? color}) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
@@ -669,19 +497,6 @@ class DiaryScreenState extends State<DiaryScreen>
             borderRadius: BorderRadius.circular(99),
           ),
           child: child,
-        );
-
-    Widget arrow(IconData icon, VoidCallback onTap) => GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: palette.soft.withOpacity(0.8),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 18, color: palette.ink),
-          ),
         );
 
     final headerMargin = EdgeInsets.fromLTRB(
@@ -753,31 +568,20 @@ class DiaryScreenState extends State<DiaryScreen>
               ),
             ],
           ),
+          ExamCountdown(
+            exams: widget.schedule.allExams(widget.journal.group),
+            palette: palette,
+          ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              arrow(Icons.chevron_left_rounded, () => _moveDay(-7)),
-              const SizedBox(width: 6),
-              for (int i = 0; i < 6; i++) ...[
-                Expanded(
-                  child: _DayPill(
-                    date: dayAt(i),
-                    palette: palette,
-                    onAcc: onAcc,
-                    selected: dayAt(i) == selDay,
-                    isToday: dayAt(i) == today,
-                    ice: _ice,
-                    hasExam: widget.schedule
-                        .examsOn(widget.journal.group, dayAt(i))
-                        .isNotEmpty,
-                    onTap: () => _selectDate(dayAt(i)),
-                  ),
-                ),
-                if (i < 5) const SizedBox(width: 5),
-              ],
-              const SizedBox(width: 6),
-              arrow(Icons.chevron_right_rounded, () => _moveDay(7)),
-            ],
+          _DayCarousel(
+            days: _days,
+            selected: _clampDate(_selectedDate),
+            today: _dayOf(_now),
+            palette: palette,
+            onAcc: onAcc,
+            hasExam: (d) =>
+                widget.schedule.examsOn(widget.journal.group, d).isNotEmpty,
+            onSelect: _selectDate,
           ),
         ],
       );
@@ -928,7 +732,7 @@ class DiaryScreenState extends State<DiaryScreen>
                 lineColor: Colors.white,
               ),
             layer(tilt, 5, Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -963,18 +767,20 @@ class DiaryScreenState extends State<DiaryScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 7),
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: onAcc,
                       fontWeight: FontWeight.w900,
-                      fontSize: 25,
+                      fontSize: 19,
                       height: 1.1,
                       letterSpacing: -0.4,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 5),
                   Text(
                     meta,
                     style: TextStyle(
@@ -1015,13 +821,13 @@ class DiaryScreenState extends State<DiaryScreen>
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Tilt3D(builder: (_, tilt) => face(tilt)),
     );
   }
 
   Widget _sectionLabel(ThemePalette palette, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
         child: Row(
           children: [
             Text(
@@ -1055,6 +861,8 @@ class DiaryScreenState extends State<DiaryScreen>
         final palette = resolveActivePalette(
             widget.journal.themeId, widget.journal.themeBrightness);
         final group = widget.journal.group;
+        // После смены группы выбранный день мог выпасть из дневника.
+        _selectedDate = _clampDate(_selectedDate);
         final entries = _entriesFor(group, _selectedDate);
         final period = widget.schedule.periodOn(group, _selectedDate);
         final payReminder = widget.journal.activePaymentReminder();
@@ -1090,6 +898,15 @@ class DiaryScreenState extends State<DiaryScreen>
           final idx = hero?.$1;
           children.add(
               _buildHero(palette, entries, idx, hero?.$2 ?? false));
+          // Вопросы к паре из верхней карточки: в списке ниже её нет.
+          if (idx != null && !entries[idx].isExam && !entries[idx].isAssessment) {
+            children.add(MaterialBar(
+              subject: entries[idx].subject,
+              kind: entries[idx].kind,
+              detail: entries[idx].teacher,
+              palette: palette,
+            ));
+          }
           if (idx != null) {
             if (idx < entries.length - 1) {
               children.add(_sectionLabel(palette, 'ДАЛЬШЕ'));
@@ -1124,11 +941,32 @@ class DiaryScreenState extends State<DiaryScreen>
                 key: ValueKey('${_selectedDate.toIso8601String()}-empty'),
                 date: _selectedDate,
               )
-            : ListView(
+            // Весь день помещается на экран без прокрутки: если пар много,
+            // блок пропорционально уменьшается целиком.
+            : LayoutBuilder(
                 key: ValueKey(dayKey),
-                padding:
-                    EdgeInsets.fromLTRB(horizontalPad, 16, horizontalPad, 110),
-                children: animated,
+                builder: (context, box) {
+                  final inner = box.maxWidth - horizontalPad * 2;
+                  return Padding(
+                    // снизу место под кнопку меню
+                    padding: EdgeInsets.fromLTRB(
+                        horizontalPad, 10, horizontalPad, 80),
+                    child: SizedBox.expand(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: inner,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: animated,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               );
 
         return Stack(
@@ -1290,131 +1128,208 @@ class DiaryScreenState extends State<DiaryScreen>
 }
 
 
-class _DayPill extends StatelessWidget {
-  const _DayPill({
-    required this.date,
+/// Карусель дат: выбранный день крупно по центру, остальные уходят вглубь.
+class _DayCarousel extends StatefulWidget {
+  const _DayCarousel({
+    required this.days,
+    required this.selected,
+    required this.today,
     required this.palette,
     required this.onAcc,
-    required this.selected,
-    required this.isToday,
     required this.hasExam,
-    required this.onTap,
-    this.ice = false,
+    required this.onSelect,
   });
 
-  final DateTime date;
+  final List<DateTime> days;
+  final DateTime selected;
+  final DateTime today;
   final ThemePalette palette;
   final Color onAcc;
-  final bool selected;
-  final bool isToday;
-  final bool hasExam;
-  final VoidCallback onTap;
-  final bool ice;
+  final bool Function(DateTime) hasExam;
+  final ValueChanged<DateTime> onSelect;
+
+  @override
+  State<_DayCarousel> createState() => _DayCarouselState();
+}
+
+class _DayCarouselState extends State<_DayCarousel> {
+  /// Смещение пальцем, в днях.
+  double _drag = 0;
+
+  DateTime _day(int i) => widget.days[i];
+
+  int get _index => widget.days.indexOf(widget.selected);
+
+  static double _at(List<double> v, double k) {
+    final a = k.abs().clamp(0.0, 3.0);
+    final i = a.floor().clamp(0, 2);
+    return v[i] + (v[i + 1] - v[i]) * (a - i);
+  }
+
+  void _end(double velocity, double step) {
+    final fling = (velocity / step / 8).clamp(-4.0, 4.0);
+    final target =
+        (_index - _drag - fling).round().clamp(0, widget.days.length - 1).toInt();
+    setState(() => _drag = 0);
+    widget.onSelect(_day(target));
+  }
+
+  Widget _card(int i, double k, double width) {
+    final p = widget.palette;
+    final date = _day(i);
+    final selected = i == _index;
+    final w = _at(const [0.24, 0.18, 0.14, 0.11], k) * width;
+    final h = _at(const [96.0, 80.0, 66.0, 54.0], k);
+    final x = _at(const [0.0, 0.205, 0.345, 0.445], k) * width * k.sign;
+    final ink = selected ? widget.onAcc : p.ink;
+    final weekdayColor =
+        ThemeData.estimateBrightnessForColor(p.soft) == Brightness.dark
+            ? const Color(0xFF74C98A)
+            : const Color(0xFF1F7A43);
+    return Positioned(
+      key: ValueKey(i),
+      left: width / 2 + x - w / 2,
+      top: (100 - h) / 2,
+      width: w,
+      height: h,
+      child: Opacity(
+        opacity: _at(const [1.0, 0.95, 0.75, 0.55], k),
+        child: GestureDetector(
+        onTap: () => widget.onSelect(date),
+        child: Container(
+          decoration: BoxDecoration(
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: p.acc.withOpacity(0.4),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
+            color: selected ? p.acc : p.soft,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: !selected && date == widget.today ? p.acc : p.card,
+              width: 2,
+            ),
+          ),
+          child: Stack(
+            children: [
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${date.day}',
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w800,
+                          fontSize: _at(const [34.0, 25.0, 20.0, 16.0], k),
+                        ),
+                      ),
+                      Text(
+                        weekdayShortUpper[date.weekday - 1],
+                        style: TextStyle(
+                          color: selected ? ink.withOpacity(0.75) : weekdayColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: _at(const [14.0, 12.0, 10.0, 9.0], k),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.hasExam(date))
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Icon(Icons.circle,
+                      size: 7,
+                      color: selected ? ink : const Color(0xFFE5484D)),
+                ),
+            ],
+          ),
+        ),
+        ),
+      ),
+    );
+  }
+
+  Widget _arrow(IconData icon, int step, String label) {
+    final target = _index + step;
+    final enabled = target >= 0 && target < widget.days.length;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => widget.onSelect(_day(target)) : null,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration:
+              BoxDecoration(color: widget.palette.soft, shape: BoxShape.circle),
+          child: Icon(icon,
+              color: widget.palette.ink.withOpacity(enabled ? 1 : 0.3)),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final label = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Row(
       children: [
-        Text(
-          '${date.day}',
-          style: TextStyle(
-            color: selected ? onAcc : palette.ink,
-            fontWeight: FontWeight.w800,
-            fontSize: 14.5,
-            height: 1.1,
-          ),
-        ),
-        Text(
-          weekdayShortUpper[date.weekday - 1],
-          style: TextStyle(
-            color: selected
-                ? onAcc.withOpacity(0.75)
-                : (ice ? palette.mute : palette.acc2.withOpacity(0.9)),
-            fontWeight: FontWeight.w700,
-            fontSize: 9,
-            letterSpacing: 0.4,
-            height: 1.1,
-          ),
-        ),
+        _arrow(Icons.chevron_left_rounded, -1, 'Предыдущий день'),
+        const SizedBox(width: 4),
+        Expanded(child: _strip(context)),
+        const SizedBox(width: 4),
+        _arrow(Icons.chevron_right_rounded, 1, 'Следующий день'),
       ],
     );
+  }
 
+  Widget _strip(BuildContext context) {
     final still = MediaQuery.of(context).disableAnimations;
-    return GestureDetector(
-      onTap: onTap,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: selected ? 1.0 : 0.0),
-        duration: still ? Duration.zero : const Duration(milliseconds: 420),
-        curve: Curves.easeInOutCubic,
-        builder: (_, v, child) {
-          // Полный оборот вокруг оси Y с небольшим «подскоком».
-          final lift = math.sin(v * math.pi);
-          return Transform.translate(
-            offset: Offset(0, -5 * lift),
-            child: Transform(
-              alignment: Alignment.center,
-              transform: perspective3d(ry: selected ? (1 - v) * 2 * math.pi : 0),
-              child: child,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final step = width * 0.205;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (d) =>
+              setState(() => _drag += d.delta.dx / step),
+          onHorizontalDragEnd: (d) => _end(d.primaryVelocity ?? 0, step),
+          onHorizontalDragCancel: () => setState(() => _drag = 0),
+          child: SizedBox(
+            height: 100,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: _index - _drag),
+              duration: still || _drag != 0
+                  ? Duration.zero
+                  : const Duration(milliseconds: 380),
+              curve: Curves.easeOutCubic,
+              builder: (_, pos, __) {
+                final visible = <int>[
+                  for (var i = pos.floor() - 3; i <= pos.ceil() + 3; i++)
+                    if (i >= 0 && i < widget.days.length && (i - pos).abs() <= 3.5) i,
+                ]..sort((a, b) =>
+                    (b - pos).abs().compareTo((a - pos).abs()));
+                return Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    for (final i in visible) _card(i, i - pos, width),
+                  ],
+                );
+              },
             ),
-          );
-        },
-        child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          if (ice)
-            SizedBox(
-              height: 40,
-              child: IceSurface(
-                palette: palette,
-                borderRadius: BorderRadius.circular(14),
-                seed: 31 + date.day * 13 + date.month,
-                cracks: selected ? 2 : 1,
-                tint: selected ? palette.acc : null,
-                glow: selected,
-                outline: (!selected && isToday) ? palette.acc : null,
-                shadow: selected,
-                child: Center(child: label),
-              ),
-            )
-          else
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected
-                    ? palette.acc
-                    : palette.soft.withOpacity(0.45),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected
-                      ? Colors.transparent
-                      : isToday
-                          ? palette.acc
-                          : palette.mute.withOpacity(0.22),
-                ),
-              ),
-              child: label,
-            ),
-          if (hasExam)
-            Positioned(
-              top: -3,
-              right: -2,
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE5484D),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: Colors.white.withOpacity(0.7), width: 1),
-                ),
-              ),
-            ),
-        ],
-      ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

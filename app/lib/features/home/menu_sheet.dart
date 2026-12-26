@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/journal_service.dart';
 import '../../core/theme/theme_registry.dart';
-import '../../core/whats_new.dart';
 import '../hours/hours_screen.dart';
 import '../lectures/lectures_screen.dart';
 import '../settings/settings_sheet.dart';
@@ -36,8 +35,6 @@ Future<void> showMenuSheet(
       final tiles = <_Tile>[
         if (journal.isSuperAdmin)
           _Tile('🛠', 'Сервис', () => run(() => onGoTab(5))),
-        _Tile('ℹ️', 'Инфо и лог',
-            () => run(() => showInfoSheet(context, journal))),
         _Tile('⚙️', 'Настройки',
             () => run(() => showSettingsSheet(context, journal))),
         _Tile('📅', 'Дневник', () => run(() => onGoTab(0))),
@@ -260,73 +257,4 @@ Future<void> showAbsentToday(BuildContext context, JournalController journal) {
       ],
     ),
   );
-}
-
-/// «Инфо и лог»: вкладки «Лог» (для старост) и «Что нового».
-Future<void> showInfoSheet(BuildContext context, JournalController journal) {
-  final canLog = journal.isHead && !journal.journalOff;
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (ctx) {
-      var tab = canLog ? 'log' : 'new';
-      return StatefulBuilder(
-        builder: (ctx, setSt) {
-          final logs = journal.logs;
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.72,
-            maxChildSize: 0.92,
-            builder: (_, scroll) => ListView(
-              controller: scroll,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
-              children: [
-                if (canLog)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'log', label: Text('Лог')),
-                        ButtonSegment(value: 'new', label: Text('Что нового')),
-                      ],
-                      selected: {tab},
-                      onSelectionChanged: (s) => setSt(() => tab = s.first),
-                    ),
-                  ),
-                if (tab == 'log') ...[
-                  if (logs.isEmpty) const Text('Лог действий пуст'),
-                  for (final item in logs)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text('${item.who} ${item.action}'),
-                      subtitle: Text(_logTime(item)),
-                    ),
-                ] else
-                  for (final e in kWhatsNew) ...[
-                    Text(e.title,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 6),
-                    for (final i in e.items)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text('• $i'),
-                      ),
-                    const SizedBox(height: 12),
-                  ],
-              ],
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
-String _logTime(LogEntry item) {
-  final dt = DateTime.fromMillisecondsSinceEpoch(item.timestamp);
-  String two(int n) => n.toString().padLeft(2, '0');
-  final t = '${two(dt.day)}.${two(dt.month)} ${two(dt.hour)}:${two(dt.minute)}';
-  return item.target.isNotEmpty ? '$t · для ${item.target}' : t;
 }

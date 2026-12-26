@@ -5,6 +5,7 @@ import '../../core/journal_service.dart';
 import 'practice_service.dart';
 import '../../core/theme/theme_registry.dart';
 import '../../shared/material_page.dart';
+import '../../shared/ui_kit.dart';
 
 /// «📝 Практикумы»: предметы → темы (с поиском) → вопросы / задания / задачи.
 class PracticeScreen extends StatefulWidget {
@@ -79,6 +80,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   Future<void> _toggleDone(String key) async {
     await PracticeRepository.toggleDone(key);
+    if (!mounted) return;
     setState(() {
       if (!_done.remove(key)) _done.add(key);
     });
@@ -120,14 +122,15 @@ class _PracticeScreenState extends State<PracticeScreen> {
             title: '📝 Практикумы',
             atRoot: true,
             onUp: () {},
-            body: Center(
-              child: _loading
-                  ? const CircularProgressIndicator()
-                  : Text(
-                      'Практикумы не загружены',
-                      style: TextStyle(color: pal.mute),
-                    ),
-            ),
+            body: _loading
+                ? SkeletonList(base: pal.card)
+                : EmptyState(
+                    emoji: '📝',
+                    title: 'Практикумы не загружены',
+                    subtitle: 'Проверьте интернет и откройте раздел ещё раз',
+                    color: pal.card,
+                    mute: pal.mute,
+                  ),
           );
         }
 
@@ -223,11 +226,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
               ],
             ),
             body: items.isEmpty
-                ? Center(
-                    child: Text(
-                      'В этом разделе пока пусто',
-                      style: TextStyle(color: pal.mute),
-                    ),
+                ? EmptyState(
+                    emoji: '🗂',
+                    title: 'В этом разделе пока пусто',
+                    subtitle: 'Новые материалы появятся здесь',
+                    color: pal.card,
+                    mute: pal.mute,
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
@@ -321,6 +325,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
           meta =
               '${subj.topics.length} ${_plural(subj.topics.length, 'тема', 'темы', 'тем')}';
           body = ListView.separated(
+            key: PageStorageKey('topics_${subj.id}'),
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
             itemCount: subj.topics.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),

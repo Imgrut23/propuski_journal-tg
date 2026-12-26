@@ -1,0 +1,19 @@
+/* Лёгкий режим: без анимаций, одна плавная — появление экрана */
+*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;scroll-behavior:auto!important}
+#splash{display:none!important}
+@keyframes liteIn{from{opacity:0}to{opacity:1}}
+.lite-in{animation:liteIn .22s ease-out!important;animation-duration:.22s!important}
+#liteSet{position:fixed;inset:0;z-index:100000;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+#liteSet>div{width:100%;max-width:420px;background:var(--card);color:var(--text,inherit);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#liteSet button{display:block;width:100%;min-height:46px;margin-top:8px;border:0;border-radius:12px;background:var(--soft);color:inherit;font:inherit}
+#liteSet nav{display:flex;gap:6px}#liteSet button.on{outline:2px solid #8b8bff}
+html.neo button:has(>i+span){width:auto!important;white-space:nowrap}
+@layer rnd{
+/* Кодексы: книги и бумажная страница */
+html:root:root body #codesView#codesView .cv-card{min-height:230px!important;border:0!important;border-radius:6px 14px 14px 6px!important;justify-content:center!important;align-items:center!important;text-align:center!important;color:#f3dc9c!important;font-family:Georgia,serif!important;background:linear-gradient(90deg,#0007,#fff2 9px,#0005 13px,#0000 17px),var(--bk,#7d2431)!important;box-shadow:inset 0 0 0 9px var(--bk,#7d2431),inset 0 0 0 10px #e6c678,0 8px 16px #0006!important}
+html:root:root body #codesView#codesView .cv-card:nth-child(4n+2){--bk:#1d4a74}html:root:root body #codesView#codesView .cv-card:nth-child(4n+3){--bk:#7a5314}html:root:root body #codesView#codesView .cv-card:nth-child(4n){--bk:#17594a}
+html:root:root body #codesView#codesView .cv-card *{color:#f3dc9c!important;background:none!important}html:root:root body #codesView#codesView .cv-card b{font-size:28px!important}
+html:root:root body #codesView#codesView .cv-it{border-radius:16px!important;margin-top:8px!important;padding:12px 14px!important}html:root:root body #codesView#codesView .cv-it i{font-style:normal!important;color:#e0707c!important;margin-right:6px!important}
+html:root:root body #codesView#codesView .cv-art{background:#f7f1e3!important;color:#33291f!important;border-radius:20px!important;padding:18px!important;font-family:Georgia,serif!important}html:root:root body #codesView#codesView .cv-art h3{color:#9b2f3d!important}html:root:root body #codesView#codesView .cv-art p{color:#33291f!important}
+html:root body #codesView#codesView .cv-cards{grid-template-columns:1fr 1fr!important}
+}

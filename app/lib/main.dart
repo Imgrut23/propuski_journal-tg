@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'core/fb_auth.dart';
 import 'data/schedule.dart';
@@ -11,6 +12,7 @@ import 'core/theme/theme_registry.dart';
 import 'core/update_service.dart';
 import 'features/home/home_shell.dart';
 import 'core/theme/theme_backdrop.dart';
+import 'shared/ui_kit.dart';
 
 void main() {
   // Все http-запросы к базе получают анонимный токен Firebase (см. core/fb_auth.dart)
@@ -80,6 +82,9 @@ class _ZhurnalAppState extends State<ZhurnalApp> with WidgetsBindingObserver {
         return MaterialApp(
           title: 'Журнал пропусков',
           debugShowCheckedModeBanner: false,
+          locale: const Locale('ru'),
+          supportedLocales: const [Locale('ru')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: palette.toThemeData(),
           themeAnimationDuration:
               lowPerf ? Duration.zero : const Duration(milliseconds: 200),
@@ -116,7 +121,7 @@ class _ZhurnalAppState extends State<ZhurnalApp> with WidgetsBindingObserver {
               if (!snap.hasData) {
                 return Scaffold(
                   backgroundColor: palette.page,
-                  body: const Center(child: CircularProgressIndicator()),
+                  body: SkeletonList(base: palette.card),
                 );
               }
               return HomeShell(

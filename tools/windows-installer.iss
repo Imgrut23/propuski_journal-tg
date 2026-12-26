@@ -1,9 +1,9 @@
 ﻿; Установщик «Журнал пропусков» для Windows (Inno Setup 6.3+).
-; Сборка: ISCC.exe /DAppVersion=27.4.1 tools\windows-installer.iss
+; Сборка: ISCC.exe /DAppVersion=28.0 tools\windows-installer.iss
 ; (сначала должен отработать flutter build windows --release)
 
 #ifndef AppVersion
-  #define AppVersion "27.4.0"
+  #define AppVersion "28.0.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\app\build\windows\x64\runner\Release"

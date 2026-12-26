@@ -22,6 +22,7 @@ class LectureNode {
     this.mime = '',
     this.time = 0,
     this.blob = '',
+    this.pdf = '',
   });
 
   final String id;
@@ -35,11 +36,16 @@ class LectureNode {
   final int time;
   final String blob;
 
+  /// PDF-копия презентации (делает tools/lectures_convert.py).
+  final String pdf;
+
   String get ext {
     final i = name.lastIndexOf('.');
     if (i < 0 || i == name.length - 1) return '';
     return name.substring(i).toLowerCase();
   }
+
+  bool get isSlides => !isDir && (ext == '.ppt' || ext == '.pptx');
 
   bool get isPdf => !isDir && (ext == '.pdf' || mime.contains('pdf'));
 }
@@ -137,6 +143,7 @@ class LecturesService {
             mime: (e['mime'] ?? '').toString(),
             time: (e['t'] as num?)?.toInt() ?? 0,
             blob: (e['blob'] ?? '').toString(),
+            pdf: (e['pdf'] ?? '').toString(),
           ),
     ];
   }
@@ -165,6 +172,11 @@ class LecturesService {
       if (!await cache.exists()) rethrow;
     }
     return _list = _parse(await cache.readAsBytes());
+  }
+
+  /// Сразу показать только что сохранённый список, не дожидаясь сайта.
+  void useList(List<Map<String, dynamic>> files) {
+    _list = _parse(Uint8List.fromList(utf8.encode(jsonEncode({'files': files}))));
   }
 
   Future<List<LectureNode>> children(String parentId) async {

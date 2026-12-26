@@ -1,13 +1,50 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../data/schedule.dart';
 import 'diary_format.dart';
 
+/// Что выгружать в календарь.
+class CalendarOptions {
+  const CalendarOptions({
+    this.days = 200,
+    this.lessons = true,
+    this.exams = true,
+    this.remindMinutes = 0,
+  });
+
+  /// Сколько дней вперёд, начиная с сегодняшнего.
+  final int days;
+  final bool lessons;
+  final bool exams;
+
+  /// Напоминание за столько минут до начала; 0 — без напоминания.
+  final int remindMinutes;
+}
+
+/// События, которые попадут в файл: (день, запись).
+List<(DateTime, DayEntry)> calendarEvents(
+    Schedule schedule, String group, CalendarOptions o) {
+  final now = DateTime.now();
+  final out = <(DateTime, DayEntry)>[];
+  for (var i = 0; i < o.days; i++) {
+    final day = DateTime(now.year, now.month, now.day + i);
+    for (final e in buildDayEntries(schedule, group, day)) {
+      if (e.start == null || e.end == null) continue;
+      final exam = e.isExam || e.isAssessment;
+      if (exam ? !o.exams : !o.lessons) continue;
+      out.add((day, e));
+    }
+  }
+  return out;
+}
+
 /// Расписание в календарь телефона (.ics), как кнопка 📆 на сайте.
 /// Возвращает false, если пар нет или файл нечем открыть.
-Future<bool> exportCalendar(Schedule schedule, String group) async {
+Future<bool> exportCalendar(
+    Schedule schedule, String group, CalendarOptions options) async {
   String esc(String s) => s
       .replaceAll('\\', '\\\\')
       .replaceAll(';', '\\;')
@@ -43,25 +80,35 @@ Future<bool> exportCalendar(Schedule schedule, String group) async {
     'PRODID:-//Zhurnal propuskov//Diary $group//RU',
     'X-WR-CALNAME:Расписание $group',
   ];
-  var count = 0;
-  for (var i = 0; i < 200; i++) {
-    final day = DateTime(now.year, now.month, now.day + i);
-    for (final e in buildDayEntries(schedule, group, day)) {
-      if (e.start == null || e.end == null) continue;
-      lines.addAll([
-        'BEGIN:VEVENT',
-        'UID:${stamp(day, e.start!)}-${count++}-$group@propuski',
-        'DTSTAMP:$created',
-        'DTSTART:${stamp(day, e.start!)}',
-        'DTEND:${stamp(day, e.end!)}',
-        'SUMMARY:${esc(e.kind.isEmpty ? e.subject : '${e.subject} (${e.kind.toLowerCase()})')}',
-        if (e.room.isNotEmpty) 'LOCATION:${esc(e.room)}',
-        if (e.teacher.isNotEmpty) 'DESCRIPTION:${esc(e.teacher)}',
-        'END:VEVENT',
-      ]);
-    }
+  final events = calendarEvents(schedule, group, options);
+  if (events.isEmpty) return false;
+  for (final (day, e) in events) {
+    final title =
+        e.kind.isEmpty ? e.subject : '${e.subject} (${e.kind.toLowerCase()})';
+    // UID зависит только от самой пары: повторный импорт с тем же UID
+    // календарь может распознать и не заводить дубликат.
+    final id = sha1
+        .convert(utf8.encode('$group|${stamp(day, e.start!)}|${e.subject}'))
+        .toString();
+    lines.addAll([
+      'BEGIN:VEVENT',
+      'UID:$id@propuski',
+      'DTSTAMP:$created',
+      'DTSTART:${stamp(day, e.start!)}',
+      'DTEND:${stamp(day, e.end!)}',
+      'SUMMARY:${esc(title)}',
+      if (e.room.isNotEmpty) 'LOCATION:${esc(e.room)}',
+      if (e.teacher.isNotEmpty) 'DESCRIPTION:${esc(e.teacher)}',
+      if (options.remindMinutes > 0) ...[
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:${esc(title)}',
+        'TRIGGER:-PT${options.remindMinutes}M',
+        'END:VALARM',
+      ],
+      'END:VEVENT',
+    ]);
   }
-  if (count == 0) return false;
   lines.add('END:VCALENDAR');
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/raspisanie_$group.ics');
