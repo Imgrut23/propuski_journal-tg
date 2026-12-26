@@ -1,0 +1,61 @@
+# Распаковывает zip из корня main в ОТДЕЛЬНУЮ ветку и запускает проверку.
+# Релиз не собирается: он будет только после слияния ветки в main.
+name: Unzip
+
+on:
+  push:
+    branches: [ main ]
+    paths: ['*.zip']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: unzip
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Распаковать в отдельную ветку
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob dotglob
+          zips=(*.zip)
+          [ ${#zips[@]} -eq 0 ] && exit 0
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          branch="zip-${GITHUB_RUN_NUMBER}"
+          git switch -c "$branch"
+          for z in "${zips[@]}"; do
+            tmp=$(mktemp -d)
+            unzip -q "$z" -d "$tmp"
+            items=("$tmp"/*)
+            src="$tmp"
+            # лишнюю общую папку убираем, но не папки самого проекта
+            if [ ${#items[@]} -eq 1 ] && [ -d "${items[0]}" ]; then
+              case "$(basename "${items[0]}")" in
+                app|web|tools|backend|docs|schedule|.github) ;;
+                *) src="${items[0]}" ;;
+              esac
+            fi
+            rsync -a --exclude='.git' --exclude='.github/workflows' "$src"/ ./
+            rm "$z"
+          done
+          git add -A
+          git commit -m "Update from zip"
+          git push origin "$branch"
+
+          # убрать архивы из main (этот push не запускает другие workflow)
+          git switch main
+          git rm -q -- "${zips[@]}"
+          git commit -m "Remove processed zip"
+          git push origin main
+
+          gh workflow run check.yml --ref "$branch"
+          echo "Файлы в ветке $branch. Дождитесь проверки и слейте её в main." >> "$GITHUB_STEP_SUMMARY"
