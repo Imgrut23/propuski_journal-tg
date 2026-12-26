@@ -80,6 +80,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   Future<void> _toggleDone(String key) async {
     await PracticeRepository.toggleDone(key);
+    if (!mounted) return;
     setState(() {
       if (!_done.remove(key)) _done.add(key);
     });
@@ -324,6 +325,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
           meta =
               '${subj.topics.length} ${_plural(subj.topics.length, 'тема', 'темы', 'тем')}';
           body = ListView.separated(
+            key: PageStorageKey('topics_${subj.id}'),
             padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
             itemCount: subj.topics.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),

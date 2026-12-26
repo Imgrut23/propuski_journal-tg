@@ -732,7 +732,7 @@ class DiaryScreenState extends State<DiaryScreen>
                 lineColor: Colors.white,
               ),
             layer(tilt, 5, Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -767,18 +767,20 @@ class DiaryScreenState extends State<DiaryScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 7),
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: onAcc,
                       fontWeight: FontWeight.w900,
-                      fontSize: 25,
+                      fontSize: 19,
                       height: 1.1,
                       letterSpacing: -0.4,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 5),
                   Text(
                     meta,
                     style: TextStyle(
@@ -819,13 +821,13 @@ class DiaryScreenState extends State<DiaryScreen>
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Tilt3D(builder: (_, tilt) => face(tilt)),
     );
   }
 
   Widget _sectionLabel(ThemePalette palette, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
         child: Row(
           children: [
             Text(
@@ -939,11 +941,32 @@ class DiaryScreenState extends State<DiaryScreen>
                 key: ValueKey('${_selectedDate.toIso8601String()}-empty'),
                 date: _selectedDate,
               )
-            : ListView(
+            // Весь день помещается на экран без прокрутки: если пар много,
+            // блок пропорционально уменьшается целиком.
+            : LayoutBuilder(
                 key: ValueKey(dayKey),
-                padding:
-                    EdgeInsets.fromLTRB(horizontalPad, 16, horizontalPad, 110),
-                children: animated,
+                builder: (context, box) {
+                  final inner = box.maxWidth - horizontalPad * 2;
+                  return Padding(
+                    // снизу место под кнопку меню
+                    padding: EdgeInsets.fromLTRB(
+                        horizontalPad, 10, horizontalPad, 80),
+                    child: SizedBox.expand(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: inner,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: animated,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               );
 
         return Stack(

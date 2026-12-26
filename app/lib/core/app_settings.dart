@@ -26,6 +26,7 @@ class AppSettings extends ChangeNotifier {
   /// 'auto', 'high' (плавный) или 'low' (экономный).
   String perf = 'auto';
   bool oled = false;
+  bool snow = true;
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
@@ -34,6 +35,7 @@ class AppSettings extends ChangeNotifier {
     bioDelay = p.getString('bio:delay') ?? '2';
     perf = p.getString('perf:mode') ?? 'auto';
     oled = p.getBool('set:oled') ?? false;
+    snow = p.getBool('set:snow') ?? true;
     kOledBlack = oled;
     notifyListeners();
   }
@@ -56,6 +58,12 @@ class AppSettings extends ChangeNotifier {
     (await SharedPreferences.getInstance()).setString('bio:delay', v);
   }
 
+  Future<void> setSnow(bool v) async {
+    snow = v;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setBool('set:snow', v);
+  }
+
   Future<void> setPerf(String v) async {
     perf = v;
     notifyListeners();
@@ -74,10 +82,12 @@ class AppSettings extends ChangeNotifier {
     vib = true;
     bioDelay = '2';
     perf = 'auto';
+    snow = true;
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setBool('set:vib', true);
     await p.setString('bio:delay', '2');
     await p.setString('perf:mode', 'auto');
+    await p.setBool('set:snow', true);
   }
 }

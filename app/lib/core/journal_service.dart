@@ -244,6 +244,20 @@ class JournalController extends ChangeNotifier {
   // Ключ расшифровки лекций (cfg/libKey), как getLibKey на сайте.
   String _libKey = '';
   String get libKey => _libKey;
+  Future<void> setLibKey(String key) async {
+    if (!isSuperAdmin) return;
+    // Ключ сначала в базу: если он не сохранится там, шифровать им нельзя.
+    final r = await http
+        .put(Uri.parse('$dbUrl${_groupPath(_group)}/cfg/libKey.json'),
+            body: jsonEncode(key))
+        .timeout(const Duration(seconds: 10));
+    if (r.statusCode != 200) {
+      throw Exception('не удалось сохранить ключ лекций (${r.statusCode})');
+    }
+    _libKey = key;
+    notifyListeners();
+    (await SharedPreferences.getInstance()).setString('lib.key', key);
+  }
   bool _diaryOnly = false;
   // Переключатель «Только дневник» убран из приложения, поэтому значение,
   // сохранённое раньше или пришедшее с сайта, журнал не прячет.

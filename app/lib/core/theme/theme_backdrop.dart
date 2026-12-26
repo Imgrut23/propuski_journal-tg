@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
 import 'aurora_fx.dart';
+import 'claude_snow.dart';
 import 'new_year_fx.dart';
 import 'snow_card.dart';
 import 'theme_registry.dart';
@@ -87,7 +89,9 @@ class _ThemeBackdropState extends State<ThemeBackdrop> {
               enabled: widget.themeId == 'newyear_live', child: widget.child),
         ),
         if (widget.themeId == 'newyear_live')
-          const Positioned.fill(child: NewYearFx(front: true)),
+          const Positioned.fill(child: NewYearFx(front: true))
+        else if (AppSettings.instance.snow && !noMotion)
+          Positioned.fill(child: SnowFall(dark: widget.palette.isDark)),
       ],
     );
   }

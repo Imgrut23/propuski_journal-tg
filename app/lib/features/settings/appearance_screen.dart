@@ -82,6 +82,15 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
                                   value: s.oled,
                                   onChanged: s.setOled,
                                 ),
+                                SwitchListTile(
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  title: const Text('❄️ Снег'),
+                                  subtitle: const Text(
+                                      'Снежинки и сугробы на карточках'),
+                                  value: s.snow,
+                                  onChanged: s.setSnow,
+                                ),
                                 _title(context, 'Стиль карточек'),
                                 _styles(context, pal),
                                 _title(context, 'Цветовая тема'),

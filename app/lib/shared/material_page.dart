@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/claude_snow.dart';
 import '../core/theme/theme_registry.dart';
 
 /// Общая оболочка «Кодексов» и «Практикумов»: как оверлей на сайте —
@@ -119,47 +120,50 @@ class MatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: pal.soft,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
+    return SnowCap(
+      seed: title.hashCode % 97,
+      child: Material(
+        color: pal.soft,
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(emoji, style: const TextStyle(fontSize: 30)),
-              const SizedBox(height: 6),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: pal.acc,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 17,
-                ),
-              ),
-              if (sub.isNotEmpty) ...[
-                const SizedBox(height: 3),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 30)),
+                const SizedBox(height: 6),
                 Text(
-                  sub,
+                  title,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: pal.ink,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12.5,
+                    color: pal.acc,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
                   ),
                 ),
+                if (sub.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    sub,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: pal.ink,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Text(count, style: TextStyle(color: pal.mute, fontSize: 11.5)),
               ],
-              const SizedBox(height: 4),
-              Text(count, style: TextStyle(color: pal.mute, fontSize: 11.5)),
-            ],
+            ),
           ),
         ),
       ),
@@ -281,11 +285,20 @@ class MatSearch extends StatelessWidget {
 }
 
 /// Сетка карточек верхнего уровня.
-Widget matGrid(List<Widget> children) => GridView.extent(
-  maxCrossAxisExtent: 170,
-  childAspectRatio: 0.95,
-  mainAxisSpacing: 10,
-  crossAxisSpacing: 10,
-  padding: const EdgeInsets.all(14),
-  children: children,
+/// Высота карточки растёт вместе с системным размером шрифта,
+/// иначе подписи вылезают за её края.
+Widget matGrid(List<Widget> children) => Builder(
+  builder: (context) {
+    final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+    return GridView(
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 170,
+        mainAxisExtent: 44 + 144 * scale,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 10,
+      ),
+      padding: const EdgeInsets.all(14),
+      children: children,
+    );
+  },
 );

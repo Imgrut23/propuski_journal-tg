@@ -1,11 +1,16 @@
 import 'dart:convert';
 
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/journal_service.dart';
 import 'lectures_service.dart';
+import 'lectures_upload.dart';
+import 'lectures_zip.dart';
 import '../../core/theme/theme_registry.dart';
 import 'pdf_view_screen.dart';
 import '../../shared/ui_kit.dart';
@@ -37,7 +42,7 @@ const _sortLabels = {
 };
 
 class _LecturesScreenState extends State<LecturesScreen> {
-  late final LecturesService _svc;
+  late LecturesService _svc;
   final List<_Crumb> _stack = [const _Crumb('root', 'Лекции')];
   List<LectureNode> _items = [];
   bool _loading = true;
@@ -196,10 +201,19 @@ class _LecturesScreenState extends State<LecturesScreen> {
     }
     setState(() => _busy = 'Расшифровка «${n.name}»…');
     try {
-      final file = await _svc.fileFor(n);
+      final asPdf = n.isSlides && n.pdf.isNotEmpty;
+      final file = await _svc.fileFor(asPdf
+          ? LectureNode(
+              id: n.id,
+              name: '${n.name}.pdf',
+              isDir: false,
+              parent: n.parent,
+              blob: n.pdf,
+            )
+          : n);
       if (!mounted) return;
       setState(() => _busy = null);
-      if (n.isPdf) {
+      if (n.isPdf || asPdf) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => PdfViewScreen(
             file: file,
@@ -210,7 +224,9 @@ class _LecturesScreenState extends State<LecturesScreen> {
       } else {
         final res = await OpenFilex.open(file.path);
         if (res.type != ResultType.done && mounted) {
-          _toast('Нет приложения для файла «${n.ext.isEmpty ? n.name : n.ext}»');
+          _toast(n.isSlides
+              ? 'Просмотр презентации ещё готовится. Обновите список через несколько минут.'
+              : 'Нет приложения для файла «${n.ext.isEmpty ? n.name : n.ext}»');
         }
       }
     } catch (e) {
@@ -253,6 +269,240 @@ class _LecturesScreenState extends State<LecturesScreen> {
 
   ThemePalette get _palette => resolveActivePalette(
       widget.journal.themeId, widget.journal.themeBrightness);
+
+  // ---- загрузка (только админ) ----
+
+  static const _tokenKey = 'lib.ghToken';
+
+  Future<String?> _ask(String title, String hint, {bool secret = false}) {
+    var value = '';
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          autofocus: true,
+          obscureText: secret,
+          onChanged: (v) => value = v,
+          decoration: InputDecoration(hintText: hint, hintMaxLines: 3),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Отмена')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, value.trim()),
+              child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
+  /// Токен и ключ. null — пользователь отменил.
+  Future<LecturesUploader?> _uploader() async {
+    final prefs = await SharedPreferences.getInstance();
+    var token = prefs.getString(_tokenKey) ?? '';
+    if (token.isEmpty) {
+      if (!mounted) return null;
+      token = await _ask('Токен GitHub',
+              'Fine-grained токен: Contents → Read and write',
+              secret: true) ??
+          '';
+      if (token.isEmpty) return null;
+      await prefs.setString(_tokenKey, token);
+    }
+    var key = widget.journal.libKey;
+    if (key.isEmpty) {
+      if (await LecturesUploader.published(token)) {
+        throw const UploadError(
+            'Лекции уже есть, а ключ не задан. Вставьте его на сайте: '
+            'Админ → Ключ лекций.');
+      }
+      key = newLecturesKey();
+      await widget.journal.setLibKey(key);
+      _svc = LecturesService(key);
+    }
+    return LecturesUploader(token: token, keyB64: key);
+  }
+
+  Future<void> _runUpload(Future<void> Function(LecturesUploader) job) async {
+    if (_busy != null) return;
+    try {
+      final up = await _uploader();
+      if (up == null || !mounted) return;
+      await job(up);
+    } catch (e) {
+      // Неверный токен забываем, чтобы спросить заново.
+      if (e is UploadError && (e.code == 401 || e.code == 403)) {
+        (await SharedPreferences.getInstance()).remove(_tokenKey);
+      }
+      if (mounted) {
+        _toast(e is UploadError ? e.message : 'Не удалось загрузить: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _show(List<Map<String, dynamic>> files, String done) async {
+    _svc.useList(files);
+    await _load();
+    if (mounted) _toast('$done Для всех появится через 1–2 минуты.');
+  }
+
+  Future<void> _newFolder() async {
+    final name = await _ask('Новая папка', 'Например: Уголовное право');
+    if (name == null || name.isEmpty) return;
+    if (name.contains('/') || name.startsWith('.')) {
+      _toast('В названии нельзя «/» и точку в начале');
+      return;
+    }
+    final parent = _stack.last.id;
+    await _runUpload((up) async {
+      setState(() => _busy = 'Создаю папку «$name»…');
+      await _show(await up.createFolder(parent, name), 'Папка создана.');
+    });
+  }
+
+  Future<void> _addFiles() async {
+    final picked = await openFiles();
+    if (picked.isEmpty || !mounted) return;
+    final parent = _stack.last.id;
+    await _runUpload((up) async {
+      final nodes = <Map<String, dynamic>>[];
+      var skipped = 0;
+      for (var i = 0; i < picked.length; i++) {
+        final f = picked[i];
+        if (await f.length() > 50 * 1048576) {
+          skipped++;
+          continue;
+        }
+        if (!mounted) return;
+        setState(() =>
+            _busy = 'Отправляю ${i + 1} из ${picked.length}: ${f.name}');
+        nodes.add(
+            await up.uploadBlob(parent, f.name, await f.readAsBytes()));
+      }
+      if (nodes.isEmpty) {
+        throw const UploadError('Файлы больше 50 МБ не загружаются.');
+      }
+      final files = await up.addFiles(nodes);
+      if (!mounted) return;
+      await _show(
+          files,
+          'Загружено: ${nodes.length}.'
+          '${skipped > 0 ? ' Пропущено больше 50 МБ: $skipped.' : ''}');
+    });
+  }
+
+  /// Один ZIP с папками: всё внутри переносится в открытую папку.
+  Future<void> _addZip() async {
+    final picked = await openFile();
+    if (picked == null || !mounted) return;
+    if (!picked.name.toLowerCase().endsWith('.zip')) {
+      _toast('Выберите файл .zip');
+      return;
+    }
+    final root = _stack.last.id;
+    await _runUpload((up) async {
+      if (await picked.length() > 300 * 1048576) {
+        throw const UploadError(
+            'Архив больше 300 МБ. Разделите его на несколько.');
+      }
+      setState(() => _busy = 'Распаковываю архив…');
+      final List<ZipLecture> files;
+      try {
+        files = await compute(readLecturesZip, await picked.readAsBytes());
+      } catch (_) {
+        throw const UploadError('Не удалось распаковать этот ZIP.');
+      }
+      var batch = <Map<String, dynamic>>[];
+      var saved = <Map<String, dynamic>>[];
+      var done = 0, skipped = 0;
+      for (var i = 0; i < files.length; i++) {
+        final f = files[i];
+        if (f.data.length > 50 * 1048576) {
+          skipped++;
+          continue;
+        }
+        if (!mounted) return;
+        setState(() =>
+            _busy = 'Отправляю ${i + 1} из ${files.length}: ${f.name}');
+        final parent = [if (root != 'root') root, ...f.folders].join('/');
+        batch.add(await up.uploadBlob(
+            parent.isEmpty ? 'root' : parent, f.name, f.data));
+        // Сохраняем порциями: при обрыве загруженное не пропадёт.
+        if (batch.length >= 10) {
+          saved = await up.addFiles(batch);
+          done += batch.length;
+          batch = [];
+        }
+      }
+      if (batch.isNotEmpty) {
+        saved = await up.addFiles(batch);
+        done += batch.length;
+      }
+      if (done == 0) {
+        throw const UploadError('В архиве нет файлов до 50 МБ.');
+      }
+      if (!mounted) return;
+      await _show(
+          saved,
+          'Перенесено файлов: $done.'
+          '${skipped > 0 ? ' Пропущено больше 50 МБ: $skipped.' : ''}');
+    });
+  }
+
+  void _addMenu() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.create_new_folder_outlined),
+              title: const Text('Новая папка'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _newFolder();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file_rounded),
+              title: const Text('Добавить файлы сюда'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _addFiles();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_zip_outlined),
+              title: const Text('Загрузить ZIP с папками'),
+              subtitle: const Text('Не закрывайте раздел до конца загрузки'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _addZip();
+              },
+            ),
+            if (widget.journal.libKey.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.key_rounded),
+                title: const Text('Скопировать ключ лекций'),
+                subtitle: const Text('Для секрета LECTURES_KEY на GitHub'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Clipboard.setData(
+                      ClipboardData(text: widget.journal.libKey));
+                  _toast('Ключ скопирован. Никому его не отправляйте.');
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   // ---- вид ----
 
@@ -410,6 +660,13 @@ class _LecturesScreenState extends State<LecturesScreen> {
           },
           child: Scaffold(
             backgroundColor: Colors.transparent,
+            floatingActionButton: widget.journal.isSuperAdmin && !_loading
+                ? FloatingActionButton.extended(
+                    onPressed: _busy == null ? _addMenu : null,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Добавить'),
+                  )
+                : null,
             appBar: AppBar(
               backgroundColor: pal.card,
               foregroundColor: pal.ink,
