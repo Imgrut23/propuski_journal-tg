@@ -30,22 +30,28 @@ def convert(data, ext):
             return f.read()
 
 
+def needs_pdf(node):
+    ext = os.path.splitext(node.get("name", ""))[1].lower()
+    if node.get("dir") or ext not in (".ppt", ".pptx"):
+        return False
+    return not (node.get("pdf") and os.path.exists(os.path.join(ROOT, "blobs", node["pdf"])))
+
+
 def main():
     index = os.path.join(ROOT, "index.bin")
     if not os.path.exists(index):
-        return print("Лекций пока нет")
+        return print("need=false" if "--check" in sys.argv else "Лекций пока нет")
     k = os.environ.get("LECTURES_KEY", "").strip()
     if not k:
         sys.exit("Не задан секрет LECTURES_KEY")
     key = base64.urlsafe_b64decode(k + "=" * (-len(k) % 4))
     manifest = json.loads(unseal(key, open(index, "rb").read()))
+    pending = [n for n in manifest["files"] if needs_pdf(n)]
+    if "--check" in sys.argv:
+        return print("need=%s" % ("true" if pending else "false"))
     done = failed = 0
-    for node in manifest["files"]:
-        ext = os.path.splitext(node.get("name", ""))[1].lower()
-        if node.get("dir") or ext not in (".ppt", ".pptx"):
-            continue
-        if node.get("pdf") and os.path.exists(os.path.join(ROOT, "blobs", node["pdf"])):
-            continue
+    for node in pending:
+        ext = os.path.splitext(node["name"])[1].lower()
         try:
             source = open(os.path.join(ROOT, "blobs", node["blob"]), "rb").read()
             pdf = convert(unseal(key, source), ext)

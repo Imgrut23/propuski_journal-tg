@@ -37,6 +37,8 @@ class _CodesScreenState extends State<CodesScreen> {
   Set<String> _fav = {};
   double _font = 16;
   double _listOffset = 0;
+  // Где начинается каждая строка оглавления (строки разной высоты).
+  List<double> _tops = const [0];
   final TextEditingController _searchCtrl = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
@@ -324,13 +326,39 @@ class _CodesScreenState extends State<CodesScreen> {
     return int.tryParse(d.length > 3 ? d.substring(0, 3) : d) ?? 0;
   }
 
+  static const _titleStyle = TextStyle(
+      color: _ink, fontSize: 14.5, height: 1.2, fontFamily: 'serif');
+  static const _noteStyle = TextStyle(color: _muted, fontSize: 11.5);
+
+  /// Высота строки под полное название статьи.
+  double _rowHeight(BuildContext context, CodeArticle a, double width) {
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    double measure(String text, TextStyle style, int? lines) {
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: lines,
+      )..layout(maxWidth: width);
+      final h = tp.height;
+      tp.dispose();
+      return h;
+    }
+
+    final note = _snippet(a);
+    final h = measure(a.title, _titleStyle, null) +
+        (note.isEmpty ? 0 : measure(note, _noteStyle, 1)) +
+        18;
+    final min = scaler.scale(56);
+    return (h > min ? h : min).ceilToDouble();
+  }
+
   Widget _contents(BuildContext context, LawCode code, Color color) {
     var list = _filter(code);
     if (_onlyFav) {
       list = list.where((a) => _fav.contains('${code.id}|${a.number}')).toList();
     }
-    // Одна высота у всех строк: так шкала попадает точно на статью.
-    final extent = MediaQuery.textScalerOf(context).scale(62);
     final showScale =
         _query.trim().isEmpty && !_onlyFav && code.articles.isNotEmpty;
     return Column(
@@ -401,12 +429,28 @@ class _CodesScreenState extends State<CodesScreen> {
                                   style: const TextStyle(color: _muted),
                                 ),
                               )
-                            : ListView.builder(
-                                controller: _scroll,
-                                itemExtent: extent,
-                                itemCount: list.length,
-                                itemBuilder: (_, i) =>
-                                    _line(code, list[i], color),
+                            : LayoutBuilder(
+                                builder: (context, box) {
+                                  // Минус отступы строки и колонка номера.
+                                  final w = box.maxWidth - 16 - 10 - 42 - 6;
+                                  final heights = [
+                                    for (final a in list)
+                                      _rowHeight(context, a, w)
+                                  ];
+                                  final tops = <double>[0];
+                                  for (final h in heights) {
+                                    tops.add(tops.last + h);
+                                  }
+                                  _tops = tops;
+                                  return ListView.builder(
+                                    controller: _scroll,
+                                    itemExtentBuilder: (i, _) =>
+                                        i < heights.length ? heights[i] : null,
+                                    itemCount: list.length,
+                                    itemBuilder: (_, i) =>
+                                        _line(code, list[i], color),
+                                  );
+                                },
                               ),
                       ),
                     ],
@@ -415,7 +459,7 @@ class _CodesScreenState extends State<CodesScreen> {
               ),
               if (showScale) ...[
                 const SizedBox(width: 10),
-                _scale(code, extent),
+                _scale(code),
               ],
             ],
           ),
@@ -458,19 +502,12 @@ class _CodesScreenState extends State<CodesScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(a.title,
-                      maxLines: note.isEmpty ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: _ink,
-                          fontSize: 14.5,
-                          height: 1.2,
-                          fontFamily: 'serif')),
+                  Text(a.title, style: _titleStyle),
                   if (note.isNotEmpty)
                     Text(note,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: _muted, fontSize: 11.5)),
+                        style: _noteStyle),
                 ],
               ),
             ),
@@ -481,7 +518,7 @@ class _CodesScreenState extends State<CodesScreen> {
   }
 
   /// Быстрый переход: статьи 1, 100, 200… до последней сотни кодекса.
-  Widget _scale(LawCode code, double extent) {
+  Widget _scale(LawCode code) {
     var max = 0;
     for (final a in code.articles) {
       if (_num(a) > max) max = _num(a);
@@ -498,9 +535,13 @@ class _CodesScreenState extends State<CodesScreen> {
         builder: (_, __) {
           var current = 0;
           if (_scroll.hasClients) {
-            final i = (_scroll.offset / extent)
-                .round()
-                .clamp(0, code.articles.length - 1);
+            // Первая строка, видимая больше чем наполовину.
+            var i = 0;
+            while (i < code.articles.length - 1 &&
+                i + 1 < _tops.length &&
+                (_tops[i] + _tops[i + 1]) / 2 < _scroll.offset) {
+              i++;
+            }
             final h = _num(code.articles[i]) ~/ 100 * 100;
             current = h == 0 ? 1 : h;
           }
@@ -515,8 +556,8 @@ class _CodesScreenState extends State<CodesScreen> {
                   if (!_scroll.hasClients) return;
                   HapticFeedback.selectionClick();
                   final i = code.articles.indexWhere((a) => _num(a) >= n);
-                  if (i < 0) return;
-                  _scroll.jumpTo((i * extent)
+                  if (i < 0 || i >= _tops.length) return;
+                  _scroll.jumpTo(_tops[i]
                       .clamp(0.0, _scroll.position.maxScrollExtent));
                 },
                 child: Container(

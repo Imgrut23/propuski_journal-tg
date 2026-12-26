@@ -453,6 +453,31 @@ class _LecturesScreenState extends State<LecturesScreen> {
     });
   }
 
+  Future<void> _delete(LectureNode n) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(n.isDir ? 'Удалить папку?' : 'Удалить файл?'),
+        content: Text(n.isDir
+            ? '«${n.name}» и всё внутри пропадёт из «Лекций» у всех.'
+            : '«${n.name}» пропадёт из «Лекций» у всех.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Отмена')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Удалить')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _runUpload((up) async {
+      setState(() => _busy = 'Удаляю «${n.name}»…');
+      await _show(await up.remove(n.id), 'Удалено.');
+    });
+  }
+
   void _addMenu() {
     showModalBottomSheet<void>(
       context: context,
@@ -582,6 +607,8 @@ class _LecturesScreenState extends State<LecturesScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => _open(n),
+          onLongPress:
+              widget.journal.isSuperAdmin ? () => _delete(n) : null,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(

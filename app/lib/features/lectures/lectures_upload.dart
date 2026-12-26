@@ -225,6 +225,11 @@ class LecturesUploader {
     });
   }
 
+  /// Убирает файл или папку со всем содержимым из списка.
+  Future<List<Map<String, dynamic>>> remove(String id) =>
+      _update((files) => files.removeWhere(
+          (f) => f['id'] == id || (f['id'] as String).startsWith('$id/')));
+
   /// Шифрует и отправляет один файл. Возвращает запись для списка.
   Future<Map<String, dynamic>> uploadBlob(
       String parent, String name, Uint8List data) async {
