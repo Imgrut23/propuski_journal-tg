@@ -1,9 +1,0 @@
-# Раз в месяц предлагает обновления пакетов отдельными запросами.
-# Сливать только после зелёной проверки: слияние в main выпускает релиз.
-version: 2
-updates:
-  - package-ecosystem: pub
-    directory: /app
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 3
