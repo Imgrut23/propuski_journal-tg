@@ -1,0 +1,127 @@
+name: Build & Release Flutter APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'web/data/*.bin'
+      - 'web/icons/**'
+      - 'app/**'
+      - '.github/workflows/flutter.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Подготовить ассеты и иконку
+        run: |
+          cp web/data/codes.bin web/data/prac.bin app/assets/
+          for d in app/android/app/src/main/res/mipmap-*; do cp web/icons/icon-192.png "$d/ic_launcher.png"; done
+
+      - name: Зависимости
+        working-directory: app
+        run: flutter pub get
+
+      - name: Проверить код (ошибки видно за пару минут, до долгой сборки)
+        working-directory: app
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Извлечь версию и номер сборки (автоинкремент)
+        id: meta
+        working-directory: app
+        run: |
+          BASE_VER=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | cut -d'+' -f1 | cut -d'.' -f1,2 | tr -d '"\r')
+          BUILD_NUMBER=${{ github.run_number }}
+          VERSION_NAME="${BASE_VER}.${BUILD_NUMBER}"
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          echo "build_number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
+          echo "tag=v${VERSION_NAME}+${BUILD_NUMBER}" >> $GITHUB_OUTPUT
+          echo "file=zhurnal-native-v${VERSION_NAME}-${BUILD_NUMBER}.apk" >> $GITHUB_OUTPUT
+
+      - name: Проверить, что ключ подписи задан
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ]; then
+            echo "::error::Не заданы секреты KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS."
+            echo "::error::Без постоянного ключа Android не даст обновить приложение поверх старого. Сборка остановлена."
+            exit 1
+          fi
+
+      - name: Сборка Release APK
+        working-directory: app
+        run: |
+          # Отдельные APK под процессор: скачиваются при обновлении из приложения.
+          flutter build apk --release --split-per-abi \
+            --target-platform android-arm,android-arm64 \
+            --obfuscate --split-debug-info=build/symbols \
+            --build-name=${{ steps.meta.outputs.version_name }} \
+            --build-number=${{ steps.meta.outputs.build_number }}
+          # Общий APK: для первой установки и для уже установленных старых версий,
+          # которые ищут файл без суффикса. Только ARM (все телефоны): без
+          # платформы x86_64, нужной лишь эмуляторам, сборка заметно быстрее.
+          flutter build apk --release \
+            --target-platform android-arm,android-arm64 \
+            --obfuscate --split-debug-info=build/symbols \
+            --build-name=${{ steps.meta.outputs.version_name }} \
+            --build-number=${{ steps.meta.outputs.build_number }}
+
+      - name: Сохранить символы для расшифровки стектрейсов
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-${{ steps.meta.outputs.build_number }}
+          path: app/build/symbols
+          retention-days: 90
+
+      - name: Подпись своим ключом и контрольная сумма
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          echo "$KS_B64" | base64 -d > ks.jks
+          OUT=app/build/app/outputs/flutter-apk
+          BASE="${{ steps.meta.outputs.file }}"
+          BASE="${BASE%.apk}"
+          sign() {
+            $BT/zipalign -f -p 4 "$1" aligned.apk
+            $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --key-pass pass:$KS_PASS --ks-key-alias $KS_ALIAS --out "$2" aligned.apk
+            $BT/apksigner verify "$2"
+            # SHA-256 нужен приложению: оно сверяет скачанный APK перед установкой.
+            sha256sum "$2" | cut -d' ' -f1 > "$2.sha256"
+          }
+          sign $OUT/app-release.apk "$BASE.apk"
+          sign $OUT/app-arm64-v8a-release.apk "$BASE-arm64.apk"
+          sign $OUT/app-armeabi-v7a-release.apk "$BASE-armv7.apk"
+          ls -l "$BASE"*.apk
+          rm -f ks.jks
+
+      - name: Создать GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Журнал пропусков ${{ steps.meta.outputs.tag }}"
+          body: "Автоматическая сборка приложения (${{ steps.meta.outputs.tag }})."
+          files: |
+            zhurnal-native-*.apk
+            zhurnal-native-*.apk.sha256
