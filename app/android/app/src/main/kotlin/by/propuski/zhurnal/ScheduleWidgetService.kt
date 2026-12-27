@@ -1,8 +1,10 @@
 package by.propuski.zhurnal
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import org.json.JSONObject
@@ -17,7 +19,11 @@ data class Row(
 )
 
 /** Ближайший день с занятиями. */
-class ScheduleData(val title: String, val date: String, val rows: List<Row>) {
+class ScheduleData(
+    val title: String, val date: String, val rows: List<Row>,
+    /** Все предметы расписания по алфавиту: номер задаёт цвет. */
+    val subjects: List<String> = emptyList(),
+) {
     val isToday get() = date == today()
 
     companion object {
@@ -37,6 +43,10 @@ class ScheduleData(val title: String, val date: String, val rows: List<Row>) {
             return try {
                 val days = JSONObject(raw).getJSONArray("days")
                 val today = today()
+                val subjects = (0 until days.length()).flatMap { d ->
+                    val list = days.getJSONObject(d).getJSONArray("lessons")
+                    (0 until list.length()).map { list.getJSONObject(it).getString("subject") }
+                }.distinct().sorted()
                 val now = minute()
                 for (i in 0 until days.length()) {
                     val day = days.getJSONObject(i)
@@ -50,7 +60,7 @@ class ScheduleData(val title: String, val date: String, val rows: List<Row>) {
                             l.getString("subject"), l.getString("info"), l.getString("kind"),
                         )
                     }
-                    return ScheduleData(day.getString("title"), date, rows)
+                    return ScheduleData(day.getString("title"), date, rows, subjects)
                 }
                 empty
             } catch (_: Exception) {
@@ -62,13 +72,29 @@ class ScheduleData(val title: String, val date: String, val rows: List<Row>) {
 
 class ScheduleWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        ScheduleRows(applicationContext)
+        ScheduleRows(
+            applicationContext,
+            intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0),
+        )
 }
 
-private class ScheduleRows(private val context: Context) :
+private val PALETTE = listOf(
+    "#5B5BF0", "#2F9E6E", "#D98324", "#D6456B", "#1C8FB8", "#8E4EC6",
+    "#C4492F", "#5E8C1E", "#0E9488", "#B4418E", "#3567D6", "#9A6B12",
+).map { Color.parseColor(it) }
+
+/** Смешивает цвет с белым: amount = доля самого цвета. */
+private fun tint(color: Int, amount: Float): Int {
+    fun mix(c: Int) = (255 + (c - 255) * amount).toInt()
+    return Color.rgb(mix(Color.red(color)), mix(Color.green(color)), mix(Color.blue(color)))
+}
+
+private class ScheduleRows(private val context: Context, private val widgetId: Int) :
     RemoteViewsService.RemoteViewsFactory {
     private var rows: List<Row> = emptyList()
     private var isToday = false
+    private var subjects: List<String> = emptyList()
+    private var compact = false
 
     override fun onCreate() {}
 
@@ -76,6 +102,8 @@ private class ScheduleRows(private val context: Context) :
         val data = ScheduleData.read(context)
         rows = data.rows
         isToday = data.isToday
+        subjects = data.subjects
+        compact = ScheduleWidget.isCompact(AppWidgetManager.getInstance(context), widgetId)
     }
 
     override fun onDestroy() {
@@ -92,27 +120,23 @@ private class ScheduleRows(private val context: Context) :
         val current = isToday && now >= row.start && now < row.end
         views.setTextViewText(R.id.widget_time, row.time)
         views.setTextViewText(R.id.widget_subject, row.subject)
-        views.setTextViewText(R.id.widget_info, row.info)
+        views.setTextViewText(
+            R.id.widget_info,
+            if (compact) "${row.time} · ${row.info}" else row.info,
+        )
+        views.setViewVisibility(R.id.widget_time, if (compact) View.GONE else View.VISIBLE)
+        val color = PALETTE[subjects.indexOf(row.subject).coerceAtLeast(0) % PALETTE.size]
         val ink = Color.parseColor(if (past) "#9A9CAB" else "#161827")
         views.setTextColor(R.id.widget_time, ink)
         views.setTextColor(R.id.widget_subject, ink)
-        views.setTextColor(R.id.widget_info, Color.parseColor(if (past) "#B4B6C2" else "#6C7086"))
-        val kind = row.kind.lowercase()
-        val color = Color.parseColor(
-            when {
-                kind.startsWith("практ") -> "#2F9E6E"
-                kind.startsWith("семин") -> "#D98324"
-                else -> "#5B5BF0"
-            },
-        )
+        views.setTextColor(R.id.widget_info, Color.parseColor(if (past) "#9A9CAB" else "#55586E"))
         views.setInt(
             R.id.widget_bar, "setBackgroundColor",
-            if (past) (color and 0x00FFFFFF) or 0x66000000 else color,
+            if (past) tint(color, 0.4f) else color,
         )
-        views.setInt(
-            R.id.widget_row, "setBackgroundResource",
-            if (current) R.drawable.widget_current else 0,
-        )
+        // Фон строки цветом предмета; у идущей пары он заметно ярче.
+        val strength = if (current) 0.30f else if (past) 0.06f else 0.13f
+        views.setInt(R.id.widget_bg, "setColorFilter", tint(color, strength))
         views.setOnClickFillInIntent(R.id.widget_row, Intent())
         return views
     }

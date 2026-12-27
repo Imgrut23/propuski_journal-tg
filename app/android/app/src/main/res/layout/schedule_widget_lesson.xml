@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_row"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <!-- Отступ между строками и фон цветом предмета. -->
+    <FrameLayout android:id="@+id/widget_row"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingBottom="4dp">
+        <ImageView android:id="@+id/widget_bg"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:scaleType="fitXY" android:src="@drawable/widget_row_bg"
+            android:importantForAccessibility="no" />
+<LinearLayout
+    android:layout_width="match_parent" android:layout_height="50dp"
     android:gravity="center_vertical" android:padding="6dp">
     <TextView android:id="@+id/widget_time" android:layout_width="48dp"
         android:layout_height="wrap_content" android:textSize="13sp" android:textStyle="bold" />
@@ -13,3 +23,5 @@
         <TextView android:id="@+id/widget_info" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>
+    </FrameLayout>
+</FrameLayout>
