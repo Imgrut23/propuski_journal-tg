@@ -1,7 +1,0 @@
-tools/.lectures.key
-.idea/
-lectures-src/
-__pycache__/
-node_modules/
-*.jks
-app/build/
